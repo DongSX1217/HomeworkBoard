@@ -37,7 +37,7 @@ app.py ──► homeworkboard.create_app()
 |---|---|
 | `homeworkboard/__init__.py` | `create_app()`：加载配置、生成 `SECRET_KEY`、绑定静态目录、安装会话接口、构建服务、注册 Web。 |
 | `homeworkboard/config.py` | 所有可配置项及默认值；`Config` / `DevelopmentConfig` / `ProductionConfig` / `TestingConfig`。 |
-| `homeworkboard/sessions.py` | 服务端文件会话；Cookie 只保存 `itsdangerous` 签名的 `{sid}`；登录/退出轮换 sid；`revoke_user_sessions()` 改密时撤销其它会话。 |
+| `homeworkboard/sessions.py` | 服务端文件会话；Cookie 只保存 `itsdangerous` 签名的 `{sid}`；登录/退出轮换 sid；`revoke_user_sessions()` 改密时撤销其它会话。兼容 Flask 2.3.x / 3.1.x：`get_cookie_partitioned` 与 Cookie `partitioned` 参数按运行时能力检测，旧版自动省略；`Vary: Cookie` 有降级写法。 |
 | `homeworkboard/security.py` | scrypt 密码哈希/校验、配置密钥校验、`validate_new_password`、`RateLimiter`、`FailureThrottle`、CSRF、`login_required`、安全 `next`、客户端 IP、会话提权标记。 |
 | `homeworkboard/storage.py` | `JsonFile`（进程内文件锁 + 临时文件 + `os.replace` 原子写）、`TextFile`、JSONL 追加日志、`DataPaths`。 |
 | `homeworkboard/sanitize.py` | 富文本白名单净化：保留基础格式标签/安全链接/图片；删除脚本、事件属性、iframe、SVG 等；换行转换为 `<br>`。 |
@@ -119,6 +119,7 @@ app.py ──► homeworkboard.create_app()
 - 测试直接 mock `services.ai.openai` / `openai_stream` / `games.generate_word` 等，不访问外部网络。
 - 模板/JS 静态审计（开发时执行）：渲染公共页、登录后页与恢复后的作业板页，检查内联脚本 `node --check`、POST 表单 CSRF 隐藏字段、重复 DOM id、`/static/` 引用存在性；结果 0 问题。
 - 运行：`python -m unittest discover -s tests -t . -v`。
+- 版本兼容：测试同时覆盖 Flask 3.1.3 / Werkzeug 3.1.9 与 Flask 2.3.3 / Werkzeug 2.3.8；后者没有 `get_cookie_partitioned` 和 `partitioned` Cookie 参数，由 `tests/test_sessions_compat.py` 专门模拟/验证。
 
 ## 9. 已知限制与后续建议
 

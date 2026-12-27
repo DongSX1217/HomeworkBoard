@@ -7,6 +7,7 @@ changes can invalidate sessions immediately.
 from __future__ import annotations
 
 import hashlib
+import inspect
 import json
 import secrets
 import time
@@ -82,6 +83,48 @@ class FileSessionInterface(SecureCookieSessionInterface):
         except OSError:
             pass
 
+    # ------------------------------------------------------------ Flask/Werkzeug compatibility
+    @staticmethod
+    def _supports_kwarg(func, name: str) -> bool:
+        """Return whether *func* accepts a keyword argument called *name*.
+
+        Older Werkzeug releases (before 3.1) have no ``partitioned`` parameter
+        on ``Response.set_cookie`` / ``delete_cookie``.  Inspecting the bound
+        method lets us keep newer security features while staying compatible
+        with servers that run Flask 2.3 / Werkzeug 2.3.
+        """
+        try:
+            return name in inspect.signature(func).parameters
+        except (TypeError, ValueError):
+            return False
+
+    def _cookie_option(self, app: Flask, getter_name: str, default=None):
+        """Call an optional ``SessionInterface.get_cookie_*`` method safely.
+
+        ``get_cookie_partitioned`` only exists on newer Flask versions; older
+        versions must not crash when saving a session.
+        """
+        getter = getattr(self, getter_name, None)
+        if not callable(getter):
+            return default
+        try:
+            return getter(app)
+        except Exception:  # pragma: no cover - defensive against version quirks
+            return default
+
+    @staticmethod
+    def _append_vary_cookie(response: Response) -> None:
+        vary = getattr(response, "vary", None)
+        if vary is not None:
+            try:
+                vary.add("Cookie")
+                return
+            except Exception:  # pragma: no cover
+                pass
+        existing = [part.strip().lower() for part in response.headers.get("Vary", "").split(",") if part.strip()]
+        if "cookie" not in existing:
+            response.headers.add("Vary", "Cookie")
+
     # ------------------------------------------------------------ interface
     def open_session(self, app: Flask, request: Request) -> SecureCookieSession:
         serializer = self.get_signing_serializer(app)
@@ -112,10 +155,11 @@ class FileSessionInterface(SecureCookieSessionInterface):
         domain = self.get_cookie_domain(app)
         path = self.get_cookie_path(app)
         secure = self.get_cookie_secure(app)
-        partitioned = self.get_cookie_partitioned(app)
-        samesite = self.get_cookie_samesite(app)
+        # Flask < 3.1 has no get_cookie_partitioned(); return False in that case.
+        partitioned = bool(self._cookie_option(app, "get_cookie_partitioned", False))
+        samesite = self._cookie_option(app, "get_cookie_samesite", None)
         httponly = self.get_cookie_httponly(app)
-        response.vary.add("Cookie")
+        self._append_vary_cookie(response)
 
         sid = getattr(session, "sid", None)
         old_sid = getattr(session, "old_sid", None)
@@ -127,15 +171,16 @@ class FileSessionInterface(SecureCookieSessionInterface):
             if session.modified:
                 if sid:
                     self._delete(str(sid))
-                response.delete_cookie(
-                    name,
-                    domain=domain,
-                    path=path,
-                    secure=secure,
-                    partitioned=partitioned,
-                    samesite=samesite,
-                    httponly=httponly,
-                )
+                delete_kwargs = {
+                    "domain": domain,
+                    "path": path,
+                    "secure": secure,
+                    "samesite": samesite,
+                    "httponly": httponly,
+                }
+                if self._supports_kwarg(response.delete_cookie, "partitioned"):
+                    delete_kwargs["partitioned"] = partitioned
+                response.delete_cookie(name, **delete_kwargs)
             return
 
         if not self.should_set_cookie(app, session):
@@ -158,17 +203,17 @@ class FileSessionInterface(SecureCookieSessionInterface):
         if serializer is None:
             return
         value = serializer.dumps({"sid": sid})
-        response.set_cookie(
-            name,
-            value,
-            expires=expires,
-            httponly=httponly,
-            domain=domain,
-            path=path,
-            secure=secure,
-            partitioned=partitioned,
-            samesite=samesite,
-        )
+        set_kwargs = {
+            "expires": expires,
+            "httponly": httponly,
+            "domain": domain,
+            "path": path,
+            "secure": secure,
+            "samesite": samesite,
+        }
+        if self._supports_kwarg(response.set_cookie, "partitioned"):
+            set_kwargs["partitioned"] = partitioned
+        response.set_cookie(name, value, **set_kwargs)
 
 
 def revoke_user_sessions(app: Flask, student_id: str, keep_sid: str | None = None) -> int:

@@ -42,7 +42,7 @@
 
 ## 快速开始
 
-环境：Python 3.10+（开发与测试使用 3.14），Flask 3.x。
+环境：Python 3.10+（开发与测试使用 3.14）。Flask 支持 **2.3.x 与 3.1.x** 两个系列：本地测试使用 Flask 3.1.3 / Werkzeug 3.1.9，并已额外用 Flask 2.3.3 / Werkzeug 2.3.8 跑通全部测试（旧版没有 `get_cookie_partitioned` 与 Cookie `partitioned` 参数，代码已做兼容）。
 
 ```powershell
 # 1. 安装依赖（建议在虚拟环境中）
@@ -174,7 +174,7 @@ AI 对话、题目解析与元旦游戏需要环境变量 `DASHSCOPE_API_KEY`（
 │   ├── uploads/                # 新上传文件（运行时创建）
 │   ├── 课表/                    # 原课表图片（登录后可访问）
 │   └── 202510/                 # 原静态页面（登录后可访问）
-├── tests/                      # unittest 测试（120 项）
+├── tests/                      # unittest 测试（122 项）
 ├── docs/                       # 架构与协作文档
 ├── legacy/                     # 已归档、不再由应用提供的旧页面/库（见 legacy/README.md）
 └── data/                       # 运行数据（git 忽略）：学生、密码哈希、作业、日志、会话……
@@ -266,7 +266,7 @@ python manage.py reset-password 90250404  # 将某学号重置为默认密码，
 python -m unittest discover -s tests -t . -v
 ```
 
-共 120 项，覆盖：
+共 122 项，覆盖：
 
 - 公共页面/维护页/错误页与统一布局、公共资源白名单；
 - 登录、默认/旧/哈希密码迁移、限流、会话 Cookie 无 PII、退出/改密/重置使旧会话失效、开放重定向防护；
