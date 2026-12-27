@@ -96,6 +96,8 @@ def main(argv: list[str] | None = None) -> int:
             print(f"DEBUG              = {config.get('DEBUG')}")
             print(f"HOMEWORK_MAINTENANCE = {config.get('HOMEWORK_MAINTENANCE')}")
             print(f"HOMEWORK_REQUIRE_LOGIN = {config.get('HOMEWORK_REQUIRE_LOGIN')}")
+            print(f"TRUSTED_PROXIES    = {config.get('TRUSTED_PROXIES') or '(空：忽略 X-Forwarded-For，只信任 REMOTE_ADDR)'}")
+            print(f"ADMIN_IPS          = {config.get('ADMIN_IPS') or '(空)'}")
             print(f"SECRET_KEY 由环境变量配置: {bool(os.environ.get('SECRET_KEY'))}")
             print(f"AI 查看密码哈希已配置: {bool(config.get('AI_SYSTEM_SEE_PASSWORD_HASH'))}")
             print(f"AI 编辑密码哈希已配置: {bool(config.get('AI_SYSTEM_EDIT_PASSWORD_HASH'))}")

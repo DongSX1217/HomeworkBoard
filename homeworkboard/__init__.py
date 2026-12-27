@@ -83,6 +83,11 @@ def create_app(config_object=None, config_name: str | None = None) -> Flask:
         value = os.environ.get(key)
         if value:
             app.config[key] = value
+    # Proxy/IP configuration: an explicitly set environment variable (even an
+    # empty string, e.g. to disable a local override) wins over config.py.
+    for key in ("TRUSTED_PROXIES", "ADMIN_IPS"):
+        if key in os.environ:
+            app.config[key] = os.environ[key]
     if os.environ.get("HOMEWORK_MAINTENANCE") is not None:
         app.config["HOMEWORK_MAINTENANCE"] = os.environ["HOMEWORK_MAINTENANCE"].strip().lower() in {
             "1", "true", "yes", "on"

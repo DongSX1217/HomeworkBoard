@@ -174,7 +174,7 @@ AI 对话、题目解析与元旦游戏需要环境变量 `DASHSCOPE_API_KEY`（
 │   ├── uploads/                # 新上传文件（运行时创建）
 │   ├── 课表/                    # 原课表图片（登录后可访问）
 │   └── 202510/                 # 原静态页面（登录后可访问）
-├── tests/                      # unittest 测试（118 项）
+├── tests/                      # unittest 测试（120 项）
 ├── docs/                       # 架构与协作文档
 ├── legacy/                     # 已归档、不再由应用提供的旧页面/库（见 legacy/README.md）
 └── data/                       # 运行数据（git 忽略）：学生、密码哈希、作业、日志、会话……
@@ -266,7 +266,7 @@ python manage.py reset-password 90250404  # 将某学号重置为默认密码，
 python -m unittest discover -s tests -t . -v
 ```
 
-共 118 项，覆盖：
+共 120 项，覆盖：
 
 - 公共页面/维护页/错误页与统一布局、公共资源白名单；
 - 登录、默认/旧/哈希密码迁移、限流、会话 Cookie 无 PII、退出/改密/重置使旧会话失效、开放重定向防护；
@@ -289,6 +289,71 @@ python -m unittest discover -s tests -t . -v
 6. 建议每天备份 `data/` 目录；其中 `sessions/` 可随备份恢复，也可随时清空（会使所有用户重新登录）。
 7. AI 服务需要出网访问 DashScope；新闻接口需要访问 `news.cn`，失败时会自动隐藏新闻区块，不影响其他页面。
 8. 上线后建议立刻修改默认密码为强密码（即使当前策略兼容 0000）。
+
+### 反向代理与 `TRUSTED_PROXIES`
+
+`TRUSTED_PROXIES` 是**直接连接 Flask 的反向代理地址/IP 段**（逗号分隔，支持 CIDR），不是访客的地址。
+
+- **没有反向代理**（浏览器/客户端直接访问 `python app.py`）：保持为空。此时所有 `X-Forwarded-For`、`X-Real-IP` 等请求头都会被忽略，客户端 IP 只取 `REMOTE_ADDR`，最安全。
+- **Nginx/Caddy 与 Flask 同机**：通常填 `127.0.0.1,::1`（IPv4 与 IPv6 回环都写上）。
+- **代理在另一台机器**：填那台代理的固定 IP，如 `192.168.1.10` 或 `192.168.1.10/32`。
+- **Docker/NAT/多层代理**：填 Flask 实际看到的“上一跳”地址（Docker 网桥网关或代理容器 IP）。建议只信任代理的具体 IP；若使用网段，先确认该网段里没有不可信主机。
+- **Cloudflare 等多层代理**：让 Nginx 用 `real_ip` 模块把真实客户端地址恢复后再转发，或把 Nginx 与所有会追加 `X-Forwarded-For` 的上游代理地址都加入 `TRUSTED_PROXIES`。不要为了省事填 `0.0.0.0/0` 或 `::/0`，那会让任何客户端都能伪造 IP。
+
+配置方式（二选一，环境变量优先）：
+
+```powershell
+# 方式 A：临时环境变量（当前终端）
+$env:TRUSTED_PROXIES = "127.0.0.1,::1"
+python app.py
+
+# 方式 B：写入本地 config.py（不提交），然后重启应用
+# class Config(BaseConfig):
+#     TRUSTED_PROXIES = "127.0.0.1,::1"
+```
+
+Linux/WSGI 同理：`TRUSTED_PROXIES=127.0.0.1,::1 gunicorn -w 1 -b 127.0.0.1:2026 'app:app'`。
+
+Nginx 示例（重点是让代理正确设置/追加转发头）：
+
+```nginx
+server {
+    listen 443 ssl;
+    server_name example.com;
+
+    client_max_body_size 1600m;   # 允许大文件上传（按需调整）
+
+    location / {
+        proxy_pass http://127.0.0.1:2026;
+        proxy_set_header Host $host;
+        # 如果本机还有更上游的可信代理，可追加；单层 Nginx 用 $remote_addr 亦可
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+
+        # AI 流式回复（SSE）需要关闭缓冲并放宽读取超时
+        proxy_buffering off;
+        proxy_read_timeout 300s;
+    }
+}
+```
+
+验证：
+
+```powershell
+python manage.py check
+# 应显示：TRUSTED_PROXIES = 127.0.0.1,::1
+```
+
+然后通过代理用一台外部设备登录一次，查看 `data/logs/login.log` 的 `ip_address` 是否变成真实客户端 IP；如果仍是 `127.0.0.1` 或 Docker 内网 IP，说明地址填错或代理没有正确传递 `X-Forwarded-For`。`TRUSTED_PROXIES` 为空时，即使客户端伪造该请求头也不会生效。
+
+**管理员权限注意**：配置 `TRUSTED_PROXIES` 后，本机 `127.0.0.1` 不再自动拥有管理员权限（因为真实客户端 IP 已从转发头恢复）。请把自己的公网/局域网 IP 加入 `data/ips.json` 的 `admin_ips`，或设置 `ADMIN_IPS` 环境变量，例如：
+
+```json
+{"banned_ips": [], "禁止编辑公告": [], "admin_ips": ["203.0.113.10"]}
+```
+
+HTTPS 部署建议同时设置 `SESSION_COOKIE_SECURE=1`，并在 Nginx 层配置 HSTS（Flask 仅在 `request.is_secure` 时输出 HSTS；本项目未启用 ProxyFix，不依赖 `X-Forwarded-Proto` 判断安全连接）。
 
 ## 迁移/重构说明
 
