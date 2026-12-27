@@ -1,1423 +1,1491 @@
-<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>元旦传话游戏 - 联欢会互动</title>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-            font-family: 'Microsoft YaHei', '微软雅黑', sans-serif;
-        }
-        
-        body {
-            background: linear-gradient(135deg, #d50000 0%, #ff3d00 50%, #ff6d00 100%);
-            color: #fff;
-            min-height: 100vh;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            padding: 20px;
-            overflow-x: auto;
-        }
-        
-        .container {
-            width: 100%;
-            min-width: 800px;
-            max-width: 1200px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            padding: 20px;
-        }
-        
-        .header {
-            width: 100%;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 30px;
-            padding: 0 10px;
-        }
-        
-        .back-btn {
-            background: rgba(255, 255, 255, 0.2);
-            border: 2px solid rgba(255, 255, 255, 0.5);
-            border-radius: 50%;
-            width: 50px;
-            height: 50px;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            cursor: pointer;
-            transition: all 0.3s ease;
-        }
-        
-        .back-btn:hover {
-            background: rgba(255, 255, 255, 0.3);
-            transform: scale(1.1);
-        }
-        
-        .back-btn i {
-            font-size: 20px;
-            color: #fff;
-        }
-        
-        .game-title {
-            text-align: center;
-            flex-grow: 1;
-        }
-        
-        .main-title {
-            font-size: 3.5rem;
-            font-weight: bold;
-            text-shadow: 0 3px 10px rgba(0, 0, 0, 0.5);
-            letter-spacing: 5px;
-            background: linear-gradient(to bottom, #fff8c4, #ffd54f);
-            -webkit-background-clip: text;
-            background-clip: text;
-            color: transparent;
-            margin-bottom: 5px;
-        }
-        
-        .subtitle {
-            font-size: 1.2rem;
-            opacity: 0.9;
-            color: #fff8c4;
-        }
-        
-        .config-panel {
-            width: 100%;
-            background: rgba(255, 255, 255, 0.1);
-            border-radius: 20px;
-            padding: 25px;
-            margin: 20px 0;
-            border: 2px solid rgba(255, 255, 255, 0.2);
-            backdrop-filter: blur(10px);
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-        }
-        
-        .config-title {
-            font-size: 1.8rem;
-            margin-bottom: 20px;
-            color: #fff8c4;
-            text-align: center;
-        }
-        
-        .config-content {
-            display: flex;
-            align-items: center;
-            gap: 20px;
-            width: 100%;
-            justify-content: center;
-            flex-wrap: wrap;
-        }
-        
-        .config-item {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 10px;
-        }
-        
-        .config-label {
-            font-size: 1.3rem;
-            color: #fff;
-        }
-        
-        .player-count {
-            display: flex;
-            align-items: center;
-            gap: 15px;
-        }
-        
-        .time-setting {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 10px;
-        }
-        
-        .time-display {
-            font-size: 2.2rem;
-            font-weight: bold;
-            min-width: 80px;
-            text-align: center;
-            color: #ffeb3b;
-            text-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
-        }
-        
-        .time-btn {
-            background: rgba(255, 255, 255, 0.2);
-            border: 2px solid rgba(255, 255, 255, 0.4);
-            border-radius: 50%;
-            width: 40px;
-            height: 40px;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            cursor: pointer;
-            font-size: 1.2rem;
-            font-weight: bold;
-            transition: all 0.3s ease;
-        }
-        
-        .time-btn:hover {
-            background: rgba(255, 255, 255, 0.3);
-            transform: scale(1.1);
-        }
-        
-        .toggle-content-btn {
-            background: rgba(255, 255, 255, 0.2);
-            border: 2px solid rgba(255, 255, 255, 0.4);
-            border-radius: 50px;
-            padding: 10px 20px;
-            color: white;
-            cursor: pointer;
-            font-size: 1.1rem;
-            transition: all 0.3s ease;
-            margin-top: 10px;
-        }
-        
-        .toggle-content-btn:hover {
-            background: rgba(255, 255, 255, 0.3);
-            transform: scale(1.05);
-        }
-        
-        .count-btn {
-            background: rgba(255, 255, 255, 0.2);
-            border: 2px solid rgba(255, 255, 255, 0.4);
-            border-radius: 50%;
-            width: 40px;
-            height: 40px;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            cursor: pointer;
-            font-size: 1.5rem;
-            font-weight: bold;
-            transition: all 0.3s ease;
-        }
-        
-        .count-btn:hover {
-            background: rgba(255, 255, 255, 0.3);
-            transform: scale(1.1);
-        }
-        
-        .count-display {
-            font-size: 2.2rem;
-            font-weight: bold;
-            min-width: 60px;
-            text-align: center;
-            color: #ffeb3b;
-            text-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
-        }
-        
-        .game-area {
-            width: 100%;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            background: rgba(255, 255, 255, 0.1);
-            border-radius: 20px;
-            padding: 40px 30px;
-            margin: 20px 0;
-            border: 2px solid rgba(255, 255, 255, 0.2);
-            backdrop-filter: blur(10px);
-        }
-        
-        .current-player-info {
-            font-size: 2.5rem;
-            margin-bottom: 20px;
-            color: #ffeb3b;
-            text-align: center;
-            text-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
-        }
-        
-        .current-player-info span {
-            color: #fff;
-            background: rgba(255, 87, 34, 0.8);
-            padding: 5px 15px;
-            border-radius: 10px;
-            margin: 0 10px;
-        }
-        
-        .single-message-box {
-            background: rgba(255, 255, 255, 0.15);
-            border-radius: 15px;
-            padding: 40px;
-            width: 80%;
-            min-height: 200px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            border: 2px solid rgba(255, 255, 255, 0.2);
-            transition: all 0.3s ease;
-            position: relative;
-            margin: 30px 0;
-        }
-        
-        .single-message-box.active {
-            background: rgba(255, 215, 0, 0.3);
-            border-color: #ffd700;
-            box-shadow: 0 0 25px rgba(255, 215, 0, 0.5);
-            transform: translateY(-5px);
-        }
-        
-        .message-content {
-            font-size: 2.5rem;
-            text-align: center;
-            min-height: 80px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            width: 100%;
-            word-break: break-all;
-            padding: 10px;
-            opacity: 0;
-            transition: opacity 0.3s ease;
-        }
-        
-        .message-content.visible {
-            opacity: 1;
-        }
-        
-        .message-placeholder {
-            font-size: 2rem;
-            color: rgba(255, 255, 255, 0.5);
-            text-align: center;
-        }
-        
-        .timer-display {
-            position: absolute;
-            top: 20px;
-            right: 20px;
-            font-size: 1.8rem;
-            color: #ffeb3b;
-            font-weight: bold;
-            background: rgba(0, 0, 0, 0.3);
-            padding: 10px 20px;
-            border-radius: 30px;
-            border: 2px solid #ffeb3b;
-        }
-        
-        .timer-display.warning {
-            color: #ff5252;
-            border-color: #ff5252;
-        }
-        
-        .control-panel {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            width: 100%;
-            margin-top: 30px;
-        }
-        
-        .buttons {
-            display: flex;
-            gap: 20px;
-            margin-top: 20px;
-        }
-        
-        .btn {
-            padding: 15px 40px;
-            font-size: 1.2rem;
-            background: rgba(255, 255, 255, 0.2);
-            border: 2px solid rgba(255, 255, 255, 0.4);
-            border-radius: 50px;
-            color: white;
-            cursor: pointer;
-            transition: all 0.3s ease;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-        
-        .btn:hover {
-            background: rgba(255, 255, 255, 0.3);
-            transform: translateY(-3px);
-            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
-        }
-        
-        .btn-primary {
-            background: linear-gradient(135deg, #ff3d00, #d50000);
-            border-color: #ff3d00;
-        }
-        
-        .btn-primary:hover {
-            background: linear-gradient(135deg, #ff5722, #d50000);
-        }
-        
-        .btn-next {
-            background: linear-gradient(135deg, #4caf50, #2e7d32);
-            border-color: #4caf50;
-        }
-        
-        .btn-next:hover {
-            background: linear-gradient(135deg, #66bb6a, #2e7d32);
-        }
-        
-        .btn-finish {
-            background: linear-gradient(135deg, #2196f3, #0d47a1);
-            border-color: #2196f3;
-        }
-        
-        .btn-finish:hover {
-            background: linear-gradient(135deg, #42a5f5, #0d47a1);
-        }
-        
-        .input-area {
-            width: 100%;
-            margin-top: 30px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-        }
-        
-        .input-area h3 {
-            font-size: 1.8rem;
-            margin-bottom: 15px;
-            color: #fff8c4;
-            text-align: center;
-        }
-        
-        .message-input {
-            width: 80%;
-            padding: 20px;
-            font-size: 1.5rem;
-            background: rgba(255, 255, 255, 0.1);
-            border: 2px solid rgba(255, 255, 255, 0.3);
-            border-radius: 15px;
-            color: white;
-            text-align: center;
-            margin-bottom: 20px;
-        }
-        
-        .message-input:focus {
-            outline: none;
-            border-color: #ff3d00;
-            background: rgba(255, 255, 255, 0.15);
-            box-shadow: 0 0 15px rgba(255, 61, 0, 0.5);
-        }
-        
-        .input-btn {
-            padding: 15px 50px;
-            font-size: 1.3rem;
-            background: linear-gradient(135deg, #ff3d00, #d50000);
-            border: none;
-            border-radius: 50px;
-            color: white;
-            cursor: pointer;
-            transition: all 0.3s ease;
-        }
-        
-        .input-btn:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3);
-        }
-        
-        .result-display {
-            width: 100%;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            margin-top: 30px;
-            background: rgba(0, 0, 0, 0.2);
-            border-radius: 15px;
-            padding: 30px;
-            display: none;
-        }
-        
-        .result-title {
-            font-size: 2.2rem;
-            margin-bottom: 20px;
-            color: #ffeb3b;
-            text-align: center;
-        }
-        
-        .result-content {
-            display: flex;
-            justify-content: space-around;
-            width: 100%;
-            margin-bottom: 30px;
-        }
-        
-        .result-item {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            width: 45%;
-        }
-        
-        .result-label {
-            font-size: 1.5rem;
-            margin-bottom: 15px;
-            color: #fff8c4;
-        }
-        
-        .result-text {
-            font-size: 1.8rem;
-            padding: 20px;
-            background: rgba(255, 255, 255, 0.1);
-            border-radius: 10px;
-            width: 100%;
-            text-align: center;
-            min-height: 80px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-        
-        .score-display {
-            font-size: 3rem;
-            font-weight: bold;
-            color: #4caf50;
-            text-shadow: 0 3px 10px rgba(0, 0, 0, 0.5);
-            margin: 20px 0;
-            padding: 20px 40px;
-            background: rgba(0, 0, 0, 0.3);
-            border-radius: 15px;
-            border: 3px solid #4caf50;
-        }
-        
-        .score-details {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 15px;
-            margin-top: 20px;
-            width: 100%;
-        }
-        
-        .score-detail-item {
-            font-size: 1.4rem;
-            color: #fff8c4;
-            display: flex;
-            justify-content: space-between;
-            width: 80%;
-        }
-        
-        .score-detail-value {
-            color: #ffeb3b;
-            font-weight: bold;
-        }
-        
-        .rules {
-            background: rgba(0, 0, 0, 0.2);
-            border-radius: 15px;
-            padding: 25px;
-            margin-top: 30px;
-            width: 100%;
-        }
-        
-        .rules h3 {
-            font-size: 1.8rem;
-            margin-bottom: 15px;
-            color: #fff8c4;
-        }
-        
-        .rules ul {
-            list-style-type: none;
-            padding-left: 10px;
-        }
-        
-        .rules li {
-            margin-bottom: 10px;
-            padding-left: 25px;
-            position: relative;
-            font-size: 1.2rem;
-            line-height: 1.5;
-        }
-        
-        .rules li:before {
-            content: "•";
-            color: #ff8a65;
-            font-size: 1.8rem;
-            position: absolute;
-            left: 0;
-            top: -2px;
-        }
-        
-        .loading {
-            display: none;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: rgba(0, 0, 0, 0.85);
-            z-index: 1000;
-        }
-        
-        .spinner {
-            width: 70px;
-            height: 70px;
-            border: 6px solid rgba(255, 255, 255, 0.3);
-            border-top: 6px solid #ff8a65;
-            border-radius: 50%;
-            animation: spin 1s linear infinite;
-            margin-bottom: 20px;
-        }
-        
-        @keyframes spin {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
-        }
-        
-        .decoration {
-            position: fixed;
-            font-size: 2rem;
-            color: rgba(255, 255, 255, 0.1);
-            z-index: -1;
-            animation: float 10s infinite linear;
-        }
-        
-        @keyframes float {
-            0% { transform: translateY(0) rotate(0deg); }
-            100% { transform: translateY(-100vh) rotate(360deg); }
-        }
-        
-        .firework {
-            position: fixed;
-            width: 5px;
-            height: 5px;
-            background: #ffeb3b;
-            border-radius: 50%;
-            box-shadow: 0 0 10px 2px #ffeb3b;
-            z-index: -1;
-            animation: firework 2s forwards;
-        }
-        
-        @keyframes firework {
-            0% { transform: translateY(0); opacity: 1; }
-            100% { transform: translateY(-100vh); opacity: 0; }
-        }
-        
-        @media (max-width: 1200px) {
-            .container {
-                min-width: 800px;
-            }
-        }
-        
-        @media (max-width: 900px) {
-            .container {
-                min-width: 600px;
-            }
-            
-            .main-title {
-                font-size: 2.5rem;
-            }
-            
-            .single-message-box {
-                width: 95%;
-                padding: 30px 20px;
-            }
-            
-            .message-content {
-                font-size: 2rem;
-            }
-            
-            .buttons {
-                flex-direction: column;
-                width: 100%;
-            }
-            
-            .btn {
-                width: 100%;
-                justify-content: center;
-            }
-            
-            .message-input {
-                width: 100%;
-            }
-            
-            .result-content {
-                flex-direction: column;
-                gap: 20px;
-            }
-            
-            .result-item {
-                width: 100%;
-            }
-            
-            .score-detail-item {
-                width: 95%;
-            }
-        }
-    </style>
-</head>
-<body>
-    <!-- 节日装饰 -->
-    <div id="decorations"></div>
-    
-    <!-- 加载动画 -->
-    <div class="loading" id="loading">
-        <div class="spinner"></div>
-        <p style="font-size: 1.5rem; margin-top: 20px;">正在准备元旦传话游戏...</p>
-    </div>
-    
-    <div class="container">
-        <div class="header">
-            <div class="back-btn" id="backBtn">
-                <i class="fas fa-arrow-left"></i>
+{% extends "base.html" %}
+
+{% block title %}元旦传话游戏 - {{ site_name }}{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+    /* 元旦传话游戏：所有样式限定在 .ny-app 内，避免与 base 的页头/导航/页脚冲突 */
+    .ny-app { position: relative; }
+    .ny-app [hidden] { display: none !important; }
+
+    /* 节日装饰层：位于游戏内容下方，不影响页头页脚 */
+    .ny-decor {
+        position: absolute;
+        inset: 0;
+        z-index: 0;
+        overflow: hidden;
+        border-radius: 20px;
+        pointer-events: none;
+    }
+    .ny-inner { position: relative; z-index: 1; }
+    .ny-decoration {
+        position: absolute;
+        color: rgba(198, 40, 40, 0.14);
+        line-height: 1;
+        user-select: none;
+        animation: ny-float-up linear infinite;
+    }
+    .ny-firework {
+        position: absolute;
+        bottom: 0;
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #ffd54f;
+        box-shadow: 0 0 10px 2px rgba(255, 213, 79, 0.9);
+        opacity: 0;
+        animation: ny-firework 2s ease-out forwards;
+    }
+
+    .ny-hero {
+        position: relative;
+        overflow: hidden;
+        border-radius: 20px;
+        padding: 24px 26px 26px;
+        background: linear-gradient(135deg, #7a0e0e 0%, #b71c1c 52%, #e53935 100%);
+        color: #fff;
+        box-shadow: 0 12px 30px rgba(122, 14, 14, 0.22);
+        animation: ny-rise 0.6s ease both;
+    }
+    .ny-hero::before,
+    .ny-hero::after {
+        content: "";
+        position: absolute;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.10);
+        pointer-events: none;
+    }
+    .ny-hero::before { width: 230px; height: 230px; top: -130px; right: -70px; }
+    .ny-hero::after { width: 150px; height: 150px; bottom: -90px; left: -40px; }
+    .ny-hero-top {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 18px;
+    }
+    .ny-back {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 15px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.16);
+        border: 1px solid rgba(255, 255, 255, 0.36);
+        color: #fff;
+        font-size: 0.88rem;
+        font-weight: 600;
+        transition: background 0.2s ease, transform 0.2s ease;
+    }
+    .ny-back:hover { background: rgba(255, 255, 255, 0.28); color: #fff; transform: translateY(-1px); }
+    .ny-back:focus-visible { outline: 3px solid #ffd54f; outline-offset: 3px; }
+    .ny-hero-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 13px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.14);
+        border: 1px solid rgba(255, 255, 255, 0.26);
+        font-size: 0.8rem;
+        letter-spacing: 0.06em;
+        color: #fff6e0;
+    }
+    .ny-hero-title {
+        position: relative;
+        z-index: 1;
+        margin: 0 0 6px;
+        font-size: clamp(1.9rem, 5vw, 2.9rem);
+        font-weight: 800;
+        line-height: 1.25;
+        letter-spacing: 0.12em;
+        color: #fff8e7;
+        text-shadow: 0 4px 16px rgba(0, 0, 0, 0.32);
+    }
+    .ny-hero-sub {
+        position: relative;
+        z-index: 1;
+        margin: 0;
+        font-size: clamp(0.9rem, 2.2vw, 1.05rem);
+        letter-spacing: 0.04em;
+        color: rgba(255, 248, 231, 0.88);
+    }
+
+    /* 通用白色卡片 */
+    .ny-card {
+        margin-top: 18px;
+        padding: 22px;
+        background: #fff;
+        border: 1px solid #eef1f5;
+        border-radius: 16px;
+        box-shadow: var(--hb-shadow, 0 4px 15px rgba(0, 0, 0, 0.08));
+    }
+    .ny-game-card { padding: 18px; }
+    .ny-card-title {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0 0 14px;
+        color: var(--hb-primary, #1a5fb4);
+        font-size: 1.2rem;
+        font-weight: 700;
+    }
+
+    /* 游戏设置 */
+    .ny-config-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 14px;
+        align-items: stretch;
+    }
+    .ny-config-item {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        padding: 16px 12px;
+        text-align: center;
+        background: #f8fafc;
+        border: 1px solid #eef1f5;
+        border-radius: 14px;
+    }
+    .ny-config-label { color: #344054; font-size: 0.92rem; font-weight: 700; }
+    .ny-config-hint { color: #98a7ba; font-size: 0.78rem; line-height: 1.5; }
+    .ny-stepper { display: inline-flex; align-items: center; gap: 12px; }
+    .ny-step-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 36px;
+        height: 36px;
+        padding: 0;
+        border: 1px solid #cfe0f5;
+        border-radius: 50%;
+        background: #fff;
+        color: #1a5fb4;
+        font: inherit;
+        font-size: 1.15rem;
+        font-weight: 800;
+        line-height: 1;
+        cursor: pointer;
+        transition: background 0.18s ease, transform 0.18s ease, border-color 0.18s ease, opacity 0.18s ease;
+    }
+    .ny-step-btn:hover { background: #eef5ff; border-color: #9dc1ea; transform: translateY(-1px); }
+    .ny-step-btn:active { transform: translateY(0); }
+    .ny-step-btn:focus-visible { outline: 3px solid #2d7bc9; outline-offset: 3px; }
+    .ny-step-btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; background: #fff; }
+    .ny-step-value {
+        min-width: 2.6em;
+        color: var(--hb-primary, #1a5fb4);
+        font-size: 1.7rem;
+        font-weight: 800;
+        line-height: 1.2;
+        text-align: center;
+    }
+    .ny-step-value--time { color: #c62828; }
+    .ny-unit { margin-left: 2px; font-size: 0.86rem; font-weight: 600; color: #667085; }
+
+    /* 当前玩家与传话内容 */
+    .ny-player-info {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        margin-bottom: 14px;
+        color: #344054;
+        font-size: clamp(1.05rem, 2.4vw, 1.35rem);
+        font-weight: 700;
+        text-align: center;
+    }
+    .ny-player-pill {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 2em;
+        padding: 2px 12px;
+        border-radius: 10px;
+        background: #c62828;
+        color: #fff;
+        font-weight: 800;
+    }
+    .ny-player-sep { color: #98a7ba; }
+    .ny-player-total { color: var(--hb-primary, #1a5fb4); }
+
+    .ny-message-stage {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 230px;
+        padding: 56px 22px 32px;
+        overflow: hidden;
+        border-radius: 16px;
+        background:
+            radial-gradient(circle at 18% 16%, rgba(255, 255, 255, 0.16), transparent 45%),
+            linear-gradient(135deg, #7a0e0e 0%, #b71c1c 55%, #e53935 100%);
+        color: #fff;
+        text-align: center;
+        transition: box-shadow 0.25s ease, transform 0.25s ease;
+    }
+    .ny-message-stage.active {
+        box-shadow: 0 0 0 3px rgba(255, 213, 79, 0.75), 0 0 28px rgba(255, 213, 79, 0.4);
+        transform: translateY(-2px);
+    }
+    .ny-timer {
+        position: absolute;
+        top: 14px;
+        right: 14px;
+        z-index: 1;
+        padding: 6px 14px;
+        border: 1px solid rgba(255, 235, 59, 0.7);
+        border-radius: 999px;
+        background: rgba(0, 0, 0, 0.32);
+        color: #ffeb3b;
+        font-size: 1rem;
+        font-weight: 800;
+        line-height: 1.3;
+    }
+    .ny-timer.warning {
+        border-color: #ff8a80;
+        background: rgba(198, 40, 40, 0.75);
+        color: #fff;
+        animation: ny-pulse 1s ease-in-out infinite;
+    }
+    .ny-message-content {
+        width: 100%;
+        color: #fff8e7;
+        font-size: clamp(1.4rem, 4vw, 2.3rem);
+        font-weight: 700;
+        line-height: 1.55;
+        opacity: 0;
+        overflow-wrap: anywhere;
+        word-break: break-word;
+        transition: opacity 0.3s ease;
+    }
+    .ny-message-content.visible { opacity: 1; }
+    .ny-message-placeholder {
+        color: rgba(255, 255, 255, 0.78);
+        font-size: clamp(1rem, 2.6vw, 1.35rem);
+        font-weight: 500;
+        line-height: 1.6;
+    }
+
+    /* 按钮 */
+    .ny-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        margin-top: 18px;
+    }
+    .ny-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        min-height: 46px;
+        padding: 11px 24px;
+        border: 1px solid transparent;
+        border-radius: 999px;
+        font: inherit;
+        font-size: 1rem;
+        font-weight: 700;
+        line-height: 1.3;
+        cursor: pointer;
+        transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease, opacity 0.18s ease;
+    }
+    .ny-btn:hover { transform: translateY(-2px); }
+    .ny-btn:active { transform: translateY(0); }
+    .ny-btn:focus-visible { outline: 3px solid #f2b705; outline-offset: 3px; }
+    .ny-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; box-shadow: none; }
+    .ny-btn--primary {
+        background: linear-gradient(135deg, #d32f2f, #b71c1c);
+        color: #fff;
+        box-shadow: 0 6px 16px rgba(183, 28, 28, 0.28);
+    }
+    .ny-btn--primary:hover { background: linear-gradient(135deg, #e53935, #c62828); box-shadow: 0 8px 20px rgba(183, 28, 28, 0.34); }
+    .ny-btn--secondary {
+        background: #fff;
+        color: #344054;
+        border-color: #dbe2ea;
+    }
+    .ny-btn--secondary:hover { background: #f4f8fd; border-color: #bcd3ee; color: #1a5fb4; }
+    .ny-btn--success {
+        background: linear-gradient(135deg, #2e9e5b, #1e8e4e);
+        color: #fff;
+        box-shadow: 0 6px 16px rgba(30, 142, 78, 0.24);
+    }
+    .ny-btn--success:hover { background: linear-gradient(135deg, #36ad66, #1e8e4e); }
+    .ny-btn--finish {
+        background: linear-gradient(135deg, #2d7bc9, #1a5fb4);
+        color: #fff;
+        box-shadow: 0 6px 16px rgba(26, 95, 180, 0.26);
+    }
+    .ny-btn--finish:hover { background: linear-gradient(135deg, #3b8ad8, #1a5fb4); }
+    .ny-btn--sm { min-height: 36px; padding: 7px 16px; font-size: 0.88rem; }
+
+    /* 最后一人输入区 */
+    .ny-input-area {
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        gap: 14px;
+        width: 100%;
+        margin-top: 20px;
+        padding-top: 18px;
+        border-top: 1px dashed #e2e8f0;
+    }
+    .ny-input-title {
+        margin: 0;
+        color: #344054;
+        font-size: clamp(1rem, 2.4vw, 1.2rem);
+        font-weight: 700;
+        text-align: center;
+    }
+    .ny-message-input {
+        width: min(100%, 520px);
+        padding: 13px 16px;
+        border: 1px solid #d5dde8;
+        border-radius: 12px;
+        background: #fff;
+        color: #1f2a44;
+        font: inherit;
+        font-size: 1.05rem;
+        line-height: 1.5;
+        text-align: center;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .ny-message-input:focus {
+        outline: none;
+        border-color: #2d7bc9;
+        box-shadow: 0 0 0 3px rgba(45, 123, 201, 0.16);
+    }
+
+    /* 结果展示 */
+    .ny-result {
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        width: 100%;
+        margin-top: 20px;
+        padding: 22px;
+        background: #f8fafc;
+        border: 1px solid #eef1f5;
+        border-radius: 16px;
+    }
+    .ny-result-title {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0 0 16px;
+        color: var(--hb-primary, #1a5fb4);
+        font-size: clamp(1.4rem, 3.4vw, 1.8rem);
+        font-weight: 800;
+        text-align: center;
+    }
+    .ny-result-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
+        width: 100%;
+    }
+    .ny-result-item { display: flex; flex-direction: column; align-items: center; min-width: 0; }
+    .ny-result-label { margin-bottom: 6px; color: #667085; font-size: 0.86rem; text-align: center; }
+    .ny-result-text {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        min-height: 76px;
+        padding: 14px;
+        border: 1px solid #eef1f5;
+        border-radius: 12px;
+        background: #fff;
+        color: #1f2a44;
+        font-size: clamp(1rem, 2.4vw, 1.2rem);
+        font-weight: 700;
+        line-height: 1.6;
+        text-align: center;
+        overflow-wrap: anywhere;
+    }
+    .ny-score-display {
+        margin: 18px 0 8px;
+        padding: 10px 36px;
+        border: 3px solid #1e8e4e;
+        border-radius: 16px;
+        background: #fff;
+        color: #1e8e4e;
+        font-size: clamp(2.2rem, 6vw, 3rem);
+        font-weight: 800;
+        line-height: 1.25;
+    }
+    .ny-score-details {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        width: 100%;
+        margin-top: 8px;
+    }
+    .ny-score-row {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 8px 14px;
+        padding: 8px 12px;
+        border: 1px solid #eef1f5;
+        border-radius: 10px;
+        background: #fff;
+        color: #475467;
+        font-size: 0.93rem;
+        line-height: 1.6;
+    }
+    .ny-score-value { color: var(--hb-primary, #1a5fb4); font-weight: 700; text-align: right; }
+    .ny-score-value--formula { color: #667085; font-weight: 600; text-align: right; }
+
+    /* 错误提示（限流、网络、格式异常等） */
+    .ny-alert {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        margin-top: 16px;
+        padding: 14px 16px;
+        border: 1px solid #f6c9c4;
+        border-radius: 12px;
+        background: #fdecea;
+        color: #7d241a;
+        line-height: 1.6;
+        animation: ny-rise 0.25s ease both;
+    }
+    .ny-alert-icon { flex: 0 0 auto; margin-top: 3px; font-size: 1.05rem; }
+    .ny-alert-body { flex: 1 1 auto; min-width: 0; }
+    .ny-alert-text { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+    .ny-alert-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+
+    /* 游戏规则 */
+    .ny-rule-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+    .ny-rule-list li {
+        position: relative;
+        padding-left: 20px;
+        color: #475467;
+        font-size: 0.95rem;
+        line-height: 1.75;
+    }
+    .ny-rule-list li::before {
+        content: "";
+        position: absolute;
+        left: 2px;
+        top: 0.72em;
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #e53935;
+    }
+    .ny-shortcut-hint {
+        margin: 14px 0 0;
+        color: #98a7ba;
+        font-size: 0.82rem;
+        line-height: 1.8;
+        text-align: center;
+    }
+    .ny-shortcut-hint kbd {
+        display: inline-block;
+        padding: 1px 6px;
+        border: 1px solid #dbe2ea;
+        border-radius: 5px;
+        background: #f8fafc;
+        color: #475467;
+        font-family: inherit;
+        font-size: 0.82em;
+    }
+
+    /* 加载遮罩 */
+    .ny-loading {
+        position: fixed;
+        inset: 0;
+        z-index: 1000;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 16px;
+        padding: 20px;
+        background: rgba(74, 10, 10, 0.72);
+        -webkit-backdrop-filter: blur(3px);
+        backdrop-filter: blur(3px);
+        color: #fff;
+        font-size: 1.05rem;
+        text-align: center;
+    }
+    .ny-loading p { margin: 0; }
+    .ny-spinner {
+        width: 52px;
+        height: 52px;
+        border: 5px solid rgba(255, 255, 255, 0.28);
+        border-top-color: #ffd54f;
+        border-radius: 50%;
+        animation: ny-spin 1s linear infinite;
+    }
+
+    @keyframes ny-rise {
+        from { opacity: 0; transform: translateY(14px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes ny-spin {
+        to { transform: rotate(360deg); }
+    }
+    @keyframes ny-pulse {
+        0%, 100% { transform: scale(1); }
+        50% { transform: scale(1.06); }
+    }
+    @keyframes ny-float-up {
+        0% { transform: translateY(0) rotate(0deg); }
+        100% { transform: translateY(-110vh) rotate(360deg); }
+    }
+    @keyframes ny-firework {
+        0% { transform: translateY(0) scale(0.6); opacity: 1; }
+        70% { opacity: 1; }
+        100% { transform: translateY(-80vh) scale(1.1); opacity: 0; }
+    }
+
+    @media (max-width: 640px) {
+        .ny-hero { padding: 20px 18px 22px; }
+        .ny-card { padding: 16px; }
+        .ny-game-card { padding: 12px; }
+        .ny-config-grid { grid-template-columns: 1fr; }
+        .ny-config-item { padding: 12px; }
+        .ny-message-stage { min-height: 200px; padding: 52px 14px 26px; }
+        .ny-actions { gap: 10px; }
+        .ny-actions .ny-btn { flex: 1 1 100%; }
+        .ny-result { padding: 16px 12px; }
+        .ny-result-grid { grid-template-columns: 1fr; }
+        .ny-score-row { font-size: 0.86rem; }
+        .ny-shortcut-hint { display: none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .ny-hero { animation: none; }
+        .ny-decoration { display: none; }
+        .ny-timer.warning { animation: none; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="ny-app">
+    <!-- 节日装饰（位于游戏内容下方，不覆盖页头页脚） -->
+    <div class="ny-decor" id="decorations" aria-hidden="true"></div>
+
+    <div class="ny-inner">
+        <div class="ny-hero">
+            <div class="ny-hero-top">
+                <a class="ny-back" id="backBtn" href="{{ url_for('games.index') }}">
+                    <i class="fas fa-arrow-left" aria-hidden="true"></i> 返回元旦联欢会
+                </a>
+                <span class="ny-hero-badge"><i class="fas fa-comments" aria-hidden="true"></i> 元旦联欢会 · 互动游戏</span>
             </div>
-            <div class="game-title">
-                <h1 class="main-title">元旦传话游戏</h1>
-                <p class="subtitle">欢度元旦 · 传递快乐 · 共享欢笑</p>
-            </div>
-            <div style="width: 50px;"></div>
+            <h1 class="ny-hero-title">元旦传话游戏</h1>
+            <p class="ny-hero-sub">欢度元旦 · 传递快乐 · 共享欢笑</p>
         </div>
-        
+
+        <!-- 获取句子失败 / 限流提示 -->
+        <div class="ny-alert" id="sentenceError" role="alert" hidden>
+            <div class="ny-alert-icon" aria-hidden="true"><i class="fas fa-triangle-exclamation"></i></div>
+            <div class="ny-alert-body">
+                <p class="ny-alert-text" id="sentenceErrorText"></p>
+                <div class="ny-alert-actions">
+                    <button type="button" class="ny-btn ny-btn--sm ny-btn--primary" id="retrySentenceBtn">重试生成句子</button>
+                    <button type="button" class="ny-btn ny-btn--sm ny-btn--secondary" id="fallbackSentenceBtn">使用本地备用句子</button>
+                </div>
+            </div>
+        </div>
+
         <!-- 配置面板 -->
-        <div class="config-panel">
-            <h2 class="config-title"><i class="fas fa-cog"></i> 游戏设置</h2>
-            <div class="config-content">
-                <div class="config-item">
-                    <div class="config-label">传话人数：</div>
-                    <div class="player-count">
-                        <div class="count-btn" id="decreaseBtn">-</div>
-                        <div class="count-display" id="playerCount">4</div>
-                        <div class="count-btn" id="increaseBtn">+</div>
+        <div class="ny-card">
+            <h2 class="ny-card-title"><i class="fas fa-cog" aria-hidden="true"></i> 游戏设置</h2>
+            <div class="ny-config-grid">
+                <div class="ny-config-item">
+                    <div class="ny-config-label">传话人数</div>
+                    <div class="ny-stepper">
+                        <button type="button" class="ny-step-btn" id="decreaseBtn" aria-label="减少传话人数">-</button>
+                        <span class="ny-step-value" id="playerCount" aria-live="polite">4</span>
+                        <button type="button" class="ny-step-btn" id="increaseBtn" aria-label="增加传话人数">+</button>
                     </div>
-                    <div style="font-size: 1rem; color: #fff8c4; margin-top: 5px;">(4~8人)</div>
+                    <div class="ny-config-hint">4 ~ 8 人</div>
                 </div>
-                
-                <div class="config-item">
-                    <div class="config-label">每人传话时间：</div>
-                    <div class="time-setting">
-                        <div class="player-count">
-                            <div class="time-btn" id="decreaseTimeBtn">-</div>
-                            <div class="time-display" id="passTime">40</div>
-                            <div class="time-btn" id="increaseTimeBtn">+</div>
-                        </div>
-                        <div style="font-size: 1rem; color: #fff8c4; margin-top: 5px;">(20~150秒)</div>
+
+                <div class="ny-config-item">
+                    <div class="ny-config-label">每人传话时间</div>
+                    <div class="ny-stepper">
+                        <button type="button" class="ny-step-btn" id="decreaseTimeBtn" aria-label="减少每人传话时间">-</button>
+                        <span class="ny-step-value ny-step-value--time">
+                            <span id="passTime" aria-live="polite">40</span><span class="ny-unit">秒</span>
+                        </span>
+                        <button type="button" class="ny-step-btn" id="increaseTimeBtn" aria-label="增加每人传话时间">+</button>
                     </div>
+                    <div class="ny-config-hint">20 ~ 150 秒，每次 5 秒</div>
                 </div>
-                
-                <div class="config-item">
-                    <div class="toggle-content-btn" id="toggleContentBtn">
-                        <i class="fas fa-eye"></i> 显示内容
-                    </div>
+
+                <div class="ny-config-item">
+                    <div class="ny-config-label">传话内容</div>
+                    <button type="button" class="ny-btn ny-btn--secondary ny-btn--sm" id="toggleContentBtn">
+                        <i class="fas fa-eye" aria-hidden="true"></i> 显示内容
+                    </button>
+                    <div class="ny-config-hint">默认隐藏，需要时显示给当前传话人</div>
                 </div>
             </div>
         </div>
-        
+
         <!-- 游戏区域 -->
-        <div class="game-area">
-            <!-- 当前玩家信息 -->
-            <div class="current-player-info" id="currentPlayerInfo">
-                当前传话人: <span id="currentPlayerNumber">1</span>/<span id="totalPlayers">4</span>
+        <div class="ny-card ny-game-card">
+            <div class="ny-player-info" id="currentPlayerInfo">
+                当前传话人：<span class="ny-player-pill" id="currentPlayerNumber">1</span><span class="ny-player-sep">/</span><span class="ny-player-total" id="totalPlayers">4</span>
             </div>
-            
-            <!-- 单个消息框 -->
-            <div class="single-message-box" id="messageBox">
-                <div class="timer-display" id="timerDisplay">40秒</div>
-                <div class="message-content" id="messageContent">
-                    <div class="message-placeholder">点击"开始传话"查看传话内容</div>
+
+            <div class="ny-message-stage" id="messageBox">
+                <div class="ny-timer" id="timerDisplay">40秒</div>
+                <div class="ny-message-content visible" id="messageContent">
+                    <div class="ny-message-placeholder">点击“开始传话”查看传话内容</div>
                 </div>
             </div>
-            
-            <div class="control-panel">
-                <div class="buttons">
-                    <button class="btn btn-primary" id="startBtn">
-                        <i class="fas fa-play"></i> 开始传话
-                    </button>
-                    <button class="btn btn-next" id="nextBtn" style="display: none;">
-                        <i class="fas fa-forward"></i> 下一个
-                    </button>
-                    <button class="btn btn-finish" id="finishBtn" style="display: none;">
-                        <i class="fas fa-stopwatch"></i> 结束计时并输入
-                    </button>
-                    <button class="btn" id="resetBtn">
-                        <i class="fas fa-redo"></i> 重新开始
-                    </button>
-                </div>
+
+            <div class="ny-actions">
+                <button type="button" class="ny-btn ny-btn--primary" id="startBtn">
+                    <i class="fas fa-play" aria-hidden="true"></i> 开始传话
+                </button>
+                <button type="button" class="ny-btn ny-btn--success" id="nextBtn" style="display: none;">
+                    <i class="fas fa-forward" aria-hidden="true"></i> 下一个
+                </button>
+                <button type="button" class="ny-btn ny-btn--finish" id="finishBtn" style="display: none;">
+                    <i class="fas fa-stopwatch" aria-hidden="true"></i> 结束计时并输入
+                </button>
+                <button type="button" class="ny-btn ny-btn--secondary" id="resetBtn">
+                    <i class="fas fa-redo" aria-hidden="true"></i> 重新开始
+                </button>
             </div>
-            
+
             <!-- 最后一个人输入区域 -->
-            <div class="input-area" id="inputArea" style="display: none;">
-                <h3>你是最后一个人，请输入你听到的内容：</h3>
-                <input type="text" class="message-input" id="messageInput" placeholder="请输入你听到的内容...">
-                <button class="input-btn" id="submitBtn">提交并查看结果</button>
+            <div class="ny-input-area" id="inputArea" style="display: none;">
+                <h3 class="ny-input-title">你是最后一个人，请输入你听到的内容：</h3>
+                <input type="text" class="ny-message-input" id="messageInput" placeholder="请输入你听到的内容..." autocomplete="off" maxlength="200">
+                <button type="button" class="ny-btn ny-btn--primary" id="submitBtn">
+                    <i class="fas fa-paper-plane" aria-hidden="true"></i> 提交并查看结果
+                </button>
             </div>
-            
-            <!-- 结果显示区域 -->
-            <div class="result-display" id="resultDisplay">
-                <h2 class="result-title"><i class="fas fa-trophy"></i> 传话结果</h2>
-                
-                <div class="result-content">
-                    <div class="result-item">
-                        <div class="result-label">原始信息：</div>
-                        <div class="result-text" id="resultOriginal">加载中...</div>
-                    </div>
-                    
-                    <div class="result-item">
-                        <div class="result-label">最终信息：</div>
-                        <div class="result-text" id="resultFinal">加载中...</div>
+
+            <!-- 评分失败 / 限流提示 -->
+            <div class="ny-alert" id="checkError" role="alert" hidden>
+                <div class="ny-alert-icon" aria-hidden="true"><i class="fas fa-triangle-exclamation"></i></div>
+                <div class="ny-alert-body">
+                    <p class="ny-alert-text" id="checkErrorText"></p>
+                    <div class="ny-alert-actions">
+                        <button type="button" class="ny-btn ny-btn--sm ny-btn--primary" id="retryCheckBtn">重试评分</button>
+                        <button type="button" class="ny-btn ny-btn--sm ny-btn--secondary" id="fallbackCheckBtn">使用本地估算查看结果</button>
                     </div>
                 </div>
-                
-                <div class="score-display" id="scoreDisplay">0.0</div>
-                
-                <div class="score-details">
-                    <div class="score-detail-item">
+            </div>
+
+            <!-- 结果显示区域 -->
+            <div class="ny-result" id="resultDisplay">
+                <h2 class="ny-result-title"><i class="fas fa-trophy" aria-hidden="true"></i> 传话结果</h2>
+
+                <div class="ny-result-grid">
+                    <div class="ny-result-item">
+                        <div class="ny-result-label">原始信息：</div>
+                        <div class="ny-result-text" id="resultOriginal">加载中...</div>
+                    </div>
+                    <div class="ny-result-item">
+                        <div class="ny-result-label">最终信息：</div>
+                        <div class="ny-result-text" id="resultFinal">加载中...</div>
+                    </div>
+                </div>
+
+                <div class="ny-score-display" id="scoreDisplay">0.0</div>
+
+                <div class="ny-score-details">
+                    <div class="ny-score-row">
                         <span>信息传递完整度：</span>
-                        <span class="score-detail-value" id="accuracyDisplay">0%</span>
+                        <span class="ny-score-value" id="accuracyDisplay">0%</span>
                     </div>
-                    <div class="score-detail-item">
+                    <div class="ny-score-row">
                         <span>设定总时长：</span>
-                        <span class="score-detail-value" id="totalSetTimeDisplay">0秒</span>
+                        <span class="ny-score-value" id="totalSetTimeDisplay">0秒</span>
                     </div>
-                    <div class="score-detail-item">
+                    <div class="ny-score-row">
                         <span>实际所用总时长：</span>
-                        <span class="score-detail-value" id="totalActualTimeDisplay">0秒</span>
+                        <span class="ny-score-value" id="totalActualTimeDisplay">0秒</span>
                     </div>
-                    <div class="score-detail-item">
+                    <div class="ny-score-row">
                         <span>计算得分：</span>
-                        <span class="score-detail-value" id="scoreDetailDisplay">0.0</span>
+                        <span class="ny-score-value" id="scoreDetailDisplay">0.0</span>
                     </div>
-                    <div class="score-detail-item">
+                    <div class="ny-score-row">
                         <span>加分公式：</span>
-                        <span class="score-detail-value">剩余时长（秒数）×0.2，最高加10分</span>
+                        <span class="ny-score-value ny-score-value--formula">剩余时长（秒数）×0.2，最高加10分</span>
                     </div>
                 </div>
             </div>
         </div>
-        
+
         <!-- 游戏规则 -->
-        <div class="rules">
-            <h3><i class="fas fa-info-circle"></i> 游戏规则</h3>
-            <ul>
-                <li>设置传话人数（4~8人），默认4人，点击"开始传话"按钮开始游戏</li>
-                <li>第1个人会看到原始信息，然后悄悄告诉第2个人</li>
-                <li>每个人传话时都有独立计时，可以在时间内点击"下一个"按钮传递</li>
-                <li>如果计时结束，系统会自动开始下一个人的传话</li>
-                <li>最后一个人可以点击"结束计时并输入"提前结束计时并输入听到的内容</li>
-                <li>系统将计算信息传递完整度和最终得分（完整度+加分，加分为剩余时长（秒数）×0.2，最高加10分）</li>
-                <li>传递过程中只能说一遍，不能重复，确保游戏趣味性</li>
-                <li>得分越高，说明传话越准确且用时越短</li>
+        <div class="ny-card">
+            <h2 class="ny-card-title"><i class="fas fa-circle-info" aria-hidden="true"></i> 游戏规则</h2>
+            <ul class="ny-rule-list">
+                <li>设置传话人数（4~8人），默认 4 人，点击“开始传话”按钮开始游戏。</li>
+                <li>第 1 个人会看到原始信息，然后悄悄告诉第 2 个人。</li>
+                <li>每个人传话时都有独立计时，可以在时间内点击“下一个”按钮传递。</li>
+                <li>如果计时结束，系统会自动开始下一个人的传话。</li>
+                <li>最后一个人可以点击“结束计时并输入”提前结束计时并输入听到的内容。</li>
+                <li>系统将计算信息传递完整度和最终得分（完整度 + 加分，加分为剩余时长（秒数）×0.2，最高加 10 分）。</li>
+                <li>传递过程中只能说一遍，不能重复，确保游戏趣味性。</li>
+                <li>得分越高，说明传话越准确且用时越短。</li>
             </ul>
+            <p class="ny-shortcut-hint">快捷键：<kbd>S</kbd> 开始 · <kbd>N</kbd> 下一个 · <kbd>F</kbd> 结束计时 · <kbd>R</kbd> 重置 · <kbd>Esc</kbd> 返回</p>
         </div>
     </div>
 
-    <script>
-        // DOM元素
-        const backBtn = document.getElementById('backBtn');
-        const startBtn = document.getElementById('startBtn');
-        const resetBtn = document.getElementById('resetBtn');
-        const nextBtn = document.getElementById('nextBtn');
-        const finishBtn = document.getElementById('finishBtn');
-        const decreaseBtn = document.getElementById('decreaseBtn');
-        const increaseBtn = document.getElementById('increaseBtn');
-        const decreaseTimeBtn = document.getElementById('decreaseTimeBtn');
-        const increaseTimeBtn = document.getElementById('increaseTimeBtn');
-        const playerCountDisplay = document.getElementById('playerCount');
-        const passTimeDisplay = document.getElementById('passTime');
-        const messageBox = document.getElementById('messageBox');
-        const messageContent = document.getElementById('messageContent');
-        const timerDisplay = document.getElementById('timerDisplay');
-        const currentPlayerNumber = document.getElementById('currentPlayerNumber');
-        const totalPlayers = document.getElementById('totalPlayers');
-        const inputArea = document.getElementById('inputArea');
-        const messageInput = document.getElementById('messageInput');
-        const submitBtn = document.getElementById('submitBtn');
-        const loading = document.getElementById('loading');
-        const resultDisplay = document.getElementById('resultDisplay');
-        const resultOriginal = document.getElementById('resultOriginal');
-        const resultFinal = document.getElementById('resultFinal');
-        const accuracyDisplay = document.getElementById('accuracyDisplay');
-        const scoreDisplay = document.getElementById('scoreDisplay');
-        const totalSetTimeDisplay = document.getElementById('totalSetTimeDisplay');
-        const totalActualTimeDisplay = document.getElementById('totalActualTimeDisplay');
-        const scoreDetailDisplay = document.getElementById('scoreDetailDisplay');
-        const decorations = document.getElementById('decorations');
-        const toggleContentBtn = document.getElementById('toggleContentBtn');
-        
-        // 游戏状态变量
-        let playerCount = 4;
-        let originalWord = '';
-        let messages = [];
-        let currentPerson = 0;
-        let gameActive = false;
-        let currentTimer = null;
-        let timeLeft = 0;
-        let finalMessage = '';
-        let passTime = 40;
-        let contentVisible = false;
-        let playerTimes = []; // 记录每个人实际使用的时间
-        let startTimes = []; // 记录每个人开始的时间
-        
-        // 初始化节日装饰
-        function initDecorations() {
-            const symbols = ['❄', '✨', '🎉', '🎊', '🎁', '⭐', '❤', '🥳'];
-            for (let i = 0; i < 20; i++) {
-                const decoration = document.createElement('div');
-                decoration.className = 'decoration';
-                decoration.textContent = symbols[Math.floor(Math.random() * symbols.length)];
-                decoration.style.left = `${Math.random() * 100}vw`;
-                decoration.style.top = `${Math.random() * 100}vh`;
-                decoration.style.fontSize = `${Math.random() * 2 + 1.5}rem`;
-                decoration.style.animationDuration = `${Math.random() * 20 + 10}s`;
-                decorations.appendChild(decoration);
-            }
+    <div class="ny-loading" id="loading" role="status" aria-live="polite" hidden>
+        <div class="ny-spinner" aria-hidden="true"></div>
+        <p>正在准备元旦传话游戏…</p>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+    'use strict';
+
+    var SENTENCE_URL = {{ url_for('games.ai_sentences')|tojson }};
+    var CHECK_URL = {{ url_for('games.ai_check')|tojson }};
+
+    /* ---------- DOM 元素 ---------- */
+    var backBtn = document.getElementById('backBtn');
+    var startBtn = document.getElementById('startBtn');
+    var resetBtn = document.getElementById('resetBtn');
+    var nextBtn = document.getElementById('nextBtn');
+    var finishBtn = document.getElementById('finishBtn');
+    var decreaseBtn = document.getElementById('decreaseBtn');
+    var increaseBtn = document.getElementById('increaseBtn');
+    var decreaseTimeBtn = document.getElementById('decreaseTimeBtn');
+    var increaseTimeBtn = document.getElementById('increaseTimeBtn');
+    var playerCountDisplay = document.getElementById('playerCount');
+    var passTimeDisplay = document.getElementById('passTime');
+    var messageBox = document.getElementById('messageBox');
+    var messageContent = document.getElementById('messageContent');
+    var timerDisplay = document.getElementById('timerDisplay');
+    var currentPlayerNumber = document.getElementById('currentPlayerNumber');
+    var totalPlayers = document.getElementById('totalPlayers');
+    var inputArea = document.getElementById('inputArea');
+    var messageInput = document.getElementById('messageInput');
+    var submitBtn = document.getElementById('submitBtn');
+    var loading = document.getElementById('loading');
+    var resultDisplay = document.getElementById('resultDisplay');
+    var resultOriginal = document.getElementById('resultOriginal');
+    var resultFinal = document.getElementById('resultFinal');
+    var accuracyDisplay = document.getElementById('accuracyDisplay');
+    var scoreDisplay = document.getElementById('scoreDisplay');
+    var totalSetTimeDisplay = document.getElementById('totalSetTimeDisplay');
+    var totalActualTimeDisplay = document.getElementById('totalActualTimeDisplay');
+    var scoreDetailDisplay = document.getElementById('scoreDetailDisplay');
+    var decorations = document.getElementById('decorations');
+    var toggleContentBtn = document.getElementById('toggleContentBtn');
+    var sentenceError = document.getElementById('sentenceError');
+    var sentenceErrorText = document.getElementById('sentenceErrorText');
+    var retrySentenceBtn = document.getElementById('retrySentenceBtn');
+    var fallbackSentenceBtn = document.getElementById('fallbackSentenceBtn');
+    var checkError = document.getElementById('checkError');
+    var checkErrorText = document.getElementById('checkErrorText');
+    var retryCheckBtn = document.getElementById('retryCheckBtn');
+    var fallbackCheckBtn = document.getElementById('fallbackCheckBtn');
+
+    /* ---------- 常量 ---------- */
+    var MOCK_SENTENCES = [
+        '元旦联欢会真热闹',
+        '新年新气象万事如意',
+        '祝大家元旦快乐阖家幸福',
+        '我们一起欢度元旦佳节',
+        '龙年大吉心想事成',
+        '欢欢喜喜过元旦',
+        '元旦快乐笑口常开',
+        '新年到来好运连连'
+    ];
+    var ICON_EYE = '<i class="fas fa-eye" aria-hidden="true"></i> ';
+    var ICON_EYE_SLASH = '<i class="fas fa-eye-slash" aria-hidden="true"></i> ';
+    var reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+    /* ---------- 游戏状态 ---------- */
+    var playerCount = 4;
+    var originalWord = '';
+    var messages = [];
+    var currentPerson = 0;
+    var gameActive = false;
+    var currentTimer = null;
+    var timeLeft = 0;
+    var finalMessage = '';
+    var passTime = 40;
+    var contentVisible = false;
+    var playerTimes = [];
+    var startTimes = [];
+
+    var isLoadingSentence = false;
+    var sentenceRequestId = 0;
+    var isChecking = false;
+    var checkRequestId = 0;
+
+    /* ---------- 网络与错误信息 ---------- */
+    function readJsonSafe(response) {
+        try {
+            return response.json().catch(function () { return null; });
+        } catch (error) {
+            return Promise.resolve(null);
         }
-        
-        // 创建烟花效果
-        function createFirework() {
-            const firework = document.createElement('div');
-            firework.className = 'firework';
-            firework.style.left = `${Math.random() * 100}vw`;
-            firework.style.bottom = '0';
-            document.body.appendChild(firework);
-            
-            setTimeout(() => {
-                firework.remove();
-            }, 2000);
+    }
+
+    /* 优先使用 base.html / app.js 提供的 HB.csrfHeaders，缺失时回退到 meta[name=csrf-token] */
+    function csrfHeaders(extra) {
+        if (window.HB && typeof window.HB.csrfHeaders === 'function') {
+            return window.HB.csrfHeaders(extra || {});
         }
-        
-        // 设置烟花定时器
-        function startFireworks() {
-            setInterval(createFirework, 3000);
+        var meta = document.querySelector('meta[name="csrf-token"]');
+        var token = meta ? meta.getAttribute('content') || '' : '';
+        return Object.assign({ 'X-CSRF-Token': token }, extra || {});
+    }
+
+    function describeError(data, status) {
+        if (data && typeof data === 'object') {
+            if (typeof data.error === 'string' && data.error.trim()) return data.error.trim();
+            if (typeof data.message === 'string' && data.message.trim()) return data.message.trim();
         }
-        
-        // 更新玩家人数显示
-        function updatePlayerCount() {
-            playerCountDisplay.textContent = playerCount;
-            totalPlayers.textContent = playerCount;
-        }
-        
-        // 更新传话时间显示
-        function updatePassTime() {
-            passTimeDisplay.textContent = passTime;
-        }
-        
-        // 返回首页
-        backBtn.addEventListener('click', () => {
-            window.location.href = '/new-year';
-        });
-        
-        // 减少玩家人数
-        decreaseBtn.addEventListener('click', () => {
-            if (playerCount > 4) {
-                playerCount--;
-                updatePlayerCount();
-            }
-        });
-        
-        // 增加玩家人数
-        increaseBtn.addEventListener('click', () => {
-            if (playerCount < 8) {
-                playerCount++;
-                updatePlayerCount();
-            }
-        });
-        
-        // 减少传话时间
-        decreaseTimeBtn.addEventListener('click', () => {
-            if (passTime > 20) {
-                passTime -= 5;
-                updatePassTime();
-            }
-        });
-        
-        // 增加传话时间
-        increaseTimeBtn.addEventListener('click', () => {
-            if (passTime < 150) {
-                passTime += 5;
-                updatePassTime();
-            }
-        });
-        
-        // 切换内容显示/隐藏
-        toggleContentBtn.addEventListener('click', () => {
-            contentVisible = !contentVisible;
-            
-            if (contentVisible) {
-                messageContent.classList.add('visible');
-                toggleContentBtn.innerHTML = '<i class="fas fa-eye-slash"></i> 隐藏内容';
-            } else {
-                messageContent.classList.remove('visible');
-                toggleContentBtn.innerHTML = '<i class="fas fa-eye"></i> 显示内容';
-            }
-        });
-        
-        // 开始游戏
-        startBtn.addEventListener('click', async () => {
-            if (gameActive) return;
-            
-            showLoading(true);
-            
+        if (status === 429) return 'AI 服务请求过于频繁（限流），请稍等片刻后重试。';
+        if (status === 403) return '请求校验失败，请刷新页面后重试。';
+        if (status === 401) return '登录状态已失效，请刷新页面后重试。';
+        if (status === 404) return '接口暂不可用，请稍后重试。';
+        if (status === 503) return 'AI 服务暂时不可用，请稍后再试。';
+        if (status >= 500) return '服务器开小差了，请稍后再试。';
+        return '';
+    }
+
+    function scrollIntoViewSafe(element) {
+        if (element && typeof element.scrollIntoView === 'function') {
             try {
-                // 从后端获取原始信息
-                const response = await fetch('/new-year/api/ai-sentences');
-                const data = await response.json();
-                
-                if (data.status === 200 || data.status === 'success') {
-                    originalWord = data.word;
-                    startGame();
-                } else {
-                    throw new Error('API请求失败');
-                }
+                element.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
             } catch (error) {
-                console.error('获取词语失败:', error);
-                
-                // 模拟元旦相关词语
-                const mockWords = [
-                    '元旦联欢会真热闹',
-                    '新年新气象万事如意',
-                    '祝大家元旦快乐阖家幸福',
-                    '我们一起欢度元旦佳节',
-                    '龙年大吉心想事成',
-                    '欢欢喜喜过元旦',
-                    '元旦快乐笑口常开',
-                    '新年到来好运连连'
-                ];
-                originalWord = mockWords[Math.floor(Math.random() * mockWords.length)];
-                
-                startGame();
-            }
-            
-            showLoading(false);
-        });
-        
-        // 开始游戏逻辑
-        function startGame() {
-            // 重置游戏状态
-            resetGameState();
-            
-            // 初始化消息数组
-            messages = new Array(playerCount).fill('');
-            playerTimes = new Array(playerCount).fill(0);
-            startTimes = new Array(playerCount).fill(0);
-            
-            // 设置第1个人的消息
-            messages[0] = originalWord;
-            updateMessageContent(0, originalWord);
-            
-            // 更新当前玩家显示
-            currentPerson = 0;
-            currentPlayerNumber.textContent = currentPerson + 1;
-            
-            // 开始第1个人传话
-            startCurrentPlayerTurn();
-            
-            // 显示控制按钮
-            nextBtn.style.display = 'flex';
-            
-            // 如果是最后一个人，显示结束按钮
-            if (currentPerson === playerCount - 1) {
-                finishBtn.style.display = 'flex';
-                nextBtn.style.display = 'none';
-            }
-            
-            gameActive = true;
-            startBtn.disabled = true;
-        }
-        
-        // 更新消息内容
-        function updateMessageContent(index, message) {
-            messageContent.innerHTML = '';
-            messageContent.textContent = message;
-            
-            // 如果内容可见，则显示
-            if (contentVisible) {
-                messageContent.classList.add('visible');
-            } else {
-                messageContent.classList.remove('visible');
+                /* 忽略滚动失败，不影响错误提示 */
             }
         }
-        
-        // 开始当前玩家回合
-        function startCurrentPlayerTurn() {
-            // 清除之前的计时器
-            if (currentTimer) {
-                clearInterval(currentTimer);
-            }
-            
-            // 记录开始时间
-            startTimes[currentPerson] = Date.now();
-            
-            // 如果是第一个人，显示原始信息
-            if (currentPerson === 0) {
-                updateMessageContent(0, originalWord);
-            } else {
-                // 模拟传递消息（随机变化一些内容以增加趣味性）
-                messages[currentPerson] = simulateMessageChange(messages[currentPerson-1]);
-                updateMessageContent(currentPerson, messages[currentPerson]);
-            }
-            
-            // 激活消息框
-            messageBox.classList.add('active');
-            
-            // 设置计时器
-            timeLeft = passTime;
-            timerDisplay.textContent = `${timeLeft}秒`;
-            
-            // 更新计时器显示样式
-            timerDisplay.classList.remove('warning');
-            if (timeLeft <= 10) {
-                timerDisplay.classList.add('warning');
-            }
-            
-            // 启动计时器
-            currentTimer = setInterval(() => {
-                timeLeft--;
-                timerDisplay.textContent = `${timeLeft}秒`;
-                
-                // 最后10秒改变颜色
-                if (timeLeft <= 10) {
-                    timerDisplay.classList.add('warning');
-                }
-                
-                // 时间到
-                if (timeLeft <= 0) {
-                    clearInterval(currentTimer);
-                    endCurrentPlayerTurn();
-                    
-                    // 如果不是最后一个人，自动进入下一个玩家
-                    if (currentPerson < playerCount - 1) {
-                        nextPlayer();
-                    } else {
-                        // 如果是最后一个人，时间到自动进入输入环节
-                        showInputArea();
-                    }
-                }
-            }, 1000);
+    }
+
+    function showLoading(show) {
+        loading.hidden = !show;
+    }
+
+    function hideSentenceError() { sentenceError.hidden = true; }
+    function showSentenceError(message) {
+        sentenceErrorText.textContent = message || '获取传话句子失败，请稍后重试。';
+        sentenceError.hidden = false;
+        scrollIntoViewSafe(sentenceError);
+    }
+    function hideCheckError() { checkError.hidden = true; }
+    function showCheckError(message) {
+        checkErrorText.textContent = message || 'AI 评分失败，请稍后重试。';
+        checkError.hidden = false;
+        scrollIntoViewSafe(checkError);
+        messageInput.focus();
+    }
+
+    /* ---------- 节日装饰与烟花（全部在装饰层内，不污染页面其它区域） ---------- */
+    function initDecorations() {
+        if (!decorations) return;
+        var symbols = ['❄', '✨', '🎉', '🎊', '🎁', '⭐', '❤', '🥳'];
+        for (var i = 0; i < 18; i++) {
+            var decoration = document.createElement('div');
+            decoration.className = 'ny-decoration';
+            decoration.textContent = symbols[Math.floor(Math.random() * symbols.length)];
+            decoration.style.left = (Math.random() * 100) + '%';
+            decoration.style.top = (Math.random() * 100) + '%';
+            decoration.style.fontSize = (Math.random() * 1.6 + 1.1) + 'rem';
+            decoration.style.animationDuration = (Math.random() * 16 + 12) + 's';
+            decoration.style.animationDelay = (-Math.random() * 20) + 's';
+            decorations.appendChild(decoration);
         }
-        
-        // 结束当前玩家回合
-        function endCurrentPlayerTurn() {
-            // 记录实际使用的时间
-            const endTime = Date.now();
-            const actualTime = Math.min(passTime - timeLeft, Math.round((endTime - startTimes[currentPerson]) / 1000));
-            playerTimes[currentPerson] = actualTime;
-            
-            // 更新消息框状态
-            messageBox.classList.remove('active');
-            
-            // 清除计时器
-            if (currentTimer) {
-                clearInterval(currentTimer);
-                currentTimer = null;
-            }
-        }
-        
-        // 下一个玩家
-        function nextPlayer() {
-            // 结束当前玩家回合
-            endCurrentPlayerTurn();
-            
-            // 移动到下一个玩家
-            currentPerson++;
-            
-            // 更新当前玩家显示
-            currentPlayerNumber.textContent = currentPerson + 1;
-            
-            // 更新按钮显示
-            if (currentPerson === playerCount - 1) {
-                // 最后一个人，显示结束按钮
-                finishBtn.style.display = 'flex';
-                nextBtn.style.display = 'none';
-            }
-            
-            // 开始下一个玩家回合
-            startCurrentPlayerTurn();
-        }
-        
-        // 显示输入区域
-        function showInputArea() {
-            // 结束当前玩家回合
-            endCurrentPlayerTurn();
-            
-            // 隐藏消息框
-            messageBox.style.display = 'none';
-            
-            // 隐藏控制按钮
-            nextBtn.style.display = 'none';
-            finishBtn.style.display = 'none';
-            
-            // 显示输入区域
-            inputArea.style.display = 'flex';
-            messageInput.value = '';
-            messageInput.focus();
-        }
-        
-        // 下一个按钮点击事件
-        nextBtn.addEventListener('click', () => {
-            if (!gameActive || currentPerson >= playerCount - 1) return;
-            
-            // 进入下一个玩家
-            nextPlayer();
-        });
-        
-        // 结束计时并输入按钮点击事件
-        finishBtn.addEventListener('click', () => {
-            if (!gameActive) return;
-            
-            // 显示输入区域
-            showInputArea();
-        });
-        
-        // 模拟消息变化（增加趣味性）
-        function simulateMessageChange(message) {
-            // 30%的几率改变消息
-            if (Math.random() < 0.3) {
-                const actions = [
-                    () => message.replace(/快乐/g, '开心'),
-                    () => message.replace(/元旦/g, '新年'),
-                    () => message.replace(/联欢会/g, '聚会'),
-                    () => message + '！',
-                    () => message.substring(0, message.length - 1),
-                    () => message.split('').reverse().join('').substring(0, Math.min(message.length, 6))
-                ];
-                
-                const action = actions[Math.floor(Math.random() * actions.length)];
-                return action();
-            }
-            return message;
-        }
-        
-        // 重置游戏
-        resetBtn.addEventListener('click', () => {
-            resetGameState();
-            inputArea.style.display = 'none';
-            resultDisplay.style.display = 'none';
-            messageBox.style.display = 'flex';
-            nextBtn.style.display = 'none';
-            finishBtn.style.display = 'none';
-            gameActive = false;
-            startBtn.disabled = false;
-            
-            // 清除计时器
-            if (currentTimer) {
-                clearInterval(currentTimer);
-                currentTimer = null;
-            }
-        });
-        
-        // 提交最后一个人的消息
-        submitBtn.addEventListener('click', async () => {
-            if (!gameActive) return;
-            
-            const userMessage = messageInput.value.trim();
-            
-            if (userMessage === '') {
-                alert('请输入内容');
-                messageInput.focus();
-                return;
-            }
-            
-            finalMessage = userMessage;
-            
-            // 保存最后一个人的消息
-            messages[playerCount - 1] = userMessage;
-            
-            // 显示加载状态
-            showLoading(true);
-            
-            try {
-                // 将原始信息和最终信息发送到后端检查
-                const response = await fetch('/new-year/api/ai-check', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                    },
-                    body: JSON.stringify({
-                        original: originalWord,
-                        final: userMessage
-                    })
-                });
-                
-                const data = await response.json();
-                
-                // 假设后端返回一个包含accuracy字段的对象
-                let accuracy = 0.85; // 默认值
-                
-                if (data.accuracy !== undefined) {
-                    accuracy = data.accuracy;
-                } else if (data.status === 'success' && data.score !== undefined) {
-                    accuracy = data.score;
-                }
-                
-                // 显示结果
-                showResult(accuracy);
-                
-            } catch (error) {
-                console.error('检查传话结果失败:', error);
-                
-                // 模拟一个准确度
-                const mockAccuracy = calculateMockAccuracy(originalWord, userMessage);
-                showResult(mockAccuracy);
-            }
-            
-            showLoading(false);
-            gameActive = false;
-            inputArea.style.display = 'none';
-            startBtn.disabled = false;
-        });
-        
-        // 计算模拟准确度
-        function calculateMockAccuracy(original, final) {
-            // 简单的相似度计算（基于字符匹配和长度）
-            const originalChars = original.split('');
-            const finalChars = final.split('');
-            
-            let matchCount = 0;
-            const minLength = Math.min(originalChars.length, finalChars.length);
-            
-            for (let i = 0; i < minLength; i++) {
-                if (originalChars[i] === finalChars[i]) {
-                    matchCount++;
-                }
-            }
-            
-            // 考虑长度差异
-            const lengthPenalty = Math.abs(original.length - final.length) * 0.05;
-            let similarity = (matchCount / original.length) - lengthPenalty;
-            
-            // 确保相似度在合理范围内
-            similarity = Math.max(0, Math.min(1, similarity));
-            
-            // 添加一些随机性使游戏更有趣
-            similarity += (Math.random() * 0.2 - 0.1);
-            similarity = Math.max(0.1, Math.min(0.95, similarity));
-            
-            return similarity;
-        }
-        
-        // 回车键提交
-        messageInput.addEventListener('keypress', (e) => {
-            if (e.key === 'Enter') {
-                submitBtn.click();
-            }
-        });
-        
-        // 重置游戏状态
-        function resetGameState() {
-            messages = new Array(playerCount).fill('');
-            playerTimes = new Array(playerCount).fill(0);
-            startTimes = new Array(playerCount).fill(0);
-            currentPerson = 0;
-            finalMessage = '';
-            
-            // 重置当前玩家显示
-            currentPlayerNumber.textContent = '1';
-            totalPlayers.textContent = playerCount;
-            
-            // 重置消息框
-            messageContent.innerHTML = '<div class="message-placeholder">点击"开始传话"查看传话内容</div>';
-            messageContent.classList.remove('visible');
-            messageBox.classList.remove('active');
-            
-            // 重置计时器显示
-            timerDisplay.textContent = `${passTime}秒`;
-            timerDisplay.classList.remove('warning');
-            
-            // 重置输入区域
-            messageInput.value = '';
-        }
-        
-        // 显示结果
-        function showResult(accuracy) {
-            resultOriginal.textContent = originalWord;
-            resultFinal.textContent = finalMessage;
-            
-            // 计算实际所用总时间
-            let totalActualTime = 0;
-            for (let i = 0; i < playerCount; i++) {
-                totalActualTime += playerTimes[i];
-            }
-            
-            // 设定总时间（每人最大时间 × 人数）
-            const totalSetTime = passTime * playerCount;
-            
-            const addScore = Math.min(Math.max((totalSetTime - Math.max(totalActualTime, 1)) * 0.2, 0), 10); // 添加的分数：减去实际时间，然后乘以0.2，最高加10分
-            
-            let score = accuracy + (addScore / 100);
-            score = Math.min(score, 1); // 最大为1
-            
-            // 转换为百分制，保留一位小数
-            const accuracyPercent = Math.round(accuracy * 100);
-            const scorePercent = (score * 100).toFixed(1);
-            
-            accuracyDisplay.textContent = `${accuracyPercent}%`;
-            totalSetTimeDisplay.textContent = `${totalSetTime}秒`;
-            totalActualTimeDisplay.textContent = `${totalActualTime}秒`;
-            scoreDisplay.textContent = `${scorePercent}`;
-            scoreDetailDisplay.textContent = `${scorePercent}`;
-            
-            // 根据得分显示不同颜色
-            if (score >= 0.8) {
-                scoreDisplay.style.color = '#4caf50';
-                scoreDisplay.style.borderColor = '#4caf50';
-            } else if (score >= 0.6) {
-                scoreDisplay.style.color = '#ff9800';
-                scoreDisplay.style.borderColor = '#ff9800';
-            } else {
-                scoreDisplay.style.color = '#f44336';
-                scoreDisplay.style.borderColor = '#f44336';
-            }
-            
-            resultDisplay.style.display = 'flex';
-            
-            // 创建庆祝效果
-            if (score >= 0.7) {
-                for (let i = 0; i < 5; i++) {
-                    setTimeout(createFirework, i * 300);
-                }
-            }
-        }
-        
-        // 显示/隐藏加载动画
-        function showLoading(show) {
-            loading.style.display = show ? 'flex' : 'none';
-        }
-        
-        // 键盘快捷键
-        document.addEventListener('keydown', (e) => {
-            switch(e.key) {
-                case 'Escape': // ESC键返回
-                    backBtn.click();
-                    break;
-                case 'r': // R键重置
-                case 'R':
-                    if (!gameActive) resetBtn.click();
-                    break;
-                case 's': // S键开始
-                case 'S':
-                    if (!gameActive) startBtn.click();
-                    break;
-                case 'n': // N键下一个
-                case 'N':
-                    if (gameActive && nextBtn.style.display !== 'none') nextBtn.click();
-                    break;
-                case 'f': // F键结束计时
-                case 'F':
-                    if (gameActive && finishBtn.style.display !== 'none') finishBtn.click();
-                    break;
-            }
-        });
-        
-        // 初始化
-        function init() {
+    }
+
+    function createFirework() {
+        if (!decorations || reduceMotion) return;
+        var firework = document.createElement('div');
+        firework.className = 'ny-firework';
+        firework.style.left = (Math.random() * 100) + '%';
+        decorations.appendChild(firework);
+        setTimeout(function () {
+            if (firework.parentNode === decorations) decorations.removeChild(firework);
+        }, 2200);
+    }
+
+    function startFireworks() {
+        if (reduceMotion) return;
+        setInterval(createFirework, 3000);
+    }
+
+    /* ---------- 设置面板 ---------- */
+    function updatePlayerCount() {
+        playerCountDisplay.textContent = String(playerCount);
+        totalPlayers.textContent = String(playerCount);
+    }
+
+    function updatePassTime() {
+        passTimeDisplay.textContent = String(passTime);
+    }
+
+    function setConfigLocked(locked) {
+        decreaseBtn.disabled = locked;
+        increaseBtn.disabled = locked;
+        decreaseTimeBtn.disabled = locked;
+        increaseTimeBtn.disabled = locked;
+    }
+
+    decreaseBtn.addEventListener('click', function () {
+        if (gameActive) return;
+        if (playerCount > 4) {
+            playerCount -= 1;
             updatePlayerCount();
-            updatePassTime();
-            initDecorations();
-            startFireworks();
         }
-        
-        // 页面加载完成后初始化
-        window.addEventListener('DOMContentLoaded', init);
-    </script>
-</body>
-</html>
+    });
+
+    increaseBtn.addEventListener('click', function () {
+        if (gameActive) return;
+        if (playerCount < 8) {
+            playerCount += 1;
+            updatePlayerCount();
+        }
+    });
+
+    decreaseTimeBtn.addEventListener('click', function () {
+        if (gameActive) return;
+        if (passTime > 20) {
+            passTime -= 5;
+            updatePassTime();
+            timerDisplay.textContent = passTime + '秒';
+        }
+    });
+
+    increaseTimeBtn.addEventListener('click', function () {
+        if (gameActive) return;
+        if (passTime < 150) {
+            passTime += 5;
+            updatePassTime();
+            timerDisplay.textContent = passTime + '秒';
+        }
+    });
+
+    // 切换内容显示/隐藏（占位提示始终可见，只有真正的传话内容受开关控制）
+    function hasMessagePlaceholder() {
+        return !!messageContent.querySelector('.ny-message-placeholder');
+    }
+
+    toggleContentBtn.addEventListener('click', function () {
+        contentVisible = !contentVisible;
+        if (contentVisible) {
+            messageContent.classList.add('visible');
+            toggleContentBtn.innerHTML = ICON_EYE_SLASH + '隐藏内容';
+        } else {
+            if (!hasMessagePlaceholder()) messageContent.classList.remove('visible');
+            toggleContentBtn.innerHTML = ICON_EYE + '显示内容';
+        }
+    });
+
+    /* ---------- 消息渲染（AI 内容与用户输入均用 textContent，避免 XSS） ---------- */
+    function showMessagePlaceholder() {
+        messageContent.textContent = '';
+        var placeholder = document.createElement('div');
+        placeholder.className = 'ny-message-placeholder';
+        placeholder.textContent = '点击“开始传话”查看传话内容';
+        messageContent.appendChild(placeholder);
+    }
+
+    function updateMessageContent(index, message) {
+        messageContent.textContent = message;
+        if (contentVisible) {
+            messageContent.classList.add('visible');
+        } else {
+            messageContent.classList.remove('visible');
+        }
+    }
+
+    /* ---------- 游戏流程 ---------- */
+    function updatePassTimeDisplayOnly() {
+        timerDisplay.textContent = passTime + '秒';
+        timerDisplay.classList.remove('warning');
+    }
+
+    function resetGameState() {
+        if (currentTimer) {
+            clearInterval(currentTimer);
+            currentTimer = null;
+        }
+        messages = new Array(playerCount).fill('');
+        playerTimes = new Array(playerCount).fill(0);
+        startTimes = new Array(playerCount).fill(0);
+        currentPerson = 0;
+        finalMessage = '';
+        currentPlayerNumber.textContent = '1';
+        totalPlayers.textContent = String(playerCount);
+        showMessagePlaceholder();
+        messageContent.classList.add('visible'); // 占位提示始终可见
+        messageBox.classList.remove('active');
+        updatePassTimeDisplayOnly();
+        messageInput.value = '';
+        submitBtn.disabled = false;
+    }
+
+    function startGame() {
+        if (currentTimer) {
+            clearInterval(currentTimer);
+            currentTimer = null;
+        }
+        checkRequestId += 1;
+        isChecking = false;
+        submitBtn.disabled = false;
+        hideSentenceError();
+        hideCheckError();
+        resetGameState();
+
+        messages = new Array(playerCount).fill('');
+        playerTimes = new Array(playerCount).fill(0);
+        startTimes = new Array(playerCount).fill(0);
+        messages[0] = originalWord;
+
+        currentPerson = 0;
+        currentPlayerNumber.textContent = '1';
+        totalPlayers.textContent = String(playerCount);
+        messageBox.style.display = 'flex';
+        inputArea.style.display = 'none';
+        resultDisplay.style.display = 'none';
+        nextBtn.style.display = 'flex';
+        finishBtn.style.display = 'none';
+
+        gameActive = true;
+        startBtn.disabled = true;
+        setConfigLocked(true);
+
+        startCurrentPlayerTurn();
+    }
+
+    function startCurrentPlayerTurn() {
+        if (currentTimer) {
+            clearInterval(currentTimer);
+            currentTimer = null;
+        }
+
+        startTimes[currentPerson] = Date.now();
+
+        if (currentPerson === 0) {
+            updateMessageContent(0, originalWord);
+        } else {
+            // 模拟传递消息（随机变化一些内容以增加趣味性）
+            messages[currentPerson] = simulateMessageChange(messages[currentPerson - 1]);
+            updateMessageContent(currentPerson, messages[currentPerson]);
+        }
+
+        messageBox.classList.add('active');
+
+        timeLeft = passTime;
+        timerDisplay.textContent = timeLeft + '秒';
+        timerDisplay.classList.remove('warning');
+        if (timeLeft <= 10) timerDisplay.classList.add('warning');
+
+        currentTimer = setInterval(function () {
+            timeLeft -= 1;
+            timerDisplay.textContent = timeLeft + '秒';
+            if (timeLeft <= 10) timerDisplay.classList.add('warning');
+
+            if (timeLeft <= 0) {
+                clearInterval(currentTimer);
+                currentTimer = null;
+                if (currentPerson < playerCount - 1) {
+                    nextPlayer();
+                } else {
+                    showInputArea();
+                }
+            }
+        }, 1000);
+    }
+
+    function endCurrentPlayerTurn() {
+        var endTime = Date.now();
+        var actualTime = Math.min(passTime - timeLeft, Math.round((endTime - startTimes[currentPerson]) / 1000));
+        actualTime = Math.max(0, Math.min(passTime, actualTime));
+        playerTimes[currentPerson] = actualTime;
+
+        messageBox.classList.remove('active');
+
+        if (currentTimer) {
+            clearInterval(currentTimer);
+            currentTimer = null;
+        }
+    }
+
+    function nextPlayer() {
+        endCurrentPlayerTurn();
+        currentPerson += 1;
+        currentPlayerNumber.textContent = String(currentPerson + 1);
+        if (currentPerson === playerCount - 1) {
+            finishBtn.style.display = 'flex';
+            nextBtn.style.display = 'none';
+        }
+        startCurrentPlayerTurn();
+    }
+
+    function showInputArea() {
+        endCurrentPlayerTurn();
+        messageBox.style.display = 'none';
+        nextBtn.style.display = 'none';
+        finishBtn.style.display = 'none';
+        inputArea.style.display = 'flex';
+        messageInput.value = '';
+        hideCheckError();
+        messageInput.focus();
+    }
+
+    function simulateMessageChange(message) {
+        // 30% 的几率改变消息
+        if (Math.random() < 0.3) {
+            var actions = [
+                function () { return message.replace(/快乐/g, '开心'); },
+                function () { return message.replace(/元旦/g, '新年'); },
+                function () { return message.replace(/联欢会/g, '聚会'); },
+                function () { return message + '！'; },
+                function () { return message.substring(0, message.length - 1); },
+                function () { return message.split('').reverse().join('').substring(0, Math.min(message.length, 6)); }
+            ];
+            var action = actions[Math.floor(Math.random() * actions.length)];
+            return action();
+        }
+        return message;
+    }
+
+    /* ---------- AI 生成句子（GET，无 CSRF；429/网络/5xx 均可重试或使用本地备用） ---------- */
+    async function beginGame() {
+        if (isLoadingSentence || gameActive) return;
+
+        var requestId = (sentenceRequestId += 1);
+        isLoadingSentence = true;
+        hideSentenceError();
+        hideCheckError();
+        startBtn.disabled = true;
+        showLoading(true);
+
+        var sentence = '';
+        var errorMessage = '';
+
+        try {
+            var response = await fetch(SENTENCE_URL, {
+                method: 'GET',
+                headers: { 'Accept': 'application/json' },
+                cache: 'no-store'
+            });
+            var data = await readJsonSafe(response);
+
+            if (requestId !== sentenceRequestId) return;
+
+            if (!response.ok) {
+                errorMessage = describeError(data, response.status) || '获取传话句子失败，请稍后重试。';
+            } else if (!data || (data.error && !data.word)) {
+                errorMessage = describeError(data, response.status) || 'AI 返回的句子格式不正确，请重试。';
+            } else if (typeof data.word !== 'string' || !data.word.trim()) {
+                errorMessage = 'AI 返回的句子格式不正确，请重试。';
+            } else {
+                sentence = data.word.trim();
+            }
+        } catch (networkError) {
+            if (requestId !== sentenceRequestId) return;
+            errorMessage = '网络异常，无法连接 AI 服务，请检查网络后重试。';
+        }
+
+        if (requestId !== sentenceRequestId) return;
+        isLoadingSentence = false;
+        showLoading(false);
+        startBtn.disabled = false;
+
+        if (sentence) {
+            originalWord = sentence;
+            startGame();
+        } else {
+            // 429 限流、5xx、网络异常：保留设置界面，显示错误并允许重试
+            showSentenceError(errorMessage || '获取传话句子失败，请稍后重试。');
+        }
+    }
+
+    function useFallbackSentence() {
+        if (isLoadingSentence || gameActive) return;
+        originalWord = MOCK_SENTENCES[Math.floor(Math.random() * MOCK_SENTENCES.length)];
+        hideSentenceError();
+        startGame();
+    }
+
+    /* ---------- AI 评分（POST JSON，必须带 X-CSRF-Token 头） ---------- */
+    async function requestCheckScore() {
+        if (!gameActive || isChecking || !finalMessage) return;
+
+        var requestId = (checkRequestId += 1);
+        isChecking = true;
+        hideCheckError();
+        submitBtn.disabled = true;
+        showLoading(true);
+
+        var accuracy = null;
+        var errorMessage = '';
+
+        try {
+            var response = await fetch(CHECK_URL, {
+                method: 'POST',
+                headers: csrfHeaders({
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json'
+                }),
+                body: JSON.stringify({
+                    original: originalWord,
+                    final: finalMessage
+                })
+            });
+            var data = await readJsonSafe(response);
+
+            if (requestId !== checkRequestId) return;
+
+            if (!response.ok) {
+                errorMessage = describeError(data, response.status) || 'AI 评分失败，请稍后重试。';
+            } else if (!data || (data.error && data.accuracy === undefined && data.score === undefined)) {
+                errorMessage = describeError(data, response.status) || 'AI 评分结果格式不正确，请重试。';
+            } else {
+                var raw = data.accuracy !== undefined ? data.accuracy : data.score;
+                var parsed = Number(raw);
+                if (raw === null || raw === undefined || raw === '' || !Number.isFinite(parsed)) {
+                    errorMessage = 'AI 评分结果格式不正确，请重试。';
+                } else {
+                    accuracy = Math.max(0, Math.min(1, parsed));
+                }
+            }
+        } catch (networkError) {
+            if (requestId !== checkRequestId) return;
+            errorMessage = '网络异常，无法连接 AI 评分服务，请检查网络后重试。';
+        }
+
+        if (requestId !== checkRequestId) return;
+        isChecking = false;
+        submitBtn.disabled = false;
+        showLoading(false);
+
+        if (accuracy !== null) {
+            showResult(accuracy);
+            finishRound();
+        } else {
+            // 评分失败/限流：保留输入区域与最终信息，显示错误并允许重试
+            showCheckError(errorMessage || 'AI 评分失败，请稍后重试。');
+        }
+    }
+
+    function finishRound() {
+        gameActive = false;
+        inputArea.style.display = 'none';
+        startBtn.disabled = false;
+        submitBtn.disabled = false;
+        hideCheckError();
+        setConfigLocked(false);
+        if (currentTimer) {
+            clearInterval(currentTimer);
+            currentTimer = null;
+        }
+    }
+
+    // 计算模拟准确度（本地备用估算）
+    function calculateMockAccuracy(original, final) {
+        var originalChars = original.split('');
+        var finalChars = final.split('');
+        var matchCount = 0;
+        var minLength = Math.min(originalChars.length, finalChars.length);
+
+        for (var i = 0; i < minLength; i++) {
+            if (originalChars[i] === finalChars[i]) matchCount += 1;
+        }
+
+        var lengthPenalty = Math.abs(original.length - final.length) * 0.05;
+        var similarity = (matchCount / Math.max(original.length, 1)) - lengthPenalty;
+        similarity = Math.max(0, Math.min(1, similarity));
+        similarity += (Math.random() * 0.2 - 0.1);
+        similarity = Math.max(0.1, Math.min(0.95, similarity));
+        return similarity;
+    }
+
+    // 显示结果（全部使用 textContent 写入，避免用户输入或 AI 文本被当作 HTML 解析）
+    function showResult(accuracy) {
+        resultOriginal.textContent = originalWord;
+        resultFinal.textContent = finalMessage;
+
+        var totalActualTime = 0;
+        for (var i = 0; i < playerCount; i++) {
+            totalActualTime += playerTimes[i] || 0;
+        }
+
+        var totalSetTime = passTime * playerCount;
+        var addScore = Math.min(Math.max((totalSetTime - Math.max(totalActualTime, 1)) * 0.2, 0), 10);
+        var score = accuracy + (addScore / 100);
+        score = Math.min(score, 1);
+
+        var accuracyPercent = Math.round(accuracy * 100);
+        var scorePercent = (score * 100).toFixed(1);
+
+        accuracyDisplay.textContent = accuracyPercent + '%';
+        totalSetTimeDisplay.textContent = totalSetTime + '秒';
+        totalActualTimeDisplay.textContent = totalActualTime + '秒';
+        scoreDisplay.textContent = scorePercent;
+        scoreDetailDisplay.textContent = scorePercent;
+
+        if (score >= 0.8) {
+            scoreDisplay.style.color = '#1e8e4e';
+            scoreDisplay.style.borderColor = '#1e8e4e';
+        } else if (score >= 0.6) {
+            scoreDisplay.style.color = '#b9770e';
+            scoreDisplay.style.borderColor = '#b9770e';
+        } else {
+            scoreDisplay.style.color = '#c0392b';
+            scoreDisplay.style.borderColor = '#c0392b';
+        }
+
+        resultDisplay.style.display = 'flex';
+
+        // 创建庆祝效果
+        if (score >= 0.7 && !reduceMotion) {
+            for (var j = 0; j < 5; j++) {
+                setTimeout(createFirework, j * 300);
+            }
+        }
+    }
+
+    /* ---------- 事件绑定 ---------- */
+    startBtn.addEventListener('click', function () {
+        beginGame();
+    });
+
+    resetBtn.addEventListener('click', function () {
+        sentenceRequestId += 1;
+        isLoadingSentence = false;
+        checkRequestId += 1;
+        isChecking = false;
+        gameActive = false;
+        showLoading(false);
+        startBtn.disabled = false;
+        submitBtn.disabled = false;
+        resetGameState();
+        inputArea.style.display = 'none';
+        resultDisplay.style.display = 'none';
+        messageBox.style.display = 'flex';
+        nextBtn.style.display = 'none';
+        finishBtn.style.display = 'none';
+        hideSentenceError();
+        hideCheckError();
+        setConfigLocked(false);
+        scrollIntoViewSafe(messageBox);
+    });
+
+    nextBtn.addEventListener('click', function () {
+        if (!gameActive || currentPerson >= playerCount - 1) return;
+        nextPlayer();
+    });
+
+    finishBtn.addEventListener('click', function () {
+        if (!gameActive) return;
+        showInputArea();
+    });
+
+    submitBtn.addEventListener('click', function () {
+        if (!gameActive || isChecking) return;
+        var userMessage = messageInput.value.trim();
+        if (userMessage === '') {
+            window.alert('请输入内容');
+            messageInput.focus();
+            return;
+        }
+        finalMessage = userMessage;
+        messages[playerCount - 1] = userMessage;
+        requestCheckScore();
+    });
+
+    retrySentenceBtn.addEventListener('click', function () {
+        if (isLoadingSentence || gameActive) return;
+        beginGame();
+    });
+
+    fallbackSentenceBtn.addEventListener('click', useFallbackSentence);
+
+    retryCheckBtn.addEventListener('click', function () {
+        if (!gameActive || isChecking) return;
+        requestCheckScore();
+    });
+
+    fallbackCheckBtn.addEventListener('click', function () {
+        if (!gameActive || isChecking || !finalMessage) return;
+        hideCheckError();
+        var mockAccuracy = calculateMockAccuracy(originalWord, finalMessage);
+        showResult(mockAccuracy);
+        finishRound();
+    });
+
+    // 回车提交（跳过输入法组词时的回车）
+    messageInput.addEventListener('keydown', function (event) {
+        if (event.key === 'Enter' && !event.isComposing && event.keyCode !== 229) {
+            event.preventDefault();
+            submitBtn.click();
+        }
+    });
+
+    // 键盘快捷键
+    document.addEventListener('keydown', function (event) {
+        if (event.ctrlKey || event.metaKey || event.altKey) return;
+
+        var target = event.target;
+        var tagName = target && target.tagName ? target.tagName.toLowerCase() : '';
+        var typing = tagName === 'input' || tagName === 'textarea' || tagName === 'select' || (target && target.isContentEditable);
+
+        if (event.key === 'Escape') {
+            backBtn.click();
+            return;
+        }
+        if (typing) return;
+
+        switch (event.key) {
+            case 'r':
+            case 'R':
+                if (!gameActive) resetBtn.click();
+                break;
+            case 's':
+            case 'S':
+                if (!gameActive && !isLoadingSentence) startBtn.click();
+                break;
+            case 'n':
+            case 'N':
+                if (gameActive && nextBtn.style.display !== 'none') nextBtn.click();
+                break;
+            case 'f':
+            case 'F':
+                if (gameActive && finishBtn.style.display !== 'none') finishBtn.click();
+                break;
+        }
+    });
+
+    /* ---------- 初始化 ---------- */
+    function init() {
+        updatePlayerCount();
+        updatePassTime();
+        initDecorations();
+        startFireworks();
+    }
+
+    init();
+})();
+</script>
+{% endblock %}

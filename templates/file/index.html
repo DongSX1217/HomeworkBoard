@@ -1,227 +1,170 @@
-<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>文件浏览 - 作业公告板</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/bootstrap.min.css') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='fontawesome-free-6.4.0-web/css/all.min.css') }}">
-    <style>
-        body {
-            font-family: "Microsoft YaHei", sans-serif;
-            padding: 20px;
-            background-color: #f8f9fa;
-        }
-        .file-browser {
-            background: white;
-            border-radius: 10px;
-            padding: 20px;
-            box-shadow: 0 0 10px rgba(0,0,0,0.1);
-        }
-        .breadcrumb {
-            background-color: #e9ecef;
-            padding: 10px 15px;
-            border-radius: 5px;
-            margin-bottom: 20px;
-        }
-        .file-item {
-            display: flex;
-            align-items: center;
-            padding: 10px;
-            border-bottom: 1px solid #eee;
-            transition: background-color 0.2s;
-        }
-        .file-item:hover {
-            background-color: #f8f9fa;
-        }
-        .file-icon {
-            margin-right: 10px;
-            width: 20px;
-            text-align: center;
-        }
-        .file-link {
-            color: #007bff;
-            text-decoration: none;
-            flex-grow: 1;
-        }
-        .file-link:hover {
-            text-decoration: underline;
-        }
-        .file-size {
-            color: #6c757d;
-            font-size: 0.9em;
-        }
-        .folder-item {
-            cursor: pointer;
-        }
-        .folder-contents {
-            margin-left: 20px;
-            border-left: 1px dashed #ccc;
-            padding-left: 10px;
-        }
-        @media (max-width: 768px) {
-            body {
-                padding: 10px;
-            }
-            .file-browser {
-                padding: 15px;
-            }
-        }
-    </style>
-</head>
-<body>
-    <div class="container">
-        <h1 class="text-center mb-4"><i class="fas fa-folder-open"></i> 文件浏览</h1>
-        
-        <div class="file-browser">
-            <nav aria-label="breadcrumb">
-                <ol class="breadcrumb" id="breadcrumb">
-                    <li class="breadcrumb-item"><a href="/">首页</a></li>
-                    <li class="breadcrumb-item active">文件浏览</li>
-                </ol>
-            </nav>
-            
-            <div id="file-list">
-                <!-- 文件列表将通过JavaScript动态加载 -->
-            </div>
+{% extends "base.html" %}
+{% block title %}文件中心 - {{ site_name }}{% endblock %}
+
+{% block head %}
+<style>
+    .file-list .empty-state {
+        border: 0;
+        border-radius: 0;
+    }
+
+    .file-search .form-control { min-width: 0; }
+
+    .file-row[hidden] { display: none !important; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>文件中心</h1>
+        <p>浏览、预览与下载班级共享资料。</p>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn-outline" href="{{ url_for('main.homepage') }}">返回首页</a>
+        <a class="btn" href="{{ url_for('fun.upload') }}">上传文件</a>
+    </div>
+</div>
+
+<div class="callout mb-2">
+    <span>此区域内容需登录后访问，请勿外传。文件预览与下载均需要登录状态。</span>
+</div>
+
+<section class="card">
+    <div class="file-toolbar">
+        <div class="breadcrumb" id="breadcrumb" role="navigation" aria-label="面包屑导航">
+            {% if breadcrumbs %}
+                {% for crumb in breadcrumbs %}
+                    {% if not loop.first %}<span class="sep" aria-hidden="true">/</span>{% endif %}
+                    {% if loop.last %}
+                        <span class="current" aria-current="page">{{ crumb.name }}</span>
+                    {% elif crumb.url %}
+                        <a href="{{ crumb.url }}">{{ crumb.name }}</a>
+                    {% else %}
+                        <span>{{ crumb.name }}</span>
+                    {% endif %}
+                {% endfor %}
+            {% else %}
+                <span class="current" aria-current="page">全部文件</span>
+            {% endif %}
         </div>
-        
-        <div class="text-center mt-4">
-            <a href="{{ url_for('homepage') }}" class="btn btn-secondary">
-                <i class="fas fa-arrow-left"></i> 返回首页
-            </a>
+
+        <div class="file-search">
+            <label class="sr-only" for="file-search">按名称筛选当前目录</label>
+            <input class="form-control" type="search" id="file-search" placeholder="按名称筛选当前目录…" autocomplete="off">
         </div>
     </div>
 
-    <script src="{{ url_for('static', filename='js/jquery-3.7.1.min.js') }}"></script>
-    <script src="{{ url_for('static', filename='js/bootstrap.bundle.min.js') }}"></script>
-    <script>
-        // 文件浏览器JavaScript代码
-        $(document).ready(function() {
-            // 当前路径
-            let currentPath = '/';
-            
-            // 加载根目录内容
-            loadDirectory('/');
-            
-            // 加载目录内容的函数
-            function loadDirectory(path) {
-                $.ajax({
-                    url: '/api/files',
-                    method: 'GET',
-                    data: { path: path },
-                    success: function(data) {
-                        currentPath = path;
-                        renderFileList(data, path);
-                        updateBreadcrumb(path);
-                    },
-                    error: function() {
-                        $('#file-list').html('<div class="alert alert-danger">加载文件列表失败</div>');
-                    }
-                });
+    <div class="file-toolbar">
+        <div class="file-stats">
+            <span class="badge badge-primary">文件 {{ file_count or 0 }} 个</span>
+            <span class="badge badge-muted">文件夹 {{ directory_count or 0 }} 个</span>
+            {% if current_rel %}
+            <span class="badge badge-muted">当前目录：{{ current_rel }}</span>
+            {% else %}
+            <span class="badge badge-muted">整个 static 目录</span>
+            {% endif %}
+            <span id="file-filter-count" class="muted" aria-live="polite"></span>
+        </div>
+        {% if parent_url %}
+        <a class="btn btn-sm btn-outline" href="{{ parent_url }}">返回上级目录</a>
+        {% endif %}
+    </div>
+
+    {% if not current_rel %}
+    <p class="form-hint mb-2">根目录展示整个 static 目录下的内容；目录与文件均需登录后才能访问与下载。</p>
+    {% endif %}
+
+    <div class="file-list" id="file-list">
+        {% if items %}
+            {% for item in items %}
+                {% if item.type == 'directory' %}
+                <div class="file-row" data-type="directory" data-name="{{ item.name|lower }}">
+                    <span class="file-icon is-dir" aria-hidden="true">DIR</span>
+                    <div class="file-main">
+                        <a class="file-name" href="{{ item.url }}">{{ item.name }}</a>
+                        <span class="file-meta">文件夹 · {{ item.item_count or 0 }} 项</span>
+                    </div>
+                    <div class="file-row-actions">
+                        <a class="btn btn-sm btn-outline" href="{{ item.url }}">打开</a>
+                    </div>
+                </div>
+                {% else %}
+                <div class="file-row" data-type="file" data-name="{{ item.name|lower }}">
+                    <span class="file-icon" aria-hidden="true">{{ (item.ext or 'FILE')|upper }}</span>
+                    <div class="file-main">
+                        {% if item.is_previewable and item.preview_url %}
+                        <a class="file-name" href="{{ item.preview_url }}" target="_blank" rel="noopener">{{ item.name }}</a>
+                        {% else %}
+                        <span class="file-name">{{ item.name }}</span>
+                        {% endif %}
+                        <span class="file-meta">
+                            {{ item.size_display or '大小未知' }}
+                            {% if item.modified %} · 修改于 {{ item.modified }}{% endif %}
+                            {% if item.ext %} · {{ item.ext|upper }}{% endif %}
+                        </span>
+                    </div>
+                    <div class="file-row-actions">
+                        {% if item.is_previewable and item.preview_url %}
+                        <a class="btn btn-sm btn-outline" href="{{ item.preview_url }}" target="_blank" rel="noopener">预览</a>
+                        {% endif %}
+                        <a class="btn btn-sm" href="{{ item.download_url }}">下载</a>
+                    </div>
+                </div>
+                {% endif %}
+            {% endfor %}
+        {% else %}
+            <div class="empty-state">
+                <h3>此目录暂无文件</h3>
+                <p>当前目录下没有可展示的文件或文件夹。</p>
+                <a class="btn btn-outline mt-2" href="{{ url_for('fun.upload') }}">上传文件</a>
+            </div>
+        {% endif %}
+    </div>
+
+    <div class="empty-state mt-2" id="search-empty" hidden>
+        <h3>未找到匹配的文件</h3>
+        <p>请尝试其它关键词，或清空搜索框查看全部内容。</p>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    (function () {
+        'use strict';
+
+        var input = document.getElementById('file-search');
+        var list = document.getElementById('file-list');
+        var searchEmpty = document.getElementById('search-empty');
+        var countEl = document.getElementById('file-filter-count');
+
+        if (!input || !list) { return; }
+
+        var rows = Array.prototype.slice.call(list.querySelectorAll('.file-row'));
+
+        function applyFilter() {
+            var query = input.value.trim().toLowerCase();
+            var visible = 0;
+
+            rows.forEach(function (row) {
+                var name = row.getAttribute('data-name') || '';
+                var match = !query || name.indexOf(query) !== -1;
+                row.hidden = !match;
+                if (match) { visible++; }
+            });
+
+            if (searchEmpty) {
+                searchEmpty.hidden = !(query && rows.length > 0 && visible === 0);
             }
-            
-            // 渲染文件列表
-            function renderFileList(items, currentPath) {
-                let html = '';
-                
-                if (currentPath !== '/') {
-                    html += `<div class="file-item" data-path="${getParentPath(currentPath)}">
-                                <div class="file-icon">
-                                    <i class="fas fa-arrow-up"></i>
-                                </div>
-                                <div class="file-link">返回上级目录</div>
-                            </div>`;
-                }
-                
-                items.forEach(function(item) {
-                    if (item.type === 'directory') {
-                        html += `<div class="file-item folder-item" data-path="${item.path}">
-                                    <div class="file-icon">
-                                        <i class="fas fa-folder"></i>
-                                    </div>
-                                    <div class="file-link">${item.name}</div>
-                                    <div class="file-size">${item.items} 项</div>
-                                </div>`;
-                    } else {
-                        html += `<div class="file-item">
-                                    <div class="file-icon">
-                                        <i class="fas fa-file"></i>
-                                    </div>
-                                    <a href="${item.path}" class="file-link" target="_blank">${item.name}</a>
-                                    <div class="file-size">${formatFileSize(item.size)}</div>
-                                </div>`;
-                    }
-                });
-                
-                $('#file-list').html(html);
-                
-                // 绑定文件夹点击事件
-                $('.folder-item').off('click').on('click', function() {
-                    const path = $(this).data('path');
-                    loadDirectory(path);
-                });
-                
-                // 绑定返回上级目录点击事件
-                $('#file-list .file-item[data-path]').off('click').on('click', function() {
-                    const path = $(this).data('path');
-                    loadDirectory(path);
-                });
+            if (countEl) {
+                countEl.textContent = (query && rows.length > 0) ? ('筛选到 ' + visible + ' 项') : '';
             }
-            
-            // 更新面包屑导航
-            function updateBreadcrumb(path) {
-                const breadcrumb = $('#breadcrumb');
-                breadcrumb.empty();
-                
-                // 添加首页链接
-                breadcrumb.append('<li class="breadcrumb-item"><a href="/">首页</a></li>');
-                breadcrumb.append('<li class="breadcrumb-item"><a href="/file">文件浏览</a></li>');
-                
-                if (path === '/') {
-                    return;
-                }
-                
-                // 分割路径并创建面包屑
-                const parts = path.split('/').filter(part => part.length > 0);
-                let current = '';
-                
-                parts.forEach(function(part, index) {
-                    current += '/' + part;
-                    if (index === parts.length - 1) {
-                        // 最后一项，当前目录
-                        breadcrumb.append(`<li class="breadcrumb-item active">${part}</li>`);
-                    } else {
-                        // 中间目录
-                        breadcrumb.append(`<li class="breadcrumb-item"><a href="#" class="breadcrumb-link" data-path="${current}">${part}</a></li>`);
-                    }
-                });
-                
-                // 绑定面包屑链接点击事件
-                $('.breadcrumb-link').off('click').on('click', function(e) {
-                    e.preventDefault();
-                    const path = $(this).data('path');
-                    loadDirectory(path);
-                });
-            }
-            
-            // 获取父级路径
-            function getParentPath(path) {
-                if (path === '/') return '/';
-                const parts = path.split('/').filter(part => part.length > 0);
-                parts.pop();
-                return '/' + parts.join('/');
-            }
-            
-            // 格式化文件大小
-            function formatFileSize(bytes) {
-                if (bytes === 0) return '0 Bytes';
-                const k = 1024;
-                const sizes = ['Bytes', 'KB', 'MB', 'GB'];
-                const i = Math.floor(Math.log(bytes) / Math.log(k));
-                return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
-            }
-        });
-    </script>
-</body>
-</html>
+        }
+
+        input.addEventListener('input', applyFilter);
+        input.addEventListener('search', applyFilter);
+        applyFilter();
+    })();
+</script>
+{% endblock %}

@@ -3,6 +3,46 @@ let intervalId;
 let isFullscreen = false;
 let globalLabels = []; // 全局标签缓存
 
+// 读取 CSRF token：优先使用 app.js 提供的 HB 帮助函数，回退到 base.html 的 meta 标签。
+function getCsrfToken() {
+    if (window.HB && typeof window.HB.csrfToken === 'function') {
+        return window.HB.csrfToken();
+    }
+    const meta = document.querySelector('meta[name="csrf-token"]');
+    return meta ? meta.content : '';
+}
+
+// 作业板根元素（模板中为 #homeworkBoard）；旧布局下回退到 .container。
+function getBoardElement() {
+    return document.getElementById('homeworkBoard') || document.querySelector('.container');
+}
+
+// 全屏按钮（模板中为 #fullscreenToggleBtn），避免依赖旧的按钮顺序。
+function setFullscreenButtonLabel(text) {
+    const button = document.getElementById('fullscreenToggleBtn');
+    if (button) {
+        button.textContent = text;
+    }
+}
+
+function isNativeFullscreenActive() {
+    return !!(document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement);
+}
+
+// 字体大小只作用于作业板区域，避免改变站点页头/导航/页脚的字号。
+function applyFontSize(px) {
+    const size = Math.min(50, Math.max(5, parseInt(px, 10) || 20));
+    const board = getBoardElement();
+    if (board) {
+        board.style.fontSize = size + 'px';
+    }
+    const input = document.getElementById('fontSize');
+    if (input) {
+        input.value = size;
+    }
+    return size;
+}
+
 // 窗口大小变化时重新布局
 let resizeTimeout;
 window.addEventListener('resize', function() {
@@ -50,11 +90,10 @@ function loadSettings() {
     }
     const savedFontSize = getCookie("fontSize");
     if (savedFontSize) {
-        document.body.style.fontSize = savedFontSize + 'px';
-        document.getElementById("fontSize").value = savedFontSize;
+        applyFontSize(savedFontSize);
     } else {
         // 设置默认字体大小为20px
-        document.getElementById("fontSize").value = 20;
+        applyFontSize(20);
     }
     const hideExpired = getCookie("hideExpired");
     if (hideExpired === "true") {
@@ -91,8 +130,8 @@ function saveSettings() {
     }
     const fontSize = document.getElementById("fontSize").value;
     if (fontSize >= 5 && fontSize <= 50) {
-        document.body.style.fontSize = fontSize + 'px';
-        setCookie("fontSize", fontSize, 30);
+        applyFontSize(fontSize);
+        setCookie("fontSize", parseInt(fontSize, 10), 30);
     } else {
         alert('字体大小必须在5~50像素之间');
         return;
@@ -115,6 +154,8 @@ function saveSettings() {
     }
 
     applyHideExpired();
+    // 编辑/删除入口等设置保存在 Cookie 中，保存后立即重新渲染一次，无需等待下一次自动刷新
+    fetchHomeworkAndLabels();
     closeSettings();
     alert('设置已保存');
 }
@@ -146,8 +187,7 @@ function adjustFontSize(change) {
     if (currentSize < 5) currentSize = 5;
     if (currentSize > 50) currentSize = 50;
     
-    fontSizeInput.value = currentSize;
-    document.body.style.fontSize = currentSize + 'px';
+    applyFontSize(currentSize);
 }
 
 // 开始自动刷新
@@ -172,7 +212,10 @@ function fetchHomeworkAndLabels() {
 
     // 获取作业数据
     const homeworkPromise = fetch('/api/homework')
-        .then(response => response.json());
+        .then(response => {
+            if (!response.ok) throw new Error('HTTP ' + response.status);
+            return response.json();
+        });
 
     // 并行处理两个请求的结果
     Promise.all([subjectsPromise, homeworkPromise])
@@ -186,52 +229,29 @@ function fetchHomeworkAndLabels() {
 }
 
 // 计算最大列高度（优化版本）
+// 以作业容器顶部到视口底部作为可用高度：全屏时为整个可视区域，
+// 普通页面模式下则扣除站点页头/导航/作业板标题栏已占用的高度。
 function calculateMaxColumnHeight() {
-    const screenHeight = window.innerHeight;
-    
-    // 获取所有固定元素
-    const headerElement = document.querySelector('h1');
-    const topButtonsElement = document.querySelector('.top-buttons');
-    const homeButtonElement = document.querySelector('.home-button');
-    
-    // 计算固定元素的总高度
-    let totalFixedHeight = 0;
-    
-    // 标题高度（包括margin）
-    if (headerElement) {
-        const headerStyle = getComputedStyle(headerElement);
-        totalFixedHeight += headerElement.offsetHeight + 
-                           parseFloat(headerStyle.marginTop) + 
-                           parseFloat(headerStyle.marginBottom);
+    const container = document.getElementById('homeworkContainer');
+    if (!container) {
+        return Math.max(240, window.innerHeight - 120);
     }
-    
-    // 顶部按钮高度
-    if (topButtonsElement) {
-        const topButtonsStyle = getComputedStyle(topButtonsElement);
-        totalFixedHeight += topButtonsElement.offsetHeight + 
-                           parseFloat(topButtonsStyle.marginTop) + 
-                           parseFloat(topButtonsStyle.marginBottom);
+
+    const rect = container.getBoundingClientRect();
+    const viewportBottomGap = 12;
+    let available = window.innerHeight - rect.top - viewportBottomGap;
+
+    // 普通页面模式下保证一个最小高度，避免算法把列压得过窄
+    if (!isFullscreen) {
+        available = Math.max(320, available);
     }
-    
-    // 主页按钮高度
-    if (homeButtonElement) {
-        const homeButtonStyle = getComputedStyle(homeButtonElement);
-        totalFixedHeight += homeButtonElement.offsetHeight + 
-                           parseFloat(homeButtonStyle.marginTop) + 
-                           parseFloat(homeButtonStyle.marginBottom);
-    }
-    
-    // 容器边距和安全边距
-    const containerMargin = 10; 
-    const safetyMargin = 2; 
-    
-    // 返回可用高度
-    return Math.max(200, screenHeight - totalFixedHeight - containerMargin - safetyMargin);
+
+    return Math.max(220, available);
 }
 
 // 计算作业项的实际估算高度（优化版本）
 function calculateItemHeight(submission) {
-    const bodyStyle = getComputedStyle(document.body);
+    const bodyStyle = getComputedStyle(getBoardElement() || document.body);
     const currentFontSize = parseFloat(bodyStyle.fontSize);
     const baseFontSize = 16;
     const fontScale = currentFontSize / baseFontSize;
@@ -265,7 +285,7 @@ function calculateItemHeight(submission) {
 
 // 计算学科标题的高度（优化版本）
 function calculateSubjectTitleHeight() {
-    const bodyStyle = getComputedStyle(document.body);
+    const bodyStyle = getComputedStyle(getBoardElement() || document.body);
     const currentFontSize = parseFloat(bodyStyle.fontSize);
     const baseFontSize = 16;
     const fontScale = currentFontSize / baseFontSize;
@@ -455,8 +475,14 @@ function updateHomeworkContainer(submissions, labels, subjectsOrder) {
     // 收集所有作业项（按学科和时间排序）
     const allHomeworkItems = []; // 作业项数组
     let subjectOrder; // 科目排序数组
-    if (subjectsOrder && Array.isArray(subjectsOrder)) { // 如果有学科排序配置
+    if (subjectsOrder && Array.isArray(subjectsOrder) && subjectsOrder.length > 0) { // 如果有学科排序配置
         subjectOrder = subjectsOrder.filter(subject => submissions.hasOwnProperty(subject)); // 过滤有效学科
+        // 未出现在排序配置中的学科（例如旧数据）追加到末尾，避免作业被漏显示
+        Object.keys(submissions).forEach(subject => {
+            if (!subjectOrder.includes(subject)) {
+                subjectOrder.push(subject);
+            }
+        });
     } else {
         subjectOrder = Object.keys(submissions); // 否则使用原始学科
     }
@@ -464,7 +490,7 @@ function updateHomeworkContainer(submissions, labels, subjectsOrder) {
     subjectOrder.forEach(subject => {
         // 按时间倒序排列（最新的在前）
         const sortedList = submissions[subject].slice().sort((a, b) => 
-            b.timestamp.localeCompare(a.timestamp));
+            (b.timestamp || '').localeCompare(a.timestamp || ''));
         
         sortedList.forEach(submission => {
             allHomeworkItems.push({
@@ -491,17 +517,23 @@ function openSettings() {
 
 // 退出全屏的函数
 function exitFullscreen() {
-    if (document.exitFullscreen) {
-        document.exitFullscreen();
-    } else if (document.webkitExitFullscreen) {
-        document.webkitExitFullscreen();
-    } else if (document.msExitFullscreen) {
-        document.msExitFullscreen();
+    const exit = document.exitFullscreen || document.webkitExitFullscreen || document.msExitFullscreen;
+    if (exit) {
+        try {
+            const result = exit.call(document);
+            if (result && typeof result.catch === 'function') {
+                result.catch(function () { /* 忽略退出全屏失败 */ });
+            }
+        } catch (e) {
+            /* 忽略退出全屏失败，继续清理界面状态 */
+        }
     }
-    
-    const container = document.querySelector('.container');
-    container.classList.remove('fullscreen');
-    document.querySelector('.top-buttons button:nth-child(3)').textContent = '全屏';
+
+    const board = getBoardElement();
+    if (board) {
+        board.classList.remove('fullscreen');
+    }
+    setFullscreenButtonLabel('全屏');
     isFullscreen = false;
 }
 
@@ -512,33 +544,39 @@ function closeSettings() {
 
 // 显示消息函数
 function showMessage(message, type = 'info') {
-    // 创建消息元素
-    const messageDiv = document.createElement('div');
-    messageDiv.className = `flash-message flash-${type}`;
-    messageDiv.textContent = message;
-    
-    // 创建消息容器（如果还不存在）
-    let flashContainer = document.querySelector('.flash-messages');
+    const safeType = ['success', 'error', 'warning', 'info'].includes(type) ? type : 'info';
+
+    // 优先使用模板内固定在作业板中的消息容器，保证全屏模式下也可见
+    let flashContainer = document.getElementById('hwFlash');
     if (!flashContainer) {
         flashContainer = document.createElement('div');
-        flashContainer.className = 'flash-messages';
-        const container = document.querySelector('.container');
-        container.insertBefore(flashContainer, container.firstChild.nextSibling); // 插入到标题之后
+        flashContainer.id = 'hwFlash';
+        flashContainer.className = 'hw-toast-stack';
+        flashContainer.setAttribute('aria-live', 'polite');
+        (getBoardElement() || document.body).appendChild(flashContainer);
     }
-    
+
+    // 使用 app.css 的 .flash 组件，与 base 渲染的 flash 视觉一致
+    const messageDiv = document.createElement('div');
+    messageDiv.className = `flash flash-${safeType}`;
+    messageDiv.setAttribute('role', 'status');
+    const dot = document.createElement('span');
+    dot.className = 'flash-dot';
+    dot.setAttribute('aria-hidden', 'true');
+    const text = document.createElement('span');
+    text.textContent = message;
+    messageDiv.appendChild(dot);
+    messageDiv.appendChild(text);
+
     // 添加消息
     flashContainer.appendChild(messageDiv);
-    
-    // 3秒后自动移除消息
+
+    // 4秒后自动移除消息
     setTimeout(() => {
         if (messageDiv.parentNode) {
             messageDiv.parentNode.removeChild(messageDiv);
         }
-        // 如果容器为空，则移除容器
-        if (flashContainer.children.length === 0) {
-            flashContainer.parentNode.removeChild(flashContainer);
-        }
-    }, 3000);
+    }, 4000);
 }
 
 function clearAllHomework() {
@@ -548,6 +586,8 @@ function clearAllHomework() {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/x-www-form-urlencoded',
+                'X-CSRF-Token': getCsrfToken(),
+                'X-Requested-With': 'XMLHttpRequest'
             },
             body: 'password=' + encodeURIComponent(password),
             credentials: 'same-origin'
@@ -566,7 +606,7 @@ function clearAllHomework() {
                 });
             } else {
                 return response.json().then(data => {
-                    showMessage(data.message || '操作失败', 'error');
+                    showMessage(data.message || data.error || '操作失败', 'error');
                 }).catch(() => {
                     showMessage('密码错误！', 'error');
                 });
@@ -580,37 +620,45 @@ function clearAllHomework() {
 
 // 切换全屏模式
 function toggleFullscreen() {
-    const container = document.querySelector('.container');
-    
+    const board = getBoardElement();
+    if (!board) return;
+
     // 如果模态窗口打开，先关闭
     const settingsModal = document.getElementById("settingsModal");
     const quickPublishModal = document.getElementById("quickPublishModal");
     const quickPublishModal2 = document.getElementById("quickPublishModal2");
-    
-    if (settingsModal.style.display === "block") {
+
+    if (settingsModal && settingsModal.style.display === "block") {
         closeSettings();
     }
-    if (quickPublishModal.style.display === "block") {
+    if (quickPublishModal && quickPublishModal.style.display === "block") {
         closeQuickPublishModal();
     }
-    if (quickPublishModal2.style.display === "block") {
+    if (quickPublishModal2 && quickPublishModal2.style.display === "block") {
         closeQuickPublishModal2();
     }
-    
-    if (!document.fullscreenElement) {
+
+    const inFullscreen = isNativeFullscreenActive() || board.classList.contains('fullscreen');
+
+    if (!inFullscreen) {
         // 进入全屏
-        if (container.requestFullscreen) {
-            container.requestFullscreen();
-        } else if (container.webkitRequestFullscreen) {
-            container.webkitRequestFullscreen(); // Safari
-        } else if (container.msRequestFullscreen) {
-            container.msRequestFullscreen(); // IE/Edge
+        const request = board.requestFullscreen || board.webkitRequestFullscreen || board.msRequestFullscreen;
+        if (request) {
+            try {
+                const result = request.call(board);
+                if (result && typeof result.catch === 'function') {
+                    // 原生全屏不可用时仍保留 .fullscreen 的 CSS 全屏样式
+                    result.catch(function () { /* 忽略 */ });
+                }
+            } catch (e) {
+                /* 忽略，使用 CSS 全屏样式 */
+            }
         }
-        
-        container.classList.add('fullscreen');
-        document.querySelector('.top-buttons button:nth-child(3)').textContent = '退出全屏';
+
+        board.classList.add('fullscreen');
+        setFullscreenButtonLabel('退出全屏');
         isFullscreen = true;
-        
+
         // 全屏后重新布局
         setTimeout(() => {
             fetchHomeworkAndLabels();
@@ -618,7 +666,7 @@ function toggleFullscreen() {
     } else {
         // 退出全屏
         exitFullscreen();
-        
+
         // 退出全屏后重新布局
         setTimeout(() => {
             fetchHomeworkAndLabels();
@@ -627,23 +675,23 @@ function toggleFullscreen() {
 }
 
 function handleFullscreenChange() {
-    const container = document.querySelector('.container');
-    const fullscreenButton = document.querySelector('.top-buttons button:nth-child(3)');
-    
-    if (!document.fullscreenElement && !document.webkitFullscreenElement && !document.msFullscreenElement) {
+    const board = getBoardElement();
+    if (!board) return;
+
+    if (!isNativeFullscreenActive()) {
         // 退出全屏
-        container.classList.remove('fullscreen');
-        fullscreenButton.textContent = '全屏';
+        board.classList.remove('fullscreen');
+        setFullscreenButtonLabel('全屏');
         isFullscreen = false;
-        
+
         // 退出全屏后重新布局
         setTimeout(() => {
             fetchHomeworkAndLabels();
         }, 300);
     } else {
         // 进入全屏
-        container.classList.add('fullscreen');
-        fullscreenButton.textContent = '退出全屏';
+        board.classList.add('fullscreen');
+        setFullscreenButtonLabel('退出全屏');
         isFullscreen = true;
     }
 }
@@ -687,7 +735,7 @@ function createHomeworkItem(submission) {
 
     const contentSpan = document.createElement('span');
     contentSpan.className = 'content';
-    contentSpan.innerHTML = submission.content.replace(/\r\n/g, '<br>').replace(/\n/g, '<br>').replace(/\r/g, '<br>');
+    contentSpan.innerHTML = (submission.content || '').replace(/\r\n/g, '<br>').replace(/\n/g, '<br>').replace(/\r/g, '<br>');
     contentWrapper.appendChild(contentSpan);
 
     const labelsSpan = document.createElement('span');
@@ -695,7 +743,7 @@ function createHomeworkItem(submission) {
     
     // 优先使用label_ids，如果不存在则回退到labels
     let labelNames = [];
-    if (submission.label_ids && Array.isArray(submission.label_ids)) {
+    if (submission.label_ids && Array.isArray(submission.label_ids) && submission.label_ids.length > 0) {
         // 根据ID查找标签名称
         labelNames = submission.label_ids.map(labelId => {
             const labelObj = globalLabels.find(l => l.id === labelId);
@@ -730,11 +778,11 @@ function createHomeworkItem(submission) {
     const EditButton = getCookie("EditButton") === "true";
     if (EditButton && submission.id) {
         const editButton = document.createElement('button');
+        editButton.type = 'button';
         editButton.className = 'edit-button';
-        const editIcon = document.createElement('i');
-        editIcon.className = 'fas fa-edit'; // 改为fas类前缀
-        editButton.appendChild(editIcon);
+        editButton.textContent = '编辑';
         editButton.title = '编辑作业';
+        editButton.setAttribute('aria-label', '编辑作业');
         editButton.onclick = function() {
             window.open('/homework/edit/' + submission.id, '_blank');
         };
@@ -745,11 +793,11 @@ function createHomeworkItem(submission) {
     const DeleteButton = getCookie("DeleteButton") === "true";
     if (DeleteButton && submission.id) {
         const deleteButton = document.createElement('button'); // 创建删除按钮
+        deleteButton.type = 'button';
         deleteButton.className = 'delete-button'; // 添加样式
-        const deleteIcon = document.createElement('i'); // 创建图标元素
-        deleteIcon.className = 'far fa-trash-alt'; // 添加图标类
-        deleteButton.appendChild(deleteIcon); // 将图标添加到按钮
+        deleteButton.textContent = '删除';
         deleteButton.title = '删除作业';
+        deleteButton.setAttribute('aria-label', '删除作业');
         deleteButton.onclick = function() {
             window.open('/homework/delete_confirm/' + submission.id, '_blank');
         };
@@ -798,7 +846,7 @@ function createHomeworkItem(submission) {
 
     const timestampDiv = document.createElement('div');
     timestampDiv.className = 'timestamp';
-    timestampDiv.textContent = '发布时间: ' + submission.timestamp.substring(5, 16);
+    timestampDiv.textContent = '发布时间: ' + (submission.timestamp || '').substring(5, 16);
     datesContainer.appendChild(timestampDiv);
 
     homeworkItem.appendChild(datesContainer);
@@ -815,16 +863,20 @@ function showQuickPublishButton() {
     let button = document.getElementById('quickPublishFloatButton');
     if (!button) {
         button = document.createElement('button');
+        button.type = 'button';
         button.id = 'quickPublishFloatButton';
         button.className = 'quick-publish-float-button';
-        button.innerHTML = '<i class="fas fa-plus"></i>';
+        button.textContent = '+';
+        button.title = '快捷布置作业';
+        button.setAttribute('aria-label', '快捷布置作业');
         button.onclick = function() {
             // 只打开第一个弹窗
             openQuickPublishModal();
         };
-        document.body.appendChild(button);
+        // 放进作业板内，这样全屏模式下仍然可见
+        (getBoardElement() || document.body).appendChild(button);
     }
-    button.style.display = 'block';
+    button.style.display = 'flex';
 }
 
 // 隐藏快捷布置按钮
@@ -1299,9 +1351,6 @@ function submitQuickPublish() {
         formData.append('label_ids', labelId);
     });
     
-    // 添加确认标记，跳过确认页面直接提交
-    formData.append('confirm', 'true');
-    
     console.log('提交数据:', {
         subject: subject,
         content: content,
@@ -1314,7 +1363,8 @@ function submitQuickPublish() {
         method: 'POST',
         body: formData,
         headers: {
-            'X-Requested-With': 'XMLHttpRequest' // 添加 AJAX 标识
+            'X-Requested-With': 'XMLHttpRequest', // 添加 AJAX 标识
+            'X-CSRF-Token': getCsrfToken()
         }
     })
     .then(response => {
@@ -1341,7 +1391,7 @@ function submitQuickPublish() {
             // 刷新作业列表
             fetchHomeworkAndLabels();
         } else {
-            alert('发布失败：' + (data.message || '未知错误'));
+            alert('发布失败：' + (data.message || data.error || '未知错误'));
         }
     })
     .catch(error => {
@@ -1392,9 +1442,6 @@ function submitQuickPublish2() {
         formData.append('label_ids', labelId);
     });
     
-    // 添加确认标记，跳过确认页面直接提交
-    formData.append('confirm', 'true');
-    
     console.log('提交数据2:', {
         subject: subject,
         content: content,
@@ -1407,7 +1454,8 @@ function submitQuickPublish2() {
         method: 'POST',
         body: formData,
         headers: {
-            'X-Requested-With': 'XMLHttpRequest'
+            'X-Requested-With': 'XMLHttpRequest',
+            'X-CSRF-Token': getCsrfToken()
         }
     })
     .then(response => {
@@ -1431,7 +1479,7 @@ function submitQuickPublish2() {
             closeQuickPublishModal2();
             fetchHomeworkAndLabels();
         } else {
-            alert('发布失败：' + (data.message || '未知错误'));
+            alert('发布失败：' + (data.message || data.error || '未知错误'));
         }
     })
     .catch(error => {
@@ -1487,8 +1535,8 @@ document.addEventListener('DOMContentLoaded', function() {
 function updateFloatButtonPosition() {
     const button = document.getElementById('quickPublishFloatButton');
     if (button) {
-        // 确保按钮在所有弹窗之上
-        button.style.zIndex = '10003';
+        // 低于弹窗层级（弹窗为 10000），避免遮挡弹窗内容
+        button.style.zIndex = '9000';
     }
 }
 
@@ -1535,6 +1583,13 @@ document.addEventListener('touchstart', function(event) {
     }
     if (event.target === quickPublishModal2) {
         closeQuickPublishModal2();
+    }
+});
+
+// CSS 全屏兜底模式下支持 Esc 退出（原生全屏由 fullscreenchange 事件处理）
+document.addEventListener('keydown', function(event) {
+    if (event.key === 'Escape' && isFullscreen && !isNativeFullscreenActive()) {
+        exitFullscreen();
     }
 });
 

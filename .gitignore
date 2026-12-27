@@ -3,4 +3,13 @@ node_modules/
 *.pyc
 __pycache__/
 static/file/*
+static/uploads/
 config.py
+.env
+.venv/
+venv/
+.pytest_cache/
+*.log
+tests_last_run.txt
+tests_subset*.txt
+tests_summary*.txt

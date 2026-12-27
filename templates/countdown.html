@@ -1,269 +1,267 @@
-<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>倒计时页面</title>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-        }
-        
-        body {
-            background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
-            color: white;
-            min-height: 100vh;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            padding: 20px;
-        }
-        
-        .container {
-            width: 100%;
-            max-width: 800px;
-            background: rgba(255, 255, 255, 0.1);
-            backdrop-filter: blur(10px);
-            border-radius: 20px;
-            padding: 30px;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
-        }
-        
-        h1 {
-            text-align: center;
-            margin-bottom: 30px;
-            font-weight: 600;
-            font-size: 2.5rem;
-        }
-        
-        .countdown-container {
-            display: flex;
-            justify-content: center;
-            margin: 40px 0;
-            flex-wrap: wrap;
-        }
-        
-        .time-unit {
-            display: flex;
-            align-items: center;
-            margin: 0 15px;
-        }
-        
+{% extends "base.html" %}
+{% block title %}在线倒计时 - {{ site_name }}{% endblock %}
+
+{% block head %}
+<style>
+    .countdown-page {
+        max-width: 880px;
+        margin: 0 auto;
+    }
+
+    .countdown-stage {
+        padding: 26px 18px;
+        border-radius: var(--hb-radius);
+        background: linear-gradient(135deg, #1a2a6c 0%, #1a5fb4 60%, #2d7bc9 100%);
+        color: #fff;
+        text-align: center;
+        box-shadow: 0 10px 30px rgba(26, 95, 180, 0.25);
+    }
+
+    .countdown-event {
+        margin: 0 0 20px;
+        font-size: clamp(1.15rem, 3vw, 1.5rem);
+        font-weight: 600;
+        line-height: 1.5;
+        overflow-wrap: anywhere;
+    }
+
+    .countdown-units {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 14px;
+    }
+
+    .time-unit {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        min-width: 88px;
+    }
+
+    .time-value {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 96px;
+        height: 96px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.14);
+        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16), 0 8px 20px rgba(0, 0, 0, 0.18);
+        font-size: clamp(2rem, 6vw, 2.7rem);
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        line-height: 1;
+    }
+
+    .time-label {
+        color: rgba(255, 255, 255, 0.85);
+        font-size: 0.95rem;
+        letter-spacing: 0.08em;
+    }
+
+    .countdown-settings {
+        margin-top: 20px;
+    }
+
+    .settings-panel {
+        padding: 18px;
+        border: 1px solid #e6eef8;
+        border-radius: var(--hb-radius-sm);
+        background: #f8fbff;
+    }
+
+    .settings-panel h2 {
+        margin: 0 0 12px;
+        color: var(--hb-primary);
+        font-size: 1.15em;
+    }
+
+    .settings-hint { margin-top: 12px; }
+
+    .settings-message { margin-top: 14px; }
+
+    @media (max-width: 560px) {
+        .countdown-units { gap: 8px; }
+
+        .time-unit { min-width: 66px; }
+
         .time-value {
-            font-size: 3.5rem;
-            font-weight: 700;
-            background: rgba(255, 255, 255, 0.2);
-            width: 100px;
-            height: 100px;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            margin-right: 10px;
-            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
-        }
-        
-        .time-label {
-            font-size: 1.5rem;
-            font-weight: 500;
-        }
-        
-        .event-title {
-            text-align: center;
+            width: 68px;
+            height: 68px;
             font-size: 1.8rem;
-            margin: 30px 0;
-            font-weight: 500;
         }
-        
-        .settings-panel {
-            background: rgba(255, 255, 255, 0.15);
-            border-radius: 15px;
-            padding: 20px;
-            margin-top: 30px;
-        }
-        
-        .settings-panel h2 {
-            margin-bottom: 15px;
-            font-size: 1.5rem;
-        }
-        
-        .form-group {
-            margin-bottom: 15px;
-        }
-        
-        label {
-            display: block;
-            margin-bottom: 5px;
-            font-weight: 500;
-        }
-        
-        input {
-            width: 100%;
-            padding: 12px 15px;
-            border: none;
-            border-radius: 8px;
-            background: rgba(255, 255, 255, 0.9);
-            font-size: 1rem;
-        }
-        
-        button {
-            background: #ff8c00;
-            color: white;
-            border: none;
-            padding: 12px 25px;
-            border-radius: 8px;
-            font-size: 1rem;
-            font-weight: 600;
-            cursor: pointer;
-            transition: background 0.3s;
-            width: 100%;
-            margin-top: 10px;
-        }
-        
-        button:hover {
-            background: #ff7700;
-        }
-        
-        .footer {
-            margin-top: 30px;
-            text-align: center;
-            font-size: 0.9rem;
-            opacity: 0.8;
-        }
-        
-        @media (max-width: 600px) {
-            .time-value {
-                font-size: 2.5rem;
-                width: 70px;
-                height: 70px;
-            }
-            
-            .time-label {
-                font-size: 1.2rem;
-            }
-            
-            h1 {
-                font-size: 2rem;
-            }
-            
-            .event-title {
-                font-size: 1.5rem;
-            }
-            
-            .time-unit {
-                margin: 10px;
-            }
-        }
-    </style>
-</head>
-<body>
-    <div class="container">
-        <h1>倒计时页面</h1>
-        
-        <div class="event-title" id="eventTitle">距离目标事件还有</div>
-        
-        <div class="countdown-container">
-            <div class="time-unit">
-                <div class="time-value" id="days">00</div>
-                <div class="time-label">天</div>
-            </div>
-            <div class="time-unit">
-                <div class="time-value" id="hours">00</div>
-                <div class="time-label">时</div>
-            </div>
-            <div class="time-unit">
-                <div class="time-value" id="minutes">00</div>
-                <div class="time-label">分</div>
-            </div>
-            <div class="time-unit">
-                <div class="time-value" id="seconds">00</div>
-                <div class="time-label">秒</div>
-            </div>
-        </div>
-        
-        <div class="settings-panel">
-            <h2>设置倒计时</h2>
-            <div class="form-group">
-                <label for="eventText">倒计时文字</label>
-                <input type="text" id="eventText" placeholder="例如：距离寒假还有">
-            </div>
-            <div class="form-group">
-                <label for="endDate">结束时间</label>
-                <input type="datetime-local" id="endDate">
-            </div>
-            <button id="saveSettings">保存设置</button>
-        </div>
-        
-        <div class="footer">
-            <p>设置将自动保存到Cookie中</p>
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="countdown-page">
+    <div class="page-header">
+        <div>
+            <h1>在线倒计时</h1>
+            <p>设置目标时间，倒计时会保存到当前浏览器的 Cookie 中</p>
         </div>
     </div>
 
-    <script>
-        // 获取DOM元素
-        const daysEl = document.getElementById('days');
-        const hoursEl = document.getElementById('hours');
-        const minutesEl = document.getElementById('minutes');
-        const secondsEl = document.getElementById('seconds');
-        const eventTitleEl = document.getElementById('eventTitle');
-        const eventTextInput = document.getElementById('eventText');
-        const endDateInput = document.getElementById('endDate');
-        const saveButton = document.getElementById('saveSettings');
+    <section class="card">
+        <div class="countdown-stage">
+            <p class="countdown-event" id="eventTitle">距离目标事件还有</p>
+            <div class="countdown-units" role="timer" aria-label="倒计时">
+                <div class="time-unit">
+                    <div class="time-value" id="days">00</div>
+                    <div class="time-label">天</div>
+                </div>
+                <div class="time-unit">
+                    <div class="time-value" id="hours">00</div>
+                    <div class="time-label">时</div>
+                </div>
+                <div class="time-unit">
+                    <div class="time-value" id="minutes">00</div>
+                    <div class="time-label">分</div>
+                </div>
+                <div class="time-unit">
+                    <div class="time-value" id="seconds">00</div>
+                    <div class="time-label">秒</div>
+                </div>
+            </div>
+        </div>
+    </section>
 
-        // 默认设置
-        let eventText = '距离返校当天的晚自习结束还有';
-        let endDate = new Date('2026-10-07T22:00:00');
+    <section class="card countdown-settings" aria-labelledby="countdown-settings-title">
+        <div class="settings-panel">
+            <h2 id="countdown-settings-title">设置倒计时</h2>
+            <form id="countdownForm" novalidate>
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="eventText">倒计时文字</label>
+                        <input class="form-control" type="text" id="eventText" name="eventText" maxlength="80" placeholder="例如：距离寒假还有" autocomplete="off">
+                    </div>
+                    <div class="form-group">
+                        <label for="endDate">结束时间</label>
+                        <input class="form-control" type="datetime-local" id="endDate" name="endDate">
+                    </div>
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn" id="saveSettings">保存设置</button>
+                    <a class="btn btn-outline" href="{{ url_for('main.clock_page') }}">查看在线时钟</a>
+                </div>
+                <div class="callout callout-success settings-message" id="settingsMessage" role="status" aria-live="polite" hidden></div>
+                <p class="form-hint settings-hint">设置会保存到 Cookie 中（有效期 30 天），仅保存在当前浏览器；默认目标时间可在页面中修改。</p>
+            </form>
+        </div>
+    </section>
+</div>
+{% endblock %}
 
-        // 从Cookie加载设置
-        function loadSettings() {
-            const cookies = document.cookie.split(';');
-            for (let cookie of cookies) {
-                const [name, value] = cookie.trim().split('=');
-                if (name === 'countdownEventText') {
-                    eventText = decodeURIComponent(value);
-                    eventTextInput.value = eventText;
-                } else if (name === 'countdownEndDate') {
-                    endDate = new Date(value);
-                    // 设置datetime-local输入框的值
-                    const localDateTime = endDate.toISOString().slice(0, 16);
-                    endDateInput.value = localDateTime;
+{% block scripts %}
+<script>
+    (function () {
+        'use strict';
+
+        var daysEl = document.getElementById('days');
+        var hoursEl = document.getElementById('hours');
+        var minutesEl = document.getElementById('minutes');
+        var secondsEl = document.getElementById('seconds');
+        var eventTitleEl = document.getElementById('eventTitle');
+        var eventTextInput = document.getElementById('eventText');
+        var endDateInput = document.getElementById('endDate');
+        var formEl = document.getElementById('countdownForm');
+        var messageEl = document.getElementById('settingsMessage');
+
+        if (!daysEl || !hoursEl || !minutesEl || !secondsEl || !eventTitleEl || !eventTextInput || !endDateInput || !formEl) {
+            return;
+        }
+
+        // 默认目标：沿用原页面的默认设置；用户保存后会以 Cookie 中的设置为准。
+        var DEFAULT_EVENT_TEXT = '距离返校当天的晚自习结束还有';
+        var DEFAULT_END_DATE = new Date(2026, 9, 7, 22, 0, 0);
+
+        var eventText = DEFAULT_EVENT_TEXT;
+        var endDate = new Date(DEFAULT_END_DATE.getTime());
+        var messageTimer = null;
+
+        function pad(value) {
+            return String(value).padStart(2, '0');
+        }
+
+        function toLocalInputValue(date) {
+            return date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate()) +
+                'T' + pad(date.getHours()) + ':' + pad(date.getMinutes());
+        }
+
+        function readCookie(name) {
+            var prefix = name + '=';
+            var parts = document.cookie ? document.cookie.split(';') : [];
+            for (var i = 0; i < parts.length; i++) {
+                var part = parts[i].trim();
+                if (part.indexOf(prefix) === 0) {
+                    return part.substring(prefix.length);
                 }
+            }
+            return null;
+        }
+
+        function writeCookie(name, value, days) {
+            var expires = new Date();
+            expires.setDate(expires.getDate() + days);
+            document.cookie = name + '=' + encodeURIComponent(value) +
+                '; expires=' + expires.toUTCString() + '; path=/; SameSite=Lax';
+        }
+
+        function showMessage(text, kind) {
+            if (!messageEl) { return; }
+            messageEl.textContent = text;
+            messageEl.className = 'callout ' + (kind === 'error' ? 'callout-danger' : 'callout-success') + ' settings-message';
+            messageEl.hidden = false;
+            if (messageTimer) { window.clearTimeout(messageTimer); }
+            messageTimer = window.setTimeout(function () { messageEl.hidden = true; }, 3500);
+        }
+
+        function loadSettings() {
+            var savedText = readCookie('countdownEventText');
+            if (savedText !== null) {
+                try {
+                    var decodedText = decodeURIComponent(savedText).trim();
+                    if (decodedText) { eventText = decodedText; }
+                } catch (error) { /* 忽略损坏的 Cookie，使用默认值 */ }
+            }
+
+            var savedDate = readCookie('countdownEndDate');
+            if (savedDate !== null) {
+                try {
+                    var parsed = new Date(decodeURIComponent(savedDate));
+                    if (!isNaN(parsed.getTime())) { endDate = parsed; }
+                } catch (error) { /* 忽略损坏的 Cookie，使用默认值 */ }
+            }
+
+            eventTextInput.value = eventText;
+            if (!isNaN(endDate.getTime())) {
+                endDateInput.value = toLocalInputValue(endDate);
             }
             updateEventTitle();
         }
 
-        // 保存设置到Cookie
-        function saveSettings() {
-            eventText = eventTextInput.value || '距离目标事件还有';
-            endDate = new Date(endDateInput.value);
-            
-            // 保存到Cookie，设置30天过期
-            const expires = new Date();
-            expires.setDate(expires.getDate() + 30);
-            
-            document.cookie = `countdownEventText=${encodeURIComponent(eventText)}; expires=${expires.toUTCString()}; path=/`;
-            document.cookie = `countdownEndDate=${endDate.toISOString()}; expires=${expires.toUTCString()}; path=/`;
-            
-            updateEventTitle();
-            alert('设置已保存！');
-        }
-
-        // 更新事件标题
         function updateEventTitle() {
             eventTitleEl.textContent = eventText;
         }
 
-        // 更新倒计时
         function updateCountdown() {
-            const now = new Date().getTime();
-            const distance = endDate.getTime() - now;
-            
+            var target = endDate.getTime();
+            if (isNaN(target)) {
+                daysEl.textContent = '00';
+                hoursEl.textContent = '00';
+                minutesEl.textContent = '00';
+                secondsEl.textContent = '00';
+                eventTitleEl.textContent = '请设置有效的结束时间';
+                return;
+            }
+
+            var distance = target - Date.now();
+
             if (distance < 0) {
-                // 倒计时结束
                 daysEl.textContent = '00';
                 hoursEl.textContent = '00';
                 minutesEl.textContent = '00';
@@ -271,34 +269,54 @@
                 eventTitleEl.textContent = '倒计时已结束！';
                 return;
             }
-            
-            // 计算天、时、分、秒
-            const days = Math.floor(distance / (1000 * 60 * 60 * 24));
-            const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
-            const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
-            const seconds = Math.floor((distance % (1000 * 60)) / 1000);
-            
-            // 更新显示
-            daysEl.textContent = days.toString().padStart(2, '0');
-            hoursEl.textContent = hours.toString().padStart(2, '0');
-            minutesEl.textContent = minutes.toString().padStart(2, '0');
-            secondsEl.textContent = seconds.toString().padStart(2, '0');
+
+            eventTitleEl.textContent = eventText;
+
+            var day = Math.floor(distance / (1000 * 60 * 60 * 24));
+            var hour = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            var minute = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+            var second = Math.floor((distance % (1000 * 60)) / 1000);
+
+            daysEl.textContent = pad(day);
+            hoursEl.textContent = pad(hour);
+            minutesEl.textContent = pad(minute);
+            secondsEl.textContent = pad(second);
         }
 
-        // 初始化
-        function init() {
-            loadSettings();
+        function saveSettings(event) {
+            if (event) { event.preventDefault(); }
+
+            var rawDate = endDateInput.value;
+            if (!rawDate) {
+                showMessage('请选择结束时间后再保存。', 'error');
+                endDateInput.focus();
+                return;
+            }
+
+            var parsedDate = new Date(rawDate);
+            if (isNaN(parsedDate.getTime())) {
+                showMessage('结束时间格式不正确，请重新选择。', 'error');
+                endDateInput.focus();
+                return;
+            }
+
+            eventText = eventTextInput.value.trim() || '距离目标事件还有';
+            eventTextInput.value = eventText;
+            endDate = parsedDate;
+
+            writeCookie('countdownEventText', eventText, 30);
+            writeCookie('countdownEndDate', endDate.toISOString(), 30);
+
+            updateEventTitle();
             updateCountdown();
-            
-            // 每秒更新一次倒计时
-            setInterval(updateCountdown, 1000);
-            
-            // 绑定保存按钮事件
-            saveButton.addEventListener('click', saveSettings);
+            showMessage('设置已保存，倒计时已按新目标更新。', 'success');
         }
 
-        // 页面加载完成后初始化
-        window.addEventListener('DOMContentLoaded', init);
-    </script>
-</body>
-</html>
+        formEl.addEventListener('submit', saveSettings);
+
+        loadSettings();
+        updateCountdown();
+        window.setInterval(updateCountdown, 1000);
+    })();
+</script>
+{% endblock %}

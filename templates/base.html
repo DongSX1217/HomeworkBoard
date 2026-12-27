@@ -1,0 +1,120 @@
+{% set ep = request.endpoint or '' %}
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>{% block title %}{{ site_name }}{% endblock %}</title>
+    <link rel="icon" href="{{ url_for('main.favicon') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/basic.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+    {% block head %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+    <!-- 顶部标题栏（与主页保持一致） -->
+    <header>
+        <div class="container">
+            <div class="header-top">
+                <div class="school-name">{{ site_name }}</div>
+                <div class="class-info">{{ site_tagline }}</div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主导航 -->
+    <nav aria-label="主导航">
+        <div class="container">
+            <ul class="nav-menu">
+                <li><a href="{{ url_for('main.homepage') }}" class="{{ 'active' if ep in ['main.homepage'] else '' }}"{% if ep == 'main.homepage' %} aria-current="page"{% endif %}>首页</a></li>
+                <li><a href="{{ url_for('notice.page') }}" class="{{ 'active' if ep == 'notice.page' else '' }}"{% if ep == 'notice.page' %} aria-current="page"{% endif %}>公告</a></li>
+                <li>
+                    <a href="{{ url_for('homework.board') }}" class="{{ 'active' if ep.startswith('homework.') else '' }}"{% if ep.startswith('homework.') %} aria-current="page"{% endif %}>
+                        作业公告板{% if homework_maintenance %}<span class="nav-badge">维护中</span>{% endif %}
+                    </a>
+                </li>
+                <li class="has-dropdown">
+                    <a href="{{ url_for('main.clock_page') }}" class="{{ 'active' if ep in ['main.clock_page', 'main.countdown_page'] else '' }}"{% if ep in ['main.clock_page', 'main.countdown_page'] %} aria-current="page"{% endif %}>工具</a>
+                    <div class="dropdown">
+                        <a href="{{ url_for('main.clock_page') }}"{% if ep == 'main.clock_page' %} aria-current="page"{% endif %}>在线时钟</a>
+                        <a href="{{ url_for('main.countdown_page') }}"{% if ep == 'main.countdown_page' %} aria-current="page"{% endif %}>在线倒计时</a>
+                    </div>
+                </li>
+                <li class="has-dropdown">
+                    <a href="{{ url_for('main.class_schedule_page') }}" class="{{ 'active' if ep in ['main.class_schedule_page', 'main.image_page'] else '' }}"{% if ep in ['main.class_schedule_page', 'main.image_page'] %} aria-current="page"{% endif %}>课表</a>
+                    <div class="dropdown">
+                        <a href="{{ url_for('main.class_schedule_page') }}"{% if ep == 'main.class_schedule_page' %} aria-current="page"{% endif %}>标准课表</a>
+                        <a href="{{ url_for('main.image_page') }}"{% if ep == 'main.image_page' %} aria-current="page"{% endif %}>临时课表</a>
+                    </div>
+                </li>
+                <li><a href="{{ url_for('files.browser') }}" class="{{ 'active' if ep.startswith('files.') else '' }}"{% if ep.startswith('files.') %} aria-current="page"{% endif %}>文件下载</a></li>
+                {% if current_user %}
+                <li><a href="{{ url_for('fun.index') }}" class="{{ 'active' if ep.startswith(('fun.', 'ai.', 'auth.', 'solve.')) else '' }}"{% if ep.startswith(('fun.', 'ai.', 'auth.', 'solve.')) %} aria-current="page"{% endif %}>功能中心</a></li>
+                <li class="nav-logout">
+                    <form method="post" action="{{ url_for('auth.logout') }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="nav-link-button">退出（{{ current_user.name }}）</button>
+                    </form>
+                </li>
+                {% else %}
+                <li><a href="{{ url_for('auth.login') }}" class="{{ 'active' if ep == 'auth.login' else '' }}"{% if ep == 'auth.login' %} aria-current="page"{% endif %}>班级空间登录</a></li>
+                {% endif %}
+            </ul>
+        </div>
+    </nav>
+
+    <!-- 主体内容 -->
+    <main id="main-content" class="container page-main {% block main_class %}{% endblock %}">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="flash-stack" role="status" aria-live="polite">
+                    {% for category, message in messages %}
+                        <div class="flash flash-{{ category if category in ['success', 'error', 'warning', 'info'] else 'info' }}">
+                            <span class="flash-dot" aria-hidden="true"></span>
+                            <span>{{ message }}</span>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- 页脚（与主页保持一致） -->
+    <footer>
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-section">
+                    <h3>关于我们</h3>
+                    <p>本网站处于测试状态，提供班级公告、文件资料与学习辅助工具。</p>
+                    <p>感谢DeepSeek/qwen/GPT对大部分bug的修复，以及对各项复杂功能的技术支持。</p>
+                </div>
+                <div class="footer-section">
+                    <h3>网站说明</h3>
+                    <ul>
+                        <li><span>使用条款（暂无）</span></li>
+                        <li><span>隐私政策（暂无）</span></li>
+                        <li><span>网站声明（暂无）</span></li>
+                        <li><span>帮助文档（暂无）</span></li>
+                    </ul>
+                </div>
+                <div class="footer-section">
+                    <h3>友情链接</h3>
+                    <ul>
+                        <li><a href="https://classisland.tech/">ClassIsland官方网站</a></li>
+                        <li><a href="https://www.ip9.com.cn">IP属地检测</a></li>
+                        <li><a href="https://news.cn/">新华网</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="copyright">
+                <p>© 2026 FrankXiDong | 网站代码以GNU v3协议开源</p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

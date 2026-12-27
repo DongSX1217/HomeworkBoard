@@ -1,833 +1,761 @@
-<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>公告管理 - 人大附中三亚学校高二年级</title>
-    <link rel="stylesheet" href="/static/css/basic.css">
-    <style>     
-        /* 主体内容 */           
-       .page-title h1 {
-            color: #1a5fb4;
-            margin-bottom: 10px;
-            font-size: 1.8em;
-        }
-        
-        .controls {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 20px;
-            flex-wrap: wrap;
-            gap: 15px;
-        }
-        
-        .category-filters {
-            display: flex;
-            gap: 10px;
-            flex-wrap: wrap;
-        }
-        
-        .category-btn {
-            background-color: #e9ecef;
-            color: #495057;
-            border: none;
-            padding: 8px 16px;
-            border-radius: 20px;
-            cursor: pointer;
-            transition: all 0.3s ease;
-        }
-        
-        .category-btn:hover, .category-btn.active {
-            background-color: #1a5fb4;
-            color: white;
-        }
-        
-        .sort-options {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-        
-        .sort-options select {
-            padding: 8px 12px;
-            border-radius: 6px;
-            border: 1px solid #ddd;
-            background-color: white;
-        }
-        
-        .notice-list {
-            display: flex;
-            flex-direction: column;
-            gap: 20px;
-        }
-        
-        .notice-category {
-            margin-bottom: 5px;
-        }
-        
-        .category-header {
-            font-size: 1.4em;
-            color: #1a5fb4;
-            margin-bottom: 15px;
-            padding-bottom: 8px;
-            border-bottom: 1px solid #eaeaea;
-        }
-        
-        .notice-item {
-            background-color: white;
-            padding: 20px;
-            border-radius: 8px;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.08);
-            transition: all 0.3s ease;
-            position: relative;
-        }
-        
-        .notice-item:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 4px 15px rgba(0,0,0,0.12);
-        }
-        
-        .notice-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: flex-start;
-            margin: -5px;
-        }
-        
-        .notice-title {
-            font-size: 1.2em;
-            color: #1a5fb4;
-            margin-right: 15px;
-            margin-left: 0.3rem;
-        }
-        
-        .notice-meta {
-            display: flex;
-            gap: 10px; /* 间隔 */
-            color: #6c757d;
-            font-size: 0.9em;
-            margin-bottom: 5px;
-        }
-        
-        .notice-content {
-            line-height: 1.6;
-        }
-        
-        .notice-actions {
-            display: flex;
-            gap: 8px;
-        }
-        
-        .edit-btn {
-            background-color: #a5f9b9;
-            padding: 6px;
-            border-radius: 4px;
-        }
-        
-        .edit-btn:hover {
-            background-color: #218838;
-        }
-        
-        .no-notices {
-            text-align: center;
-            padding: 40px;
-            background-color: white;
-            border-radius: 8px;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.08);
-            color: #6c757d;
-        }
-        
-        /* 模态框样式 */
-        .modal {
-            display: none;
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background-color: rgba(0,0,0,0.5);
-            z-index: 1000;
-            justify-content: center;
-            align-items: center;
-        }
-        
-        .modal-content {
-            background-color: white;
-            padding: 30px;
-            border-radius: 12px;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
-            width: 90%;
-            max-width: 600px;
-            max-height: 90vh;
-            overflow-y: auto;
-        }
-        
-        .modal-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 20px;
-            padding-bottom: 15px;
-            border-bottom: 1px solid #eaeaea;
-        }
-        
-        .modal-title {
-            font-size: 1.5em;
-            color: #1a5fb4;
-        }
-        
-        .close-btn {
-            background: none;
-            border: none;
-            font-size: 1.5em;
-            cursor: pointer;
-            color: #6c757d;
-            padding: 5px;
-        }
-        
-        .form-group {
-            margin-bottom: 20px;
-        }
-        
-        .form-group label {
-            display: block;
-            margin-bottom: 8px;
-            font-weight: 500;
-        }
-        
-        .form-group input,
-        .form-group select,
-        .form-group textarea {
-            width: 100%;
-            padding: 10px;
-            border-radius: 6px;
-            border: 1px solid #ddd;
-            font-size: 14px;
-        }
-        
-        .form-group textarea {
-            min-height: 150px;
-            resize: vertical;
-        }
-        
-        .form-actions {
-            display: flex;
-            justify-content: flex-end;
-            gap: 10px;
-            margin-top: 20px;
-        }
-        
-        .cancel-btn {
-            background-color: #6c757d;
-        }
-        
-        .cancel-btn:hover {
-            background-color: #5a6268;
-        }
-        
-        /* 响应式设计 - 竖屏优化 */
-        @media (max-width: 768px) {
-            .controls {
-                flex-direction: column;
-                align-items: stretch;
-            }
-            
-            .category-filters, .sort-options {
-                width: 100%;
-                justify-content: center;
-            }
-            
-            .page-title, .notice-item {
-                padding: 15px;
-            }
-            
-            .notice-header {
-                gap: 5px;
-            }
-            
-            .notice-meta {
-                gap: 5px;
-            }
-        }
-        
-        @media (max-width: 480px) {
-            .page-title h1 {
-                font-size: 1.5em;
-            }
-            
-            .category-header {
-                font-size: 1.2em;
-            }
-            
-            .modal-content {
-                padding: 20px;
-            }
-        }
-    </style>
-</head>
-<body>
-    <!-- 顶部标题栏 -->
-    <header>
-        <div class="container">
-            <div class="header-top">
-                <div class="school-name">人大附中三亚学校高一(4)班网站</div>
-                <div class="class-info">班级专用（测试阶段）</div>
-            </div>
+{% extends "base.html" %}
+{% block title %}公告 - {{ site_name }}{% endblock %}
+
+{% block head %}
+<style>
+    .notice-controls {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 16px;
+    }
+
+    .category-filters {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .category-btn {
+        padding: 7px 14px;
+        border: 1px solid #d5e2f2;
+        border-radius: 999px;
+        background: #f4f8fd;
+        color: #36506b;
+        font: inherit;
+        font-size: 0.9em;
+        font-weight: 600;
+        line-height: 1.4;
+        cursor: pointer;
+        transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .category-btn:hover {
+        border-color: #b9d4f2;
+        background: #e8f1fc;
+        color: var(--hb-primary);
+    }
+
+    .category-btn.active {
+        border-color: var(--hb-primary);
+        background: var(--hb-primary);
+        color: #fff;
+    }
+
+    .notice-toolbar-right {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .notice-sort {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0;
+        color: var(--hb-muted);
+        font-size: 0.9em;
+        font-weight: 500;
+    }
+
+    .notice-sort select {
+        padding: 8px 10px;
+        border: 1px solid #d5dde8;
+        border-radius: var(--hb-radius-sm);
+        background: #fff;
+        color: var(--hb-text);
+        font: inherit;
+        font-size: 0.95em;
+    }
+
+    .notice-sort select:focus {
+        outline: none;
+        border-color: var(--hb-accent);
+        box-shadow: 0 0 0 3px rgba(45, 123, 201, 0.16);
+    }
+
+    .notice-list {
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+    }
+
+    .notice-group-title {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        margin: 0 0 10px;
+        padding-bottom: 8px;
+        border-bottom: 1px solid #edf1f6;
+        color: var(--hb-primary);
+        font-size: 1.15em;
+        overflow-wrap: anywhere;
+    }
+
+    .notice-card {
+        padding: 16px 18px;
+        border: 1px solid var(--hb-border);
+        border-left: 4px solid var(--hb-primary);
+        border-radius: var(--hb-radius-sm);
+        background: #fff;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+    }
+
+    .notice-card + .notice-card { margin-top: 10px; }
+
+    .notice-card-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+    }
+
+    .notice-card-title {
+        margin: 0;
+        color: #1f2a44;
+        font-size: 1.08em;
+        line-height: 1.5;
+        overflow-wrap: anywhere;
+    }
+
+    .notice-edit-btn { flex: 0 0 auto; }
+
+    .notice-card-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 16px;
+        margin: 6px 0 10px;
+        color: var(--hb-muted);
+        font-size: 0.85em;
+    }
+
+    .notice-card-content {
+        color: #344054;
+        line-height: 1.75;
+        overflow-wrap: anywhere;
+    }
+
+    .notice-card-content img {
+        max-width: 100%;
+        height: auto;
+        border-radius: 6px;
+    }
+
+    .notice-card-content a { text-decoration: underline; }
+
+    .empty-state .btn { margin-top: 12px; }
+
+    .notice-modal textarea { min-height: 150px; }
+
+    .notice-form-error { margin-top: 14px; }
+
+    @media (max-width: 640px) {
+        .notice-controls { align-items: stretch; }
+        .notice-toolbar-right { width: 100%; }
+        .notice-sort { flex: 1 1 auto; }
+        .notice-card { padding: 14px; }
+        .notice-card-head { flex-direction: column; gap: 8px; }
+        .notice-edit-btn { align-self: flex-end; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>公告</h1>
+        <p>查看、发布与管理班级公告</p>
+    </div>
+    <div class="page-actions">
+        <button type="button" class="btn" id="add-notice-btn">发布新公告</button>
+    </div>
+</div>
+
+<div id="notice-feedback" class="callout callout-success mb-2" role="status" aria-live="polite" hidden></div>
+
+<section class="card" aria-label="公告列表">
+    <div class="notice-controls">
+        <div class="category-filters" id="category-filters" role="group" aria-label="按分类筛选">
+            <button type="button" class="category-btn active" data-category="all" aria-pressed="true">全部公告</button>
         </div>
-    </header>
-    
-    <!-- 导航菜单 -->
-    <nav>
-        <div class="container">
-            <ul class="nav-menu">
-                <li><a href="/home">首页</a></li>
-                <li><a href="/notice" style="background-color: #f0f7ff; color: #1a5fb4;">公告</a></li>
-                <li class="has-dropdown">
-                    <a href="/homework">作业展示与编辑</a>
-                    <div class="dropdown">
-                        <a href="/homework">作业公告板</a>
-                        <a href="/homework/publish">布置新作业</a>
-                        <a href="/submissions">修改/删除作业</a>
-                    </div>
-                </li>
-                <li class="has-dropdown">
-                    <a href="#">作业编辑设置</a>
-                    <div class="dropdown">
-                        <a href="/label/edit">管理标签</a>
-                        <a href="/subjects">管理科目与常用词</a>
-                    </div>
-                </li>
-                <li class="has-dropdown">
-                    <a href="#">工具</a>
-                    <div class="dropdown">
-                        <a href="/clock">在线时钟</a>
-                        <a href="/countdown">在线倒计时</a>
-                    </div>
-                </li>
-                <li class="has-dropdown">
-                    <a href="/class_schedule">课表</a>
-                    <div class="dropdown">
-                        <a href="/class_schedule">标准课表</a>
-                        <a href="/image">临时课表</a>
-                    </div>
-                </li>
-                <li><a href="/file">文件下载</a></li>
-            </ul>
-        </div>
-    </nav>
-    
-    <!-- 主体内容 -->
-    <main class="container">
-        <!-- 页面标题 -->
-        <section class="page-title">
-            <h1>公告管理</h1>
-            <p>在这里查看、发布和管理班级公告</p>
-        </section>
-        
-        <!-- 控制区域 -->
-        <div class="controls">
-            <div class="category-filters">
-                <button class="category-btn active" data-category="all">全部公告</button>
-                <!-- 分类按钮将通过JavaScript动态生成 -->
-            </div>
-            
-            <div class="sort-options">
-                <label for="sort-select">排序方式：</label>
+        <div class="notice-toolbar-right">
+            <label class="notice-sort" for="sort-select">
+                <span>排序方式</span>
                 <select id="sort-select">
                     <option value="desc">发布日期倒序</option>
                     <option value="asc">发布日期正序</option>
                 </select>
-                <button id="add-notice-btn">发布新公告</button>
-            </div>
-        </div>
-        
-        <!-- 公告列表 -->
-        <div class="notice-list" id="notice-list">
-            <!-- 公告内容将通过JavaScript动态生成 -->
-            <div class="no-notices" id="no-notices">
-                <p>暂无公告，点击"发布新公告"按钮添加第一条公告</p>
-            </div>
-        </div>
-    </main>
-    
-    <!-- 发布/编辑公告模态框 -->
-    <div class="modal" id="notice-modal">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h2 class="modal-title" id="modal-title">发布新公告</h2>
-                <button class="close-btn" id="close-modal">&times;</button>
-            </div>
-            
-            <form id="notice-form">
-                <input type="hidden" id="notice-id">
-                
-                <div class="form-group">
-                    <label for="notice-title">公告标题</label>
-                    <input type="text" id="notice-title" required>
-                </div>
-                
-                <div class="form-group">
-                    <label for="notice-category">分类</label>
-                    <input type="text" id="notice-category" placeholder="输入分类名称，如：班级通知、学习资料等">
-                </div>
-                
-                <div class="form-group">
-                    <label for="notice-author">发布人</label>
-                    <input type="text" id="notice-author" placeholder="请输入您的姓名" required>
-                </div>
-                
-                <div class="form-group">
-                    <label for="notice-content">公告内容</label>
-                    <textarea id="notice-content" required></textarea>
-                </div>
-                
-                <div class="form-actions">
-                    <button type="button" class="cancel-btn" id="cancel-btn">取消</button>
-                    <button type="submit" id="submit-btn">发布公告</button>
-                </div>
-            </form>
+            </label>
         </div>
     </div>
-    
-    <!-- 页脚 -->
-    <footer>
-        <div class="container">
-            <div class="footer-content">
-                <div class="footer-section">
-                    <h3>关于我们</h3>
-                    <p>人大附中三亚学校高二年级，提供各类信息公告等服务。</p>
-                    <p>感谢DeepSeek/qwen/GPT对大部分bug的修复，以及对各项复杂功能的技术支持。</p>
-                </div>
-                
-                <div class="footer-section">
-                    <h3>网站说明</h3>
-                    <ul>
-                        <li><a href="#">使用条款（暂无）</a></li>
-                        <li><a href="#">隐私政策（暂无）</a></li>
-                        <li><a href="#">网站声明（暂无）</a></li>
-                        <li><a href="#">帮助文档（暂无）</a></li>
-                    </ul>
-                </div>
-                
-                <div class="footer-section">
-                    <h3>友情链接</h3>
-                    <ul>
-                        <li><a href="https://classisland.tech/">ClassIsland官方网站</a></li>
-                        <li><a href="https://www.ip9.com.cn">IP属地检测</a></li>
-                        <li><a href="#">广告位招租</a></li>
-                    </ul>
-                </div>
-            </div>
-            
-            <div class="copyright">
-                <p>© 2025 人大附中三亚学校高一(4)班网站 | 本网站代码以GNU v3协议开源</p>
-            </div>
+
+    <div class="notice-list" id="notice-list" aria-live="polite">
+        <div class="empty-state">
+            <p>正在加载公告…</p>
         </div>
-    </footer>
-    
-    <script>
-        // 全局变量
-        let notices = [];
-        let currentCategory = 'all';
-        let sortOrder = 'desc';
-        let editingNoticeId = null;
-        
-        // DOM元素
-        const noticeList = document.getElementById('notice-list');
-        const noNotices = document.getElementById('no-notices');
-        const categoryFilters = document.querySelector('.category-filters');
-        const sortSelect = document.getElementById('sort-select');
-        const addNoticeBtn = document.getElementById('add-notice-btn');
-        const noticeModal = document.getElementById('notice-modal');
-        const modalTitle = document.getElementById('modal-title');
-        const closeModal = document.getElementById('close-modal');
-        const cancelBtn = document.getElementById('cancel-btn');
-        const noticeForm = document.getElementById('notice-form');
-        const submitBtn = document.getElementById('submit-btn');
-        
-        // 页面加载时获取公告数据
-        document.addEventListener('DOMContentLoaded', function() {
-            fetchNotices();
-            
-            // 给"全部公告"按钮添加事件监听器
-            const allBtn = document.querySelector('[data-category="all"]');
-            if (allBtn) {
-                allBtn.addEventListener('click', () => filterByCategory('all'));
+    </div>
+
+    <noscript>
+        <div class="callout callout-warning mt-2">
+            <span>公告列表需要启用 JavaScript 才能加载与发布。请启用后刷新页面。</span>
+        </div>
+    </noscript>
+</section>
+
+<!-- 发布 / 编辑公告弹窗 -->
+<div class="hb-modal notice-modal" id="notice-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" hidden>
+    <div class="hb-modal-dialog" role="document">
+        <div class="hb-modal-head">
+            <h2 id="modal-title">发布新公告</h2>
+            <button type="button" class="hb-modal-close" id="close-modal" aria-label="关闭弹窗">&times;</button>
+        </div>
+
+        <form id="notice-form" method="post" action="/notice/api">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" id="notice-form-id" name="id" value="">
+            <input type="hidden" id="notice-form-date" name="date" value="">
+
+            <div class="form-group">
+                <label for="notice-title">公告标题 <span class="required-mark" aria-hidden="true">*</span></label>
+                <input class="form-control" type="text" id="notice-title" name="title" placeholder="请输入公告标题" autocomplete="off" required>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="notice-category">分类</label>
+                    <input class="form-control" type="text" id="notice-category" name="cat" placeholder="如：班级通知、学习资料" autocomplete="off">
+                    <small class="form-hint">留空将归入“未分类”。</small>
+                </div>
+                <div class="form-group">
+                    <label for="notice-author">发布人 <span class="required-mark" aria-hidden="true">*</span></label>
+                    <input class="form-control" type="text" id="notice-author" name="author" placeholder="请输入您的姓名" autocomplete="name" required>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="notice-content">公告内容 <span class="required-mark" aria-hidden="true">*</span></label>
+                <textarea class="form-control" id="notice-content" name="content" rows="7" placeholder="请输入公告内容，支持换行" required></textarea>
+                <small class="form-hint">内容会经后端安全净化后展示；请勿发布违法违规信息。按 Ctrl / Cmd + Enter 可快速提交。</small>
+            </div>
+
+            <div class="callout callout-danger notice-form-error" id="form-error" role="alert" hidden></div>
+
+            <div class="hb-modal-foot">
+                <button type="button" class="btn btn-secondary" id="cancel-btn">取消</button>
+                <button type="submit" class="btn" id="submit-btn">发布公告</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    (function () {
+        'use strict';
+
+        var notices = [];
+        var currentCategory = 'all';
+        var sortOrder = 'desc';
+        var editingNoticeId = null;
+        var lastFocusedElement = null;
+        var feedbackTimer = null;
+        var submitting = false;
+
+        var noticeListEl = document.getElementById('notice-list');
+        var categoryFiltersEl = document.getElementById('category-filters');
+        var sortSelectEl = document.getElementById('sort-select');
+        var addNoticeBtn = document.getElementById('add-notice-btn');
+        var modalEl = document.getElementById('notice-modal');
+        var modalTitleEl = document.getElementById('modal-title');
+        var closeModalBtn = document.getElementById('close-modal');
+        var cancelBtn = document.getElementById('cancel-btn');
+        var formEl = document.getElementById('notice-form');
+        var submitBtn = document.getElementById('submit-btn');
+        var formErrorEl = document.getElementById('form-error');
+        var feedbackEl = document.getElementById('notice-feedback');
+
+        if (!noticeListEl || !formEl) { return; }
+
+        /* ---------- 工具函数 ---------- */
+        function csrfHeaders(extra) {
+            if (window.HB && typeof window.HB.csrfHeaders === 'function') {
+                return window.HB.csrfHeaders(extra || {});
             }
-            
-            // 事件监听
-            sortSelect.addEventListener('change', function() {
-                sortOrder = this.value;
-                renderNotices();
-            });
-            
-            addNoticeBtn.addEventListener('click', openAddModal);
-            closeModal.addEventListener('click', closeNoticeModal);
-            cancelBtn.addEventListener('click', closeNoticeModal);
-            noticeForm.addEventListener('submit', handleFormSubmit);
-            
-            // 点击模态框外部关闭
-            noticeModal.addEventListener('click', function(e) {
-                if (e.target === noticeModal) {
-                    closeNoticeModal();
-                }
-            });
-        });
-        
-        // 获取公告数据
-        function fetchNotices() {
-            fetch('/notice/api?action=get')
-                .then(response => {
-                    if (!response.ok) {
-                        throw new Error('Network response was not ok');
-                    }
-                    return response.json();
-                })
-                .then(data => {
-                    notices = data;
-                    renderNotices();
-                    updateCategoryFilters();
-                })
-                .catch(error => {
-                    console.error('获取公告失败:', error);
-                    noticeList.innerHTML = '<div class="no-notices"><p>获取公告失败，请稍后重试</p></div>';
-                });
+            // 兜底：直接读取 base.html 输出的 meta，保证 AJAX 仍带 CSRF 头。
+            var headers = Object.assign({}, extra || {});
+            var meta = document.querySelector('meta[name="csrf-token"]');
+            if (meta && meta.content) { headers['X-CSRF-Token'] = meta.content; }
+            return headers;
         }
-        
-        // 渲染公告列表
+
+        function clearElement(el) {
+            while (el.firstChild) { el.removeChild(el.firstChild); }
+        }
+
+        function generateId() {
+            return 'notice_' + Date.now() + '_' + Math.random().toString(36).slice(2, 11);
+        }
+
+        function formatDate(value) {
+            if (!value) { return '日期未知'; }
+            var date = new Date(value);
+            if (isNaN(date.getTime())) { return String(value); }
+            var month = String(date.getMonth() + 1).padStart(2, '0');
+            var day = String(date.getDate()).padStart(2, '0');
+            return date.getFullYear() + '-' + month + '-' + day;
+        }
+
+        function formatContent(content) {
+            // 公告内容已由后端做 HTML 安全净化；这里只把换行转换为 <br>，保留换行效果。
+            return String(content == null ? '' : content).replace(/\r\n|\r|\n/g, '<br>');
+        }
+
+        function showFeedback(message, kind) {
+            if (!feedbackEl) { return; }
+            feedbackEl.textContent = message;
+            feedbackEl.className = 'callout ' + (kind === 'error' ? 'callout-danger' : 'callout-success') + ' mb-2';
+            feedbackEl.hidden = false;
+            if (feedbackTimer) { window.clearTimeout(feedbackTimer); }
+            feedbackTimer = window.setTimeout(function () { feedbackEl.hidden = true; }, 4000);
+        }
+
+        function showFormError(message) {
+            if (!formErrorEl) { return; }
+            formErrorEl.textContent = message;
+            formErrorEl.hidden = false;
+        }
+
+        function hideFormError() {
+            if (!formErrorEl) { return; }
+            formErrorEl.textContent = '';
+            formErrorEl.hidden = true;
+        }
+
+        function createState(titleText, description, actionLabel, actionHandler) {
+            var box = document.createElement('div');
+            box.className = 'empty-state';
+            if (titleText) {
+                var heading = document.createElement('h3');
+                heading.textContent = titleText;
+                box.appendChild(heading);
+            }
+            if (description) {
+                var text = document.createElement('p');
+                text.textContent = description;
+                box.appendChild(text);
+            }
+            if (actionLabel && typeof actionHandler === 'function') {
+                var action = document.createElement('button');
+                action.type = 'button';
+                action.className = 'btn btn-outline';
+                action.textContent = actionLabel;
+                action.addEventListener('click', actionHandler);
+                box.appendChild(action);
+            }
+            return box;
+        }
+
+        /* ---------- 列表渲染 ---------- */
+        function renderLoading() {
+            clearElement(noticeListEl);
+            var state = document.createElement('div');
+            state.className = 'empty-state';
+            var text = document.createElement('p');
+            text.textContent = '正在加载公告…';
+            state.appendChild(text);
+            noticeListEl.appendChild(state);
+        }
+
+        function renderFailure() {
+            clearElement(noticeListEl);
+            noticeListEl.appendChild(createState(
+                '公告加载失败',
+                '请检查网络连接后重试。',
+                '重新加载',
+                fetchNotices
+            ));
+        }
+
         function renderNotices() {
-            // 清空列表
-            noticeList.innerHTML = '';
-            
-            // 如果没有公告
-            if (notices.length === 0) {
-                noNotices.style.display = 'block';
+            clearElement(noticeListEl);
+
+            if (!notices || notices.length === 0) {
+                noticeListEl.appendChild(createState(
+                    '暂无公告',
+                    '点击“发布新公告”按钮，添加第一条公告。',
+                    '发布新公告',
+                    function () { openModal(null); }
+                ));
                 return;
             }
-            
-            noNotices.style.display = 'none';
-            
-            // 筛选和排序
-            let filteredNotices = notices;
-            
-            // 按分类筛选
+
+            var filtered = notices.slice();
             if (currentCategory !== 'all') {
-                filteredNotices = notices.filter(notice => notice.cat === currentCategory);
-            }
-            
-            // 按日期排序
-            filteredNotices.sort((a, b) => {
-                const dateA = new Date(a.date);
-                const dateB = new Date(b.date);
-                return sortOrder === 'desc' ? dateB - dateA : dateA - dateB;
-            });
-            
-            // 按分类分组
-            const categories = {};
-            filteredNotices.forEach(notice => {
-                if (!categories[notice.cat]) {
-                    categories[notice.cat] = [];
-                }
-                categories[notice.cat].push(notice);
-            });
-            
-            // 渲染分类组
-            for (const category in categories) {
-                const categorySection = document.createElement('div');
-                categorySection.className = 'notice-category';
-                
-                const categoryHeader = document.createElement('h3');
-                categoryHeader.className = 'category-header';
-                categoryHeader.textContent = category || '未分类';
-                
-                categorySection.appendChild(categoryHeader);
-                
-                // 渲染该分类下的公告
-                categories[category].forEach(notice => {
-                    const noticeItem = createNoticeItem(notice);
-                    categorySection.appendChild(noticeItem);
+                filtered = filtered.filter(function (notice) {
+                    return (notice.cat || '未分类') === currentCategory;
                 });
-                
-                noticeList.appendChild(categorySection);
             }
-        }
-        
-        // 创建公告项
-        function createNoticeItem(notice) {
-            const noticeItem = document.createElement('div');
-            noticeItem.className = 'notice-item';
-            
-            const noticeHeader = document.createElement('div');
-            noticeHeader.className = 'notice-header';
-            
-            const title = document.createElement('h3');
-            title.className = 'notice-title';
-            title.textContent = notice.title;
-            
-            const actions = document.createElement('div');
-            actions.className = 'notice-actions';
-            
-            const editBtn = document.createElement('button');
-            editBtn.className = 'edit-btn';
-            editBtn.textContent = '编辑';
-            editBtn.addEventListener('click', () => openEditModal(notice));
-            
-            actions.appendChild(editBtn);
-            
-            noticeHeader.appendChild(title);
-            noticeHeader.appendChild(actions);
-            
-            const meta = document.createElement('div');
-            meta.className = 'notice-meta';
-            
-            const author = document.createElement('span');
-            author.textContent = `发布人: ${notice.author}`;
-            
-            const date = document.createElement('span');
-            date.textContent = `发布日期: ${formatDate(notice.date)}`;
-            
-            meta.appendChild(author);
-            meta.appendChild(date);
-            
-            const content = document.createElement('div');
-            content.className = 'notice-content';
-            // 使用innerHTML代替textContent来支持HTML内容
-            content.innerHTML = notice.content.replace(/\n/g, '<br>');
-            
-            noticeItem.appendChild(noticeHeader);
-            noticeItem.appendChild(meta);
-            noticeItem.appendChild(content);
-            
-            return noticeItem;
-        }
-        
-        // 更新分类筛选器
-        function updateCategoryFilters() {
-            // 获取所有分类
-            const categories = [...new Set(notices.map(notice => notice.cat))].filter(cat => cat); // 过滤掉空值
-            
-            // 清空现有按钮（除了"全部公告"）
-            const allBtn = categoryFilters.querySelector('[data-category="all"]');
-            categoryFilters.innerHTML = '';
-            categoryFilters.appendChild(allBtn);
-            
-            // 添加分类按钮
-            categories.forEach(category => {
-                const btn = document.createElement('button');
-                btn.className = 'category-btn';
-                btn.textContent = category;
-                btn.dataset.category = category;
-                btn.addEventListener('click', () => filterByCategory(category));
-                categoryFilters.appendChild(btn);
+
+            filtered.sort(function (a, b) {
+                var timeA = new Date(a.date).getTime();
+                var timeB = new Date(b.date).getTime();
+                if (isNaN(timeA)) { timeA = 0; }
+                if (isNaN(timeB)) { timeB = 0; }
+                return sortOrder === 'desc' ? timeB - timeA : timeA - timeB;
             });
-            
-            // 设置当前分类按钮为激活状态
-            setActiveCategory(currentCategory);
+
+            if (filtered.length === 0) {
+                noticeListEl.appendChild(createState(
+                    '该分类下暂无公告',
+                    '可以切换到“全部公告”查看其它内容。',
+                    '查看全部公告',
+                    function () { filterByCategory('all'); }
+                ));
+                return;
+            }
+
+            // 按分类分组（保持排序后的分类出现顺序）。
+            var groups = [];
+            var groupMap = new Map();
+            filtered.forEach(function (notice) {
+                var category = notice.cat || '未分类';
+                if (!groupMap.has(category)) {
+                    var group = { name: category, items: [] };
+                    groupMap.set(category, group);
+                    groups.push(group);
+                }
+                groupMap.get(category).items.push(notice);
+            });
+
+            var fragment = document.createDocumentFragment();
+            groups.forEach(function (group) {
+                var groupEl = document.createElement('section');
+                groupEl.className = 'notice-group';
+                groupEl.setAttribute('aria-label', group.name + ' 分类公告');
+
+                var heading = document.createElement('h2');
+                heading.className = 'notice-group-title';
+
+                var nameEl = document.createElement('span');
+                nameEl.textContent = group.name;
+
+                var countEl = document.createElement('span');
+                countEl.className = 'badge badge-muted';
+                countEl.textContent = group.items.length + ' 条';
+
+                heading.appendChild(nameEl);
+                heading.appendChild(countEl);
+                groupEl.appendChild(heading);
+
+                group.items.forEach(function (notice) {
+                    groupEl.appendChild(createNoticeCard(notice));
+                });
+
+                fragment.appendChild(groupEl);
+            });
+
+            noticeListEl.appendChild(fragment);
         }
-        
-        // 按分类筛选
+
+        function createNoticeCard(notice) {
+            var card = document.createElement('article');
+            card.className = 'notice-card';
+
+            var head = document.createElement('div');
+            head.className = 'notice-card-head';
+
+            var title = document.createElement('h3');
+            title.className = 'notice-card-title';
+            title.textContent = notice.title || '（无标题）';
+
+            var editBtn = document.createElement('button');
+            editBtn.type = 'button';
+            editBtn.className = 'btn btn-sm btn-outline notice-edit-btn';
+            editBtn.textContent = '编辑';
+            editBtn.setAttribute('aria-label', '编辑公告：' + (notice.title || ''));
+            editBtn.addEventListener('click', function () { openModal(notice); });
+
+            head.appendChild(title);
+            head.appendChild(editBtn);
+
+            var meta = document.createElement('div');
+            meta.className = 'notice-card-meta';
+
+            var authorEl = document.createElement('span');
+            authorEl.textContent = '发布人：' + (notice.author || '未知');
+
+            var dateEl = document.createElement('span');
+            dateEl.textContent = '发布日期：' + formatDate(notice.date);
+
+            meta.appendChild(authorEl);
+            meta.appendChild(dateEl);
+
+            var content = document.createElement('div');
+            content.className = 'notice-card-content';
+            // 后端已净化内容，这里允许 HTML，仅补上换行。
+            content.innerHTML = formatContent(notice.content);
+
+            card.appendChild(head);
+            card.appendChild(meta);
+            card.appendChild(content);
+            return card;
+        }
+
+        /* ---------- 分类筛选 ---------- */
+        function makeCategoryButton(value, label) {
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'category-btn';
+            btn.dataset.category = value;
+            btn.textContent = label;
+            btn.addEventListener('click', function () { filterByCategory(value); });
+            return btn;
+        }
+
+        function setActiveCategory() {
+            var buttons = categoryFiltersEl.querySelectorAll('.category-btn');
+            Array.prototype.forEach.call(buttons, function (btn) {
+                var active = btn.dataset.category === currentCategory;
+                btn.classList.toggle('active', active);
+                btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+            });
+        }
+
+        function buildCategoryFilters() {
+            var categories = [];
+            var seen = new Set();
+            notices.forEach(function (notice) {
+                var category = notice.cat || '未分类';
+                if (!seen.has(category)) {
+                    seen.add(category);
+                    categories.push(category);
+                }
+            });
+
+            if (currentCategory !== 'all' && categories.indexOf(currentCategory) === -1) {
+                currentCategory = 'all';
+            }
+
+            clearElement(categoryFiltersEl);
+            categoryFiltersEl.appendChild(makeCategoryButton('all', '全部公告'));
+            categories.forEach(function (category) {
+                categoryFiltersEl.appendChild(makeCategoryButton(category, category));
+            });
+            setActiveCategory();
+        }
+
         function filterByCategory(category) {
             currentCategory = category;
-            setActiveCategory(category);
+            setActiveCategory();
             renderNotices();
         }
-        
-        // 设置激活的分类按钮
-        function setActiveCategory(category) {
-            const buttons = categoryFilters.querySelectorAll('.category-btn');
-            buttons.forEach(btn => {
-                if (btn.dataset.category === category) {
-                    btn.classList.add('active');
-                } else {
-                    btn.classList.remove('active');
-                }
-            });
-        }
-        
-        // 打开添加公告模态框
-        function openAddModal() {
-            modalTitle.textContent = '发布新公告';
-            submitBtn.textContent = '发布公告';
-            
-            // 清空表单
-            document.getElementById('notice-id').value = '';
-            document.getElementById('notice-title').value = '';
-            document.getElementById('notice-category').value = '';
-            document.getElementById('notice-author').value = '';
-            document.getElementById('notice-content').value = '';
-            
-            editingNoticeId = null;
-            noticeModal.style.display = 'flex';
-        }
-        
-        // 打开编辑公告模态框
-        function openEditModal(notice) {
-            modalTitle.textContent = '编辑公告';
-            submitBtn.textContent = '更新公告';
-            
-            // 填充表单
-            document.getElementById('notice-id').value = notice.id;
-            document.getElementById('notice-title').value = notice.title;
-            document.getElementById('notice-category').value = notice.cat;
-            document.getElementById('notice-author').value = notice.author;
-            // 保留原始内容格式（包括换行符）
-            document.getElementById('notice-content').value = notice.content;
-            
-            editingNoticeId = notice.id;
-            noticeModal.style.display = 'flex';
-        }
-        
-        // 关闭模态框
-        function closeNoticeModal() {
-            noticeModal.style.display = 'none';
-        }
-        
-        // 处理表单提交
-        function handleFormSubmit(e) {
-            e.preventDefault();
-            
-            const id = editingNoticeId || generateId();
-            const title = document.getElementById('notice-title').value;
-            const cat = document.getElementById('notice-category').value || '未分类';
-            const author = document.getElementById('notice-author').value;
-            const content = document.getElementById('notice-content').value;
-            const date = new Date().toISOString();
-            
-            const noticeData = {
-                id,
-                title,
-                cat,
-                author,
-                content,
-                date
-            };
-            
-            // 确定是添加还是编辑
-            const action = editingNoticeId ? 'edit' : 'add';
-            const url = `/notice/api?action=${action}`;
-            
-            fetch(url, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify(noticeData)
+
+        /* ---------- 数据加载 ---------- */
+        function fetchNotices() {
+            renderLoading();
+            fetch('/notice/api?action=get', {
+                headers: { 'Accept': 'application/json' },
+                cache: 'no-store'
             })
-            .then(response => response.json())
-            .then(result => {
-                if (result.success) {
-                    closeNoticeModal();
-                    fetchNotices(); // 重新获取数据
-                } else {
-                    // 显示后端返回的失败原因
-                    alert('操作失败: ' + (result.message || '未知错误'));
-                }
-            })
-            .catch(error => {
-                console.error('操作失败:', error);
-                alert('操作失败，请检查网络连接');
-            });
-        }
-        
-        // 生成唯一ID
-        function generateId() {
-            return 'notice_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
-        }
-        
-        // 格式化日期
-        function formatDate(dateString) {
-            const date = new Date(dateString);
-            return `${date.getFullYear()}-${(date.getMonth() + 1).toString().padStart(2, '0')}-${date.getDate().toString().padStart(2, '0')}`;
-        }
-        
-        // 竖屏状态下菜单折叠功能 - 修复版
-        document.addEventListener('DOMContentLoaded', function() {
-            const navItems = document.querySelectorAll('.nav-menu li.has-dropdown');
-            let isTouching = false;
-            let touchStartX = 0;
-            let touchStartY = 0;
-            
-            // 防止快速点击误触发
-            function isClickEvent(e) {
-                if (!e.touches || e.touches.length === 0) return true;
-                
-                const touch = e.touches[0];
-                const dx = Math.abs(touch.clientX - touchStartX);
-                const dy = Math.abs(touch.clientY - touchStartY);
-                return dx < 5 && dy < 5;
-            }
-            
-            // 触摸开始记录位置
-            document.addEventListener('touchstart', function(e) {
-                if (e.touches.length === 1) {
-                    touchStartX = e.touches[0].clientX;
-                    touchStartY = e.touches[0].clientY;
-                    isTouching = true;
-                }
-            }, { passive: true });
-            
-            // 触摸结束处理
-            document.addEventListener('touchend', function(e) {
-                isTouching = false;
-            }, { passive: true });
-            
-            navItems.forEach(item => {
-                const link = item.querySelector('a');
-                
-                link.addEventListener('click', function(e) {
-                    const isMobile = window.innerWidth <= 768;
-                    
-                    // 仅在竖屏状态下处理点击事件
-                    if (isMobile) {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        
-                        // 如果是触摸设备，验证是否为真正的点击
-                        if (isTouching && !isClickEvent(e)) {
-                            return;
-                        }
-                        
-                        // 切换当前菜单项的active状态
-                        item.classList.toggle('active');
-                    }
+                .then(function (response) {
+                    if (!response.ok) { throw new Error('HTTP ' + response.status); }
+                    return response.json();
+                })
+                .then(function (data) {
+                    // 契约约定返回 JSON 数组；同时兼容 {notices: [...]} 包装，避免后端调整时页面直接失败。
+                    var list = Array.isArray(data) ? data : (data && Array.isArray(data.notices) ? data.notices : null);
+                    if (!list) { throw new Error('公告数据格式不正确'); }
+                    notices = list;
+                    buildCategoryFilters();
+                    renderNotices();
+                })
+                .catch(function (error) {
+                    if (window.console && console.warn) { console.warn('获取公告失败:', error); }
+                    renderFailure();
                 });
-                
-                // 为下拉菜单添加点击处理
-                const dropdown = item.querySelector('.dropdown');
-                if (dropdown) {
-                    dropdown.addEventListener('click', function(e) {
-                        e.stopPropagation();
-                    });
-                }
-            });
-            
-            // 点击页面其他区域关闭菜单
-            document.addEventListener('click', function(e) {
-                const isMobile = window.innerWidth <= 768;
-                
-                if (isMobile) {
-                    // 检查是否点击了导航菜单内部
-                    if (e.target.closest('.nav-menu')) {
+        }
+
+        /* ---------- 发布 / 编辑弹窗 ---------- */
+        function openModal(notice) {
+            lastFocusedElement = document.activeElement;
+            editingNoticeId = notice && notice.id ? notice.id : null;
+
+            modalTitleEl.textContent = notice ? '编辑公告' : '发布新公告';
+            hideFormError();
+            submitting = false;
+            submitBtn.disabled = false;
+            submitBtn.textContent = notice ? '保存修改' : '发布公告';
+
+            var elements = formEl.elements;
+            elements['id'].value = notice ? (notice.id || '') : generateId();
+            elements['date'].value = notice ? (notice.date || '') : new Date().toISOString();
+            elements['title'].value = notice ? (notice.title || '') : '';
+            elements['cat'].value = notice ? (notice.cat || '') : '';
+            elements['author'].value = notice ? (notice.author || '') : '';
+            elements['content'].value = notice ? (notice.content || '') : '';
+
+            modalEl.hidden = false;
+            document.body.style.overflow = 'hidden';
+            window.setTimeout(function () { elements['title'].focus(); }, 30);
+        }
+
+        function closeModal() {
+            if (modalEl.hidden) { return; }
+            modalEl.hidden = true;
+            document.body.style.overflow = '';
+            editingNoticeId = null;
+            submitting = false;
+            hideFormError();
+            formEl.reset();
+            if (lastFocusedElement && typeof lastFocusedElement.focus === 'function') {
+                lastFocusedElement.focus();
+            }
+            lastFocusedElement = null;
+        }
+
+        function setSubmitting(value) {
+            submitting = value;
+            submitBtn.disabled = value;
+            submitBtn.textContent = value
+                ? '提交中…'
+                : (editingNoticeId ? '保存修改' : '发布公告');
+        }
+
+        function handleFormSubmit(event) {
+            event.preventDefault();
+            if (submitting) { return; }
+            hideFormError();
+
+            var elements = formEl.elements;
+            var title = elements['title'].value.trim();
+            var cat = elements['cat'].value.trim() || '未分类';
+            var author = elements['author'].value.trim();
+            var content = elements['content'].value.trim();
+
+            if (!title) {
+                showFormError('请填写公告标题。');
+                elements['title'].focus();
+                return;
+            }
+            if (!author) {
+                showFormError('请填写发布人。');
+                elements['author'].focus();
+                return;
+            }
+            if (!content) {
+                showFormError('请填写公告内容。');
+                elements['content'].focus();
+                return;
+            }
+
+            var isEdit = Boolean(editingNoticeId);
+            var payload = {
+                id: isEdit ? editingNoticeId : (elements['id'].value || generateId()),
+                title: title,
+                cat: cat,
+                author: author,
+                content: content,
+                date: elements['date'].value || new Date().toISOString()
+            };
+
+            setSubmitting(true);
+
+            var requestUrl = isEdit ? '/notice/api?action=edit' : '/notice/api?action=add';
+            fetch(requestUrl, {
+                method: 'POST',
+                headers: csrfHeaders({
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json'
+                }),
+                body: JSON.stringify(payload)
+            })
+                .then(function (response) {
+                    return response.json()
+                        .catch(function () { return null; })
+                        .then(function (data) {
+                            return { ok: response.ok, status: response.status, data: data };
+                        });
+                })
+                .then(function (result) {
+                    var data = result.data || {};
+                    if (result.ok && data.success) {
+                        currentCategory = 'all';
+                        closeModal();
+                        showFeedback(isEdit ? '公告已更新。' : '公告已发布。', 'success');
+                        fetchNotices();
                         return;
                     }
-                    
-                    // 关闭所有菜单
-                    navItems.forEach(item => {
-                        item.classList.remove('active');
-                    });
-                }
-            });
-            
-            // 监听窗口大小变化
-            window.addEventListener('resize', function() {
-                if (window.innerWidth > 768) {
-                    navItems.forEach(item => {
-                        item.classList.remove('active');
-                    });
-                }
-            });
+
+                    var message = data.message || data.error;
+                    if (!message) {
+                        if (result.status === 401) {
+                            message = '登录状态已失效，请重新登录后再试。';
+                        } else if (result.status === 403) {
+                            message = '安全校验失败，请刷新页面后重试。';
+                        } else {
+                            message = '操作失败，请稍后重试。';
+                        }
+                    }
+                    // 若用户在请求返回前已关闭弹窗，则改用页内提示，避免错误信息丢失。
+                    if (modalEl.hidden) {
+                        showFeedback(message, 'error');
+                    } else {
+                        showFormError(message);
+                    }
+                })
+                .catch(function (error) {
+                    if (window.console && console.warn) { console.warn('提交公告失败:', error); }
+                    var networkMessage = '网络异常，提交失败，请检查网络连接后重试。';
+                    if (modalEl.hidden) {
+                        showFeedback(networkMessage, 'error');
+                    } else {
+                        showFormError(networkMessage);
+                    }
+                })
+                .then(function () { setSubmitting(false); });
+        }
+
+        /* ---------- 事件绑定 ---------- */
+        addNoticeBtn.addEventListener('click', function () { openModal(null); });
+        closeModalBtn.addEventListener('click', function () {
+            if (!submitting) { closeModal(); }
         });
-    </script>
-</body>
-</html>
+        cancelBtn.addEventListener('click', function () {
+            if (!submitting) { closeModal(); }
+        });
+        formEl.addEventListener('submit', handleFormSubmit);
+
+        modalEl.addEventListener('click', function (event) {
+            if (event.target === modalEl && !submitting) { closeModal(); }
+        });
+
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape' && !modalEl.hidden && !submitting) { closeModal(); }
+        });
+
+        // 在内容框中按 Ctrl / Cmd + Enter 快速提交。
+        formEl.elements['content'].addEventListener('keydown', function (event) {
+            if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
+                event.preventDefault();
+                if (typeof formEl.requestSubmit === 'function') {
+                    formEl.requestSubmit();
+                } else {
+                    formEl.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+                }
+            }
+        });
+
+        sortSelectEl.addEventListener('change', function () {
+            sortOrder = sortSelectEl.value === 'asc' ? 'asc' : 'desc';
+            renderNotices();
+        });
+
+        fetchNotices();
+    })();
+</script>
+{% endblock %}

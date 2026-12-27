@@ -1,1096 +1,1535 @@
-<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AI聊天 - 902504</title>
-    <script src="/static/js/marked.min.js"></script>
-    <link rel="stylesheet" href="/static/fontawesome-free-6.4.0-web/css/all.min.css">
-    <style>
-        :root {
-            --primary-color: #4f46e5;
-            --primary-hover: #4338ca;
-            --success-color: #10b981;
-            --error-color: #ef4444;
-            --warning-color: #f59e0b;
-            --bg-color: #f8fafc;
-            --card-bg: #ffffff;
-            --text-primary: #1e293b;
-            --text-secondary: #64748b;
-            --border-color: #e2e8f0;
-            --user-bubble: #4f46e5;
-            --assistant-bubble: #f1f5f9;
-            --shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-        }
+{% extends "base.html" %}
 
-        [data-theme="dark"] {
-            --bg-color: #0f172a;
-            --card-bg: #1e293b;
-            --text-primary: #f1f5f9;
-            --text-secondary: #94a3b8;
-            --border-color: #334155;
-            --user-bubble: #4f46e5;
-            --assistant-bubble: #334155;
-        }
+{% block title %}AI 聊天 - {{ site_name }}{% endblock %}
 
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
+{% block head %}
+<style>
+    /* ===== AI 聊天页（仅作用于 .ai-chat-page，避免影响全站组件） ===== */
+    .ai-chat-page {
+        --ai-primary: #1a5fb4;
+        --ai-primary-dark: #124a8f;
+        --ai-accent: #2d7bc9;
+        --ai-ink: #1f2a44;
+        --ai-muted: #6b7a90;
+        --ai-line: #e4ebf4;
+        --ai-soft: #f4f8fd;
+        max-width: 1000px;
+        margin: 0 auto;
+    }
 
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Microsoft YaHei', sans-serif;
-            background-color: var(--bg-color);
-            color: var(--text-primary);
-            line-height: 1.5;
-            height: 100vh;
-            display: flex;
-            flex-direction: column;
-        }
+    .ai-chat-page [hidden] { display: none !important; }
 
-        .chat-container {
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-            width: 100%;
-            height: 100vh;
-            background: var(--card-bg);
-        }
+    .ai-chat-page .page-header { margin-bottom: 16px; }
 
-        /* 头部样式 - 优化间距 */
-        .chat-header {
-            background: var(--card-bg);
-            border-bottom: 1px solid var(--border-color);
-            padding: 0.75rem 1rem;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-shrink: 0;
-            min-height: 60px;
-        }
+    /* ---------- 聊天外壳 ---------- */
+    .ai-shell {
+        display: flex;
+        flex-direction: column;
+        height: clamp(520px, 70vh, 800px);
+        min-height: 460px;
+        margin-bottom: 24px;
+        background: #fff;
+        border: 1px solid var(--ai-line);
+        border-radius: 14px;
+        box-shadow: 0 6px 24px rgba(20, 50, 95, 0.08);
+        overflow: hidden;
+    }
 
-        .header-left h1 {
-            font-size: 1.25rem;
-            font-weight: 600;
-            color: var(--text-primary);
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-        }
+    .ai-topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 10px;
+        padding: 10px 16px;
+        background: #f8fbff;
+        border-bottom: 1px solid var(--ai-line);
+        flex: 0 0 auto;
+    }
 
-        .header-left p {
-            color: var(--text-secondary);
-            font-size: 0.8rem;
-            margin-top: 0.125rem;
-        }
+    .ai-tabs {
+        display: inline-flex;
+        align-items: center;
+        gap: 2px;
+        padding: 4px;
+        background: #e8f0fa;
+        border-radius: 999px;
+    }
 
-        .header-actions {
-            display: flex;
-            gap: 0.5rem;
-            align-items: center;
-        }
+    .ai-tab {
+        display: inline-block;
+        padding: 6px 18px;
+        border-radius: 999px;
+        color: #4b5d78;
+        font-size: 0.88rem;
+        font-weight: 600;
+        line-height: 1.5;
+        white-space: nowrap;
+        transition: background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+    }
 
-        .btn {
-            padding: 0.5rem 0.75rem;
-            border: none;
-            border-radius: 0.375rem;
-            font-size: 0.8rem;
-            font-weight: 500;
-            cursor: pointer;
-            transition: all 0.2s;
-            text-decoration: none;
-            display: inline-flex;
-            align-items: center;
-            gap: 0.375rem;
-        }
+    .ai-tab:hover {
+        color: var(--ai-primary);
+        background: rgba(255, 255, 255, 0.65);
+        transform: none;
+    }
 
-        .btn-primary {
-            background: var(--primary-color);
-            color: white;
-        }
+    .ai-tab.is-active {
+        color: var(--ai-primary);
+        background: #fff;
+        box-shadow: 0 2px 8px rgba(26, 95, 180, 0.16);
+    }
 
-        .btn-primary:hover {
-            background: var(--primary-hover);
-        }
+    .ai-clear-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 6px;
+    }
 
-        .btn-secondary {
-            background: var(--assistant-bubble);
-            color: var(--text-primary);
-            border: 1px solid var(--border-color);
-        }
+    .ai-clear-form { display: inline-flex; margin: 0; }
 
-        .btn-secondary:hover {
-            background: var(--border-color);
-        }
+    .ai-clear-btn {
+        font-size: 0.8rem;
+        padding: 6px 12px;
+        white-space: nowrap;
+    }
 
-        .btn-danger {
-            background: var(--error-color);
-            color: white;
-        }
+    .ai-notice {
+        flex: 0 0 auto;
+        padding: 8px 16px;
+        font-size: 0.82rem;
+        line-height: 1.6;
+        border-bottom: 1px solid var(--ai-line);
+    }
 
-        .btn-danger:hover {
-            background: #dc2626;
-        }
+    .ai-notice.is-private { background: #f4f8fd; color: #35577e; }
+    .ai-notice.is-public { background: #fff8e6; color: #74540a; border-bottom-color: #f3e3bd; }
 
-        .btn:disabled {
-            opacity: 0.6;
-            cursor: not-allowed;
-        }
+    .ai-notice strong { font-weight: 700; }
 
-        /* 聊天类型标签 - 优化间距 */
-        .chat-tabs {
-            display: flex;
-            background: var(--card-bg);
-            border-bottom: 1px solid var(--border-color);
-            padding: 0 1rem;
-            min-height: 48px;
-        }
+    /* ---------- 消息区 ---------- */
+    .ai-messages {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 14px;
+        padding: 18px 16px;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        background:
+            radial-gradient(680px 260px at 100% 0%, rgba(45, 123, 201, 0.05), transparent 65%),
+            #fbfcfe;
+        scrollbar-width: thin;
+        scrollbar-color: #c8d6e8 transparent;
+    }
 
-        .tab-btn {
-            padding: 0.75rem 1rem;
-            background: none;
-            border: none;
-            border-bottom: 3px solid transparent;
-            cursor: pointer;
-            font-size: 0.85rem;
-            color: var(--text-secondary);
-            transition: all 0.2s;
-            display: flex;
-            align-items: center;
-            gap: 0.375rem;
-            flex: 1;
-            justify-content: center;
-        }
+    .ai-messages::-webkit-scrollbar { width: 6px; }
+    .ai-messages::-webkit-scrollbar-track { background: transparent; }
+    .ai-messages::-webkit-scrollbar-thumb { background: #c8d6e8; border-radius: 3px; }
+    .ai-messages::-webkit-scrollbar-thumb:hover { background: #a9bdd6; }
 
-        .tab-btn:hover {
-            color: var(--text-primary);
-            background: var(--assistant-bubble);
-        }
+    .ai-empty {
+        align-self: center;
+        margin: auto;
+        max-width: 420px;
+        padding: 24px 16px;
+        text-align: center;
+        color: var(--ai-muted);
+    }
 
-        .tab-btn.active {
-            color: var(--primary-color);
-            border-bottom-color: var(--primary-color);
-            font-weight: 600;
-        }
+    .ai-empty strong {
+        display: block;
+        margin-bottom: 6px;
+        color: #334a6b;
+        font-size: 1rem;
+        font-weight: 700;
+    }
 
-        /* 消息区域 - 优化间距 */
-        .chat-messages {
-            flex: 1;
-            overflow-y: auto;
-            padding: 1rem;
-            display: flex;
-            flex-direction: column;
-            gap: 1rem;
-        }
+    .ai-empty p { margin: 0; font-size: 0.86rem; line-height: 1.75; }
 
-        .message {
-            display: flex;
-            max-width: 90%;
-            animation: fadeIn 0.3s ease-in;
-        }
+    .ai-msg {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        max-width: 92%;
+        animation: ai-fade-in 0.22s ease-out;
+    }
 
-        @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(8px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
+    @keyframes ai-fade-in {
+        from { opacity: 0; transform: translateY(4px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
 
-        .message.user {
-            align-self: flex-end;
-            flex-direction: row-reverse;
-        }
+    .ai-msg-user { align-self: flex-end; flex-direction: row-reverse; }
+    .ai-msg-assistant { align-self: flex-start; }
 
-        .message.assistant {
-            align-self: flex-start;
-        }
+    .ai-avatar {
+        flex: 0 0 auto;
+        width: 34px;
+        height: 34px;
+        margin-top: 2px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #2d7bc9, #1a5fb4);
+        color: #fff;
+        font-size: 0.72rem;
+        font-weight: 700;
+        line-height: 1;
+        letter-spacing: 0;
+        box-shadow: 0 3px 8px rgba(26, 95, 180, 0.22);
+        overflow: hidden;
+    }
 
-        .avatar {
-            width: 2rem;
-            height: 2rem;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-weight: 600;
-            font-size: 0.55rem;
-            flex-shrink: 0;
-            margin: 0 0.5rem;
-        }
+    .ai-msg-assistant .ai-avatar {
+        background: #eaf2fb;
+        color: var(--ai-primary);
+        border: 1px solid #d6e4f4;
+        box-shadow: none;
+    }
 
-        .user .avatar {
-            background: var(--user-bubble);
-            color: white;
-        }
+    .ai-bubble {
+        min-width: 0;
+        max-width: 100%;
+        padding: 9px 13px;
+        border-radius: 14px;
+        word-break: break-word;
+    }
 
-        .assistant .avatar {
-            background: var(--assistant-bubble);
-            color: var(--text-primary);
-            border: 1px solid var(--border-color);
-        }
+    .ai-msg-user .ai-bubble {
+        background: linear-gradient(135deg, #2d7bc9, #1a5fb4);
+        color: #fff;
+        border-bottom-right-radius: 4px;
+        box-shadow: 0 4px 12px rgba(26, 95, 180, 0.18);
+    }
 
-        .message-content {
-            flex: 1;
-            padding: 0.75rem 1rem;
-            border-radius: 0.875rem;
-            position: relative;
-            min-height: 2.5rem;
-        }
+    .ai-msg-assistant .ai-bubble {
+        background: #fff;
+        color: var(--ai-ink);
+        border: 1px solid #e3ebf5;
+        border-bottom-left-radius: 4px;
+        box-shadow: 0 2px 8px rgba(20, 50, 90, 0.04);
+    }
 
-        .user .message-content {
-            background: var(--user-bubble);
-            color: white;
-            border-bottom-right-radius: 0.25rem;
-        }
+    .ai-meta {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 14px;
+        margin-bottom: 4px;
+        font-size: 0.72rem;
+        line-height: 1.4;
+    }
 
-        .assistant .message-content {
-            background: var(--assistant-bubble);
-            color: var(--text-primary);
-            border: 1px solid var(--border-color);
-            border-bottom-left-radius: 0.25rem;
-        }
+    .ai-sender { font-weight: 700; }
+    .ai-msg-user .ai-meta { color: rgba(255, 255, 255, 0.82); }
+    .ai-msg-assistant .ai-meta { color: #7a879b; }
 
-        .message-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 0.375rem;
-            font-size: 0.7rem;
-        }
+    .ai-time { white-space: nowrap; opacity: 0.9; }
 
-        .user .message-header {
-            color: rgba(255, 255, 255, 0.8);
-        }
+    /* ---------- 消息正文（Markdown 安全渲染 + 纯文本回退） ---------- */
+    .ai-text {
+        font-size: 0.93rem;
+        line-height: 1.68;
+        overflow-wrap: anywhere;
+        word-break: break-word;
+    }
 
-        .assistant .message-header {
-            color: var(--text-secondary);
-        }
+    /* 服务端首屏输出的纯文本；JS 完成安全渲染后会移除该类 */
+    .ai-text-raw { white-space: pre-wrap; }
 
-        .message-text {
-            line-height: 1.5;
-            word-wrap: break-word;
-            font-size: 0.9rem;
-        }
+    .ai-text > :first-child { margin-top: 0; }
+    .ai-text > :last-child { margin-bottom: 0; }
+    .ai-text p { margin: 0 0 0.55em; }
+    .ai-text h1, .ai-text h2, .ai-text h3,
+    .ai-text h4, .ai-text h5, .ai-text h6 {
+        margin: 0.75em 0 0.35em;
+        line-height: 1.4;
+        font-weight: 700;
+        color: inherit;
+    }
+    .ai-text h1 { font-size: 1.18em; }
+    .ai-text h2 { font-size: 1.1em; }
+    .ai-text h3 { font-size: 1.03em; }
+    .ai-text h4, .ai-text h5, .ai-text h6 { font-size: 1em; }
 
-        .message-text p {
-            margin-bottom: 0.375rem;
-        }
+    .ai-text ul, .ai-text ol { margin: 0.35em 0 0.6em; padding-left: 1.4em; }
+    .ai-text li { margin: 0.16em 0; }
+    .ai-text li > p { margin: 0.2em 0; }
 
-        .message-text p:last-child {
-            margin-bottom: 0;
-        }
+    .ai-text a {
+        color: var(--ai-primary);
+        text-decoration: underline;
+        text-underline-offset: 2px;
+    }
+    .ai-text a:hover { color: var(--ai-primary-dark); transform: none; }
+    .ai-msg-user .ai-text a { color: #ffe7a3; }
+    .ai-msg-user .ai-text a:hover { color: #fff3cd; }
 
-        /* 输入区域 - 优化间距 */
-        .chat-input-container {
-            border-top: 1px solid var(--border-color);
-            background: var(--card-bg);
-            padding: 1rem;
-            flex-shrink: 0;
-        }
+    .ai-text code {
+        padding: 0.12em 0.38em;
+        border-radius: 5px;
+        background: #eef3fb;
+        color: #174a86;
+        font-family: "Cascadia Mono", Consolas, "Courier New", monospace;
+        font-size: 0.86em;
+        white-space: break-spaces;
+    }
 
-        .public-chat-tips {
-            background: #fff3cd;
-            border: 1px solid #ffeaa7;
-            border-radius: 0.375rem;
-            padding: 0.5rem 0.75rem;
-            margin-bottom: 0.75rem;
-            color: #856404;
-            font-size: 0.75rem;
-        }
+    .ai-text pre {
+        margin: 0.55em 0;
+        padding: 10px 12px;
+        border-radius: 9px;
+        background: #0f172a;
+        color: #e6edf7;
+        font-family: "Cascadia Mono", Consolas, "Courier New", monospace;
+        font-size: 0.84rem;
+        line-height: 1.62;
+        overflow-x: auto;
+        white-space: pre;
+        -webkit-overflow-scrolling: touch;
+    }
 
-        .input-wrapper {
-            display: flex;
-            gap: 0.5rem;
-            align-items: flex-end;
-            max-width: 100%;
-        }
+    .ai-text pre code {
+        display: inline;
+        padding: 0;
+        border-radius: 0;
+        background: transparent;
+        color: inherit;
+        font-size: inherit;
+        white-space: inherit;
+    }
 
-        .text-input-container {
-            flex: 1;
-            position: relative;
-        }
+    .ai-text blockquote {
+        margin: 0.55em 0;
+        padding: 2px 0 2px 10px;
+        border-left: 3px solid #b9d2ef;
+        color: #4b5d78;
+    }
 
-        .text-input {
-            width: 100%;
-            min-height: 2.5rem;
-            max-height: 8rem;
-            padding: 0.75rem 2.5rem 0.75rem 0.75rem;
-            border: 1px solid var(--border-color);
-            border-radius: 0.875rem;
-            background: var(--card-bg);
-            color: var(--text-primary);
-            font-size: 0.9rem;
-            line-height: 1.4;
-            resize: none;
-            outline: none;
-            transition: all 0.2s;
-        }
+    .ai-text table {
+        display: block;
+        max-width: 100%;
+        margin: 0.6em 0;
+        border-collapse: collapse;
+        overflow-x: auto;
+        font-size: 0.86rem;
+        -webkit-overflow-scrolling: touch;
+    }
 
-        .text-input:focus {
-            border-color: var(--primary-color);
-            box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.1);
-        }
+    .ai-text th, .ai-text td {
+        padding: 5px 9px;
+        border: 1px solid #dbe5f1;
+        text-align: left;
+        vertical-align: top;
+    }
 
-        .send-button {
-            position: absolute;
-            right: 0.5rem;
-            bottom: 0.5rem;
-            background: var(--primary-color);
-            color: white;
-            border: none;
-            border-radius: 0.375rem;
-            width: 1.75rem;
-            height: 1.75rem;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            transition: all 0.2s;
-            font-size: 0.8rem;
-        }
+    .ai-text th { background: #f3f8fe; font-weight: 700; }
 
-        .send-button:hover {
-            background: var(--primary-hover);
-            transform: scale(1.05);
-        }
+    .ai-text img {
+        display: block;
+        max-width: 100%;
+        height: auto;
+        margin: 0.45em 0;
+        border-radius: 8px;
+    }
 
-        .send-button:disabled {
-            background: var(--text-secondary);
-            cursor: not-allowed;
-            transform: none;
-        }
+    .ai-text hr {
+        margin: 0.8em 0;
+        border: 0;
+        border-top: 1px solid #e2e9f2;
+    }
 
-        .action-buttons {
-            display: flex;
-            gap: 0.375rem;
-        }
+    .ai-msg-user .ai-text code { background: rgba(255, 255, 255, 0.2); color: #fff; }
+    .ai-msg-user .ai-text pre { background: rgba(8, 24, 54, 0.35); color: #f2f6ff; }
+    .ai-msg-user .ai-text pre code { background: transparent; color: inherit; }
+    .ai-msg-user .ai-text blockquote { border-left-color: rgba(255, 255, 255, 0.5); color: rgba(255, 255, 255, 0.9); }
+    .ai-msg-user .ai-text th, .ai-msg-user .ai-text td { border-color: rgba(255, 255, 255, 0.28); }
+    .ai-msg-user .ai-text th { background: rgba(255, 255, 255, 0.12); }
+    .ai-msg-user .ai-text hr { border-top-color: rgba(255, 255, 255, 0.25); }
 
-        .action-btn {
-            width: 2.25rem;
-            height: 2.25rem;
-            border: 1px solid var(--border-color);
-            background: var(--card-bg);
-            border-radius: 0.375rem;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            transition: all 0.2s;
-            color: var(--text-secondary);
-            font-size: 0.8rem;
-        }
+    /* 流式输出时的光标（仅在极少数空内容场景出现） */
+    .ai-msg.is-streaming .ai-text:empty::after {
+        content: "▍";
+        animation: ai-blink 1s steps(1) infinite;
+    }
 
-        .action-btn:hover {
-            background: var(--assistant-bubble);
-            color: var(--text-primary);
-        }
+    @keyframes ai-blink { 50% { opacity: 0; } }
 
-        /* 闪存消息 */
-        .flash-messages {
-            padding: 0 1rem;
-        }
+    /* ---------- 正在输入提示 ---------- */
+    .ai-typing {
+        align-self: flex-start;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 12px;
+        border: 1px dashed #cfdff2;
+        border-radius: 999px;
+        background: #f1f6fd;
+        color: #6b7f99;
+        font-size: 0.82rem;
+        line-height: 1.5;
+    }
 
-        .flash-message {
-            padding: 0.5rem 0.75rem;
-            border-radius: 0.375rem;
-            margin: 0.5rem 0;
-            font-size: 0.8rem;
-            display: flex;
-            align-items: center;
-            gap: 0.375rem;
-        }
+    .ai-typing-dots { display: inline-flex; align-items: center; gap: 3px; }
 
-        .flash-success {
-            background: #d1fae5;
-            color: #065f46;
-            border: 1px solid #a7f3d0;
-        }
+    .ai-typing-dots i {
+        display: block;
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+        background: #6f9cd3;
+        animation: ai-bounce 1.2s infinite ease-in-out;
+    }
 
-        .flash-error {
-            background: #fee2e2;
-            color: #991b1b;
-            border: 1px solid #fecaca;
-        }
+    .ai-typing-dots i:nth-child(2) { animation-delay: 0.15s; }
+    .ai-typing-dots i:nth-child(3) { animation-delay: 0.3s; }
 
-        /* 打字指示器 */
-        .typing-indicator {
-            display: none;
-            align-self: flex-start;
-            max-width: 90%;
-            padding: 0.75rem 1rem;
-            background: var(--assistant-bubble);
-            border: 1px solid var(--border-color);
-            border-radius: 0.875rem;
-            border-bottom-left-radius: 0.25rem;
-            color: var(--text-secondary);
-            font-style: italic;
-            font-size: 0.8rem;
-        }
+    @keyframes ai-bounce {
+        0%, 80%, 100% { transform: translateY(0); opacity: 0.45; }
+        40% { transform: translateY(-4px); opacity: 1; }
+    }
 
-        .typing-indicator.show {
-            display: block;
-            animation: fadeIn 0.3s ease-in;
-        }
+    /* ---------- 错误提示 ---------- */
+    .ai-error {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        padding: 10px 16px;
+        background: #fdecea;
+        border-top: 1px solid #f6c9c4;
+        color: #8a2318;
+        font-size: 0.86rem;
+        line-height: 1.6;
+    }
 
-        /* 超小屏幕优化 */
-        @media (max-width: 480px) {
-            .chat-header {
-                padding: 0.5rem 0.75rem;
-                min-height: 52px;
-            }
-            
-            .header-left h1 {
-                font-size: 1.1rem;
-            }
-            
-            .header-left p {
-                font-size: 0.75rem;
-            }
-            
-            .chat-tabs {
-                padding: 0 0.75rem;
-                min-height: 44px;
-            }
-            
-            .tab-btn {
-                padding: 0.625rem 0.75rem;
-                font-size: 0.8rem;
-            }
-            
-            .chat-messages {
-                padding: 0.75rem;
-                gap: 0.75rem;
-            }
-            
-            .message {
-                max-width: 95%;
-            }
-            
-            .avatar {
-                width: 1.75rem;
-                height: 1.75rem;
-                font-size: 0.45rem;
-                margin: 0 0.375rem;
-            }
-            
-            .message-content {
-                padding: 0.625rem 0.75rem;
-            }
-            
-            .message-text {
-                font-size: 0.85rem;
-            }
-            
-            .chat-input-container {
-                padding: 0.75rem;
-            }
-            
-            .text-input {
-                min-height: 2.25rem;
-                padding: 0.625rem 2.25rem 0.625rem 0.625rem;
-                font-size: 0.85rem;
-            }
-            
-            .send-button {
-                width: 1.5rem;
-                height: 1.5rem;
-                right: 0.375rem;
-                bottom: 0.375rem;
-            }
-            
-            .action-btn {
-                width: 2rem;
-                height: 2rem;
-            }
-        }
+    .ai-error-text { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
 
-        /* 横屏优化 */
-        @media (min-width: 768px) and (orientation: landscape) {
-            .chat-container {
-                max-height: 100vh;
-            }
-        }
+    .ai-error-text a {
+        color: var(--ai-primary);
+        font-weight: 700;
+        text-decoration: underline;
+        text-underline-offset: 2px;
+    }
 
-        /* 滚动条样式 */
-        .chat-messages::-webkit-scrollbar {
-            width: 4px;
-        }
+    .ai-error-close {
+        flex: 0 0 auto;
+        padding: 0 2px;
+        border: 0;
+        background: none;
+        color: inherit;
+        font: inherit;
+        font-size: 1.1rem;
+        line-height: 1.3;
+        cursor: pointer;
+        opacity: 0.7;
+    }
 
-        .chat-messages::-webkit-scrollbar-track {
-            background: transparent;
-        }
+    .ai-error-close:hover { opacity: 1; }
 
-        .chat-messages::-webkit-scrollbar-thumb {
-            background: var(--border-color);
-            border-radius: 2px;
-        }
+    /* ---------- 输入区 ---------- */
+    .ai-composer {
+        flex: 0 0 auto;
+        padding: 10px 14px 8px;
+        background: #fff;
+        border-top: 1px solid var(--ai-line);
+    }
 
-        .chat-messages::-webkit-scrollbar-thumb:hover {
-            background: var(--text-secondary);
-        }
-    </style>
-</head>
-<body>
-    <div class="chat-container">
-        <!-- 头部 -->
-        <div class="chat-header">
-            <div class="header-left">
-                <h1>🤖 AI聊天助手</h1>
-                <p>欢迎，{{ name }} ({{ student_id }})！</p>
-            </div>
-            <div class="header-actions">
-                <a href="{{ url_for('fun_index') }}" class="btn btn-secondary">← 返回</a>
-                <form method="POST" style="display: inline;">
-                    <input type="hidden" name="action" value="clear_history">
-                    <input type="hidden" name="chat_type" value="{{ chat_type }}">
-                    <button type="submit" class="btn btn-danger" onclick="return confirm('确定要清空聊天历史吗？')">清空</button>
-                </form>
-            </div>
+    .ai-input-wrap {
+        display: flex;
+        align-items: flex-end;
+        gap: 8px;
+        padding: 6px 6px 6px 12px;
+        background: #f7fafe;
+        border: 1px solid #d9e4f2;
+        border-radius: 14px;
+        transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+    }
+
+    .ai-input-wrap:focus-within {
+        background: #fff;
+        border-color: var(--ai-accent);
+        box-shadow: 0 0 0 3px rgba(45, 123, 201, 0.14);
+    }
+
+    .ai-input {
+        flex: 1 1 auto;
+        min-width: 0;
+        min-height: 28px;
+        max-height: 150px;
+        padding: 6px 2px;
+        border: 0;
+        outline: none;
+        background: transparent;
+        color: var(--ai-ink);
+        font: inherit;
+        font-size: 0.93rem;
+        line-height: 1.55;
+        resize: none;
+        overflow-y: auto;
+    }
+
+    .ai-input::placeholder { color: #93a1b5; }
+
+    .ai-send {
+        flex: 0 0 auto;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 38px;
+        height: 38px;
+        border: 0;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #2d7bc9, #1a5fb4);
+        color: #fff;
+        cursor: pointer;
+        transition: background 0.18s ease, transform 0.12s ease, box-shadow 0.18s ease, opacity 0.18s ease;
+        box-shadow: 0 4px 12px rgba(26, 95, 180, 0.26);
+    }
+
+    .ai-send:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(26, 95, 180, 0.32); }
+    .ai-send:active:not(:disabled) { transform: translateY(0); }
+
+    .ai-send:disabled {
+        background: #c7d5e6;
+        box-shadow: none;
+        cursor: not-allowed;
+        opacity: 0.9;
+    }
+
+    .ai-composer-foot {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 6px;
+        padding: 0 2px;
+    }
+
+    .ai-hint { color: #8a97ab; font-size: 0.76rem; line-height: 1.5; }
+
+    .ai-input-tools { display: inline-flex; align-items: center; gap: 6px; }
+
+    .ai-tool {
+        padding: 4px 11px;
+        border: 1px solid #d9e4f2;
+        border-radius: 999px;
+        background: #fff;
+        color: #365a82;
+        font: inherit;
+        font-size: 0.76rem;
+        font-weight: 600;
+        line-height: 1.5;
+        cursor: pointer;
+        transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+    }
+
+    .ai-tool:hover {
+        background: #f0f7ff;
+        border-color: #bfd6f0;
+        color: var(--ai-primary);
+    }
+
+    /* ---------- 响应式 ---------- */
+    @media (max-width: 768px) {
+        .ai-shell { height: clamp(480px, calc(100dvh - 240px), 760px); }
+    }
+
+    @media (max-height: 560px) {
+        .ai-shell { height: clamp(380px, 82vh, 560px); min-height: 380px; }
+    }
+
+    @media (max-width: 640px) {
+        .ai-topbar { padding: 8px 10px; align-items: stretch; }
+        .ai-tabs { width: 100%; }
+        .ai-tab { flex: 1 1 0; padding: 6px 10px; text-align: center; }
+        .ai-clear-actions { width: 100%; justify-content: flex-start; }
+        .ai-clear-form { flex: 1 1 auto; }
+        .ai-clear-btn { flex: 1 1 auto; }
+        .ai-notice { padding: 7px 12px; font-size: 0.79rem; }
+        .ai-messages { padding: 14px 10px; gap: 12px; }
+        .ai-msg { max-width: 97%; gap: 7px; }
+        .ai-avatar { width: 30px; height: 30px; font-size: 0.66rem; }
+        .ai-bubble { padding: 8px 11px; }
+        .ai-text { font-size: 0.9rem; }
+        .ai-composer { padding: 8px 10px 6px; }
+        .ai-input { font-size: 16px; } /* 避免 iOS 聚焦输入框时自动放大页面 */
+        .ai-hint { display: none; }
+        .ai-composer-foot { justify-content: flex-end; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .ai-msg, .ai-typing-dots i, .ai-send, .ai-tab { animation: none !important; transition: none !important; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+{% set is_public = (chat_type == 'public') %}
+{% set chat_type = 'public' if is_public else 'private' %}
+{% set chat_mode = chat_type %}
+<div class="ai-chat-page" id="aiChatPage"
+     data-chat-type="{{ chat_mode }}"
+     data-chat-url="{{ url_for('ai.chat', type=chat_type) }}"
+     data-login-url="{{ url_for('auth.login', next=request.path ~ '?type=' ~ chat_type) }}"
+     data-user-name="{{ name }}">
+
+    <div class="page-header">
+        <div>
+            <h1>AI 聊天助手</h1>
+            <p>欢迎，{{ name }}（{{ student_id }}）{% if is_admin %} · 管理员{% endif %}</p>
         </div>
-
-        <!-- 聊天类型切换标签 -->
-        <div class="chat-tabs">
-            <button class="tab-btn {% if chat_type == 'private' %}active{% endif %}" 
-                    onclick="switchChatType('private')">
-                <i class="fas fa-user"></i> 私人对话
-            </button>
-            <button class="tab-btn {% if chat_type == 'public' %}active{% endif %}" 
-                    onclick="switchChatType('public')">
-                <i class="fas fa-users"></i> 公共聊天
-            </button>
-        </div>
-
-        <!-- 闪存消息 -->
-        <div class="flash-messages">
-            {% with messages = get_flashed_messages(with_categories=true) %}
-                {% if messages %}
-                    {% for category, message in messages %}
-                        <div class="flash-message flash-{{ category }}">
-                            {% if category == 'success' %}✓{% else %}⚠{% endif %}
-                            {{ message }}
-                        </div>
-                    {% endfor %}
-                {% endif %}
-            {% endwith %}
-        </div>
-
-        <!-- 消息区域 -->
-        <div class="chat-messages" id="chatMessages">
-            {% for message in chat_history %}
-                <div class="message {% if message.role == 'user' %}user{% else %}assistant{% endif %}">
-                    {% if chat_type == 'public' %}
-                    <!-- 公共聊天显示模式 -->
-                    <div class="avatar">
-                        {% if message.role == 'user' %}
-                            {{ message.name|default('用户') }}
-                        {% else %}
-                            AI
-                        {% endif %}
-                    </div>
-                    <div class="message-content">
-                        <div class="message-header">
-                            <span>
-                                {% if message.role == 'user' %}
-                                    {{ message.name|default('用户') }}
-                                {% else %}
-                                    AI助手
-                                {% endif %}
-                            </span>
-                            <small>{{ message.timestamp }}</small>
-                        </div>
-                        <div class="message-text" data-markdown-content="{{ message.content|e }}">
-                            <!-- 内容将在客户端由JavaScript解析 -->
-                            {{ message.content|safe }}
-                        </div>
-                    </div>
-                    {% else %}
-                    <!-- 私人聊天显示模式 -->
-                    <div class="avatar">
-                        {% if message.role == 'user' %}您{% else %}AI{% endif %}
-                    </div>
-                    <div class="message-content">
-                        <div class="message-header">
-                            <span>{% if message.role == 'user' %}您{% else %}AI助手{% endif %}</span>
-                            <small>{{ message.timestamp }}</small>
-                        </div>
-                        <div class="message-text" data-markdown-content="{{ message.content|e }}">
-                            <!-- 内容将在客户端由JavaScript解析 -->
-                            {{ message.content|safe }}
-                        </div>
-                    </div>
-                    {% endif %}
-                </div>
-            {% endfor %}
-            
-            <!-- 打字指示器 -->
-            <div class="typing-indicator" id="typingIndicator">
-                <div class="typing-dots">
-                    <span></span>
-                    <span></span>
-                    <span></span>
-                </div>
-                AI正在思考中...
-            </div>
-        </div>
-
-        <!-- 输入区域 -->
-        <div class="chat-input-container">
-            {% if chat_type == 'public' %}
-            <div class="public-chat-tips">
-                <small>💡 提醒：使用AI需要消息开头带由 @ai ，其他消息每2分钟只能发送一条；本站使用DeepSeek-V3.2-Exp大模型，内容由AI生成，不代表本站观点。</small>
-            </div>
-            {% else %}
-            <div class="public-chat-tips">
-                <small>💡 提醒：本站使用DeepSeek-V3.2-Exp大模型，内容由AI生成，不代表本站观点。</small>
-            </div>
-            {% endif %}
-            <form id="chatForm">
-                <input type="hidden" name="chat_type" value="{{ chat_type }}">
-                <div class="input-wrapper">
-                    <div class="text-input-container">
-                        <textarea 
-                            id="messageInput" 
-                            name="message" 
-                            placeholder="{% if chat_type == 'public' %}输入消息，使用 @ai 开头可唤醒AI...{% else %}输入您的问题...{% endif %}" 
-                            class="text-input"
-                            rows="1"
-                            required
-                        ></textarea>
-                        <button type="submit" class="send-button" id="sendButton" disabled>
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <line x1="22" y1="2" x2="11" y2="13"></line>
-                                <polygon points="22,2 15,22 11,13 2,9"></polygon>
-                            </svg>
-                        </button>
-                    </div>
-                    <div class="action-buttons">
-                        <!-- 新增的 @ai 快捷按钮 -->
-                        {% if chat_type == 'public' %}
-                        <button type="button" class="action-btn" id="aiPrefixButton" title="快捷添加 @ai 前缀（唤醒AI）">
-                            @ai
-                        </button>
-                        {% endif %}
-                        <button type="button" class="action-btn" id="clearButton" title="清空输入">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <polyline points="3 6 5 6 21 6"></polyline>
-                                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-                            </svg>
-                        </button>
-                    </div>
-                </div>
-            </form>
+        <div class="page-actions">
+            <a class="btn btn-secondary btn-sm" href="{{ url_for('fun.index') }}">返回功能中心</a>
+            <a class="btn btn-outline btn-sm" href="{{ url_for('ai.settings') }}">AI 设置</a>
         </div>
     </div>
 
-    <script>
-        // AI聊天功能类
-        class AIChat {
-            constructor() {
-                this.elements = {
-                    messages: document.getElementById('chatMessages'),
-                    form: document.getElementById('chatForm'),
-                    input: document.getElementById('messageInput'),
-                    sendButton: document.getElementById('sendButton'),
-                    clearButton: document.getElementById('clearButton'),
-                    typingIndicator: document.getElementById('typingIndicator')
-                };
+    <section class="ai-shell" aria-label="AI 聊天">
+        <div class="ai-topbar">
+            <div class="ai-tabs" role="group" aria-label="对话类型">
+                <a class="ai-tab {{ 'is-active' if not is_public else '' }}"
+                   href="{{ url_for('ai.chat', type='private') }}"
+                   {% if not is_public %}aria-current="page"{% endif %}>私人对话</a>
+                <a class="ai-tab {{ 'is-active' if is_public else '' }}"
+                   href="{{ url_for('ai.chat', type='public') }}"
+                   {% if is_public %}aria-current="page"{% endif %}>公共聊天</a>
+            </div>
 
-                this.currentStream = null;
-                this.currentAssistantMessage = null;
-                this.chatType = '{{ chat_type }}';
-                
-                // 配置 marked
-                this.configureMarked();
-                this.init();
-            }
+            <div class="ai-clear-actions">
+                {% if is_public %}
+                <form method="post" action="{{ url_for('ai.chat', type='public') }}" class="ai-clear-form"
+                      onsubmit="return confirm('确定要清空你在公共聊天中发送的所有消息吗？此操作不可撤销。');">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="action" value="clear_history">
+                    <input type="hidden" name="chat_type" value="public">
+                    <button type="submit" class="btn btn-outline btn-sm ai-clear-btn" title="只会删除你自己发送的公共消息">清空我的公共消息</button>
+                </form>
+                {% if is_admin %}
+                <form method="post" action="{{ url_for('ai.chat', type='public') }}" class="ai-clear-form"
+                      onsubmit="return confirm('确定要清空全部公共消息吗？这会删除所有用户发送的公共消息，且不可撤销！');">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="action" value="clear_history">
+                    <input type="hidden" name="chat_type" value="public">
+                    <input type="hidden" name="scope" value="all">
+                    <button type="submit" class="btn btn-danger btn-sm ai-clear-btn" title="管理员操作：删除所有人的公共消息">清空全部公共消息</button>
+                </form>
+                {% endif %}
+                {% else %}
+                <form method="post" action="{{ url_for('ai.chat', type='private') }}" class="ai-clear-form"
+                      onsubmit="return confirm('确定要清空你的私人聊天历史吗？此操作不可撤销。');">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="action" value="clear_history">
+                    <input type="hidden" name="chat_type" value="private">
+                    <button type="submit" class="btn btn-outline btn-sm ai-clear-btn" title="只会删除你自己的私人聊天历史">清空私人历史</button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
 
-            configureMarked() {
-                // 配置 marked 选项
-                if (typeof marked !== 'undefined') {
-                    marked.setOptions({
-                        breaks: true,
-                        gfm: true,
-                        headerIds: false,
-                        mangle: false
-                    });
-                }
-            }
+        <div class="ai-notice {{ 'is-public' if is_public else 'is-private' }}">
+            {% if is_public %}
+            <strong>公共聊天</strong>：消息开头带 @ai 可唤醒 AI 助手；非 @ai 消息每 2 分钟最多发送 1 条。所有同学均可见，请勿发布隐私信息；AI 生成内容仅供参考，不代表本站观点。
+            {% else %}
+            <strong>私人对话</strong>：每分钟最多发送 3 条；仅你可见，AI 生成内容仅供参考，请自行核对。
+            {% endif %}
+        </div>
 
-            // 安全的 markdown 解析方法
-            parseMarkdown(content) {
-                if (typeof marked === 'undefined') {
-                    console.warn('marked.js is not available');
-                    return content;
-                }
-                
-                try {
-                    // 尝试同步解析
-                    const result = marked.parse(content);
-                    
-                    // 检查是否是 Promise
-                    if (result instanceof Promise) {
-                        // 如果是 Promise，返回一个占位符，稍后更新
-                        console.log('marked.parse returned a Promise, using fallback');
-                        return content; // 暂时返回原始内容
-                    } else {
-                        return result;
-                    }
-                } catch (error) {
-                    console.error('Markdown parsing error:', error);
-                    return content;
-                }
-            }
+        <div id="chatMessages" class="ai-messages" role="log" aria-live="polite" aria-relevant="additions text">
+            {% for message in chat_history or [] %}
+            {% set is_user = (message.role == 'user') %}
+            <div class="ai-msg {{ 'ai-msg-user' if is_user else 'ai-msg-assistant' }}"
+                 data-role="{{ 'user' if is_user else 'assistant' }}">
+                <div class="ai-avatar" aria-hidden="true">{% if is_user %}{% if is_public %}{{ (message.name or '用户')[:1] }}{% else %}您{% endif %}{% else %}AI{% endif %}</div>
+                <div class="ai-bubble">
+                    <div class="ai-meta">
+                        <span class="ai-sender">{% if is_user %}{% if is_public %}{{ message.name or '用户' }}{% else %}您{% endif %}{% else %}AI 助手{% endif %}</span>
+                        {% if message.timestamp %}<span class="ai-time">{{ message.timestamp }}</span>{% endif %}
+                    </div>
+                    <div class="ai-text ai-text-raw">{{ message.content }}</div>
+                </div>
+            </div>
+            {% endfor %}
 
-            // 异步 markdown 解析方法
-            async parseMarkdownAsync(content) {
-                if (typeof marked === 'undefined') {
-                    return content;
-                }
-                
-                try {
-                    const result = marked.parse(content);
-                    if (result instanceof Promise) {
-                        return await result;
-                    } else {
-                        return result;
-                    }
-                } catch (error) {
-                    console.error('Markdown parsing error:', error);
-                    return content;
-                }
-            }
+            {% if not chat_history %}
+            <div class="ai-empty" id="chatEmpty">
+                <strong>还没有消息</strong>
+                <p>{% if is_public %}发送一条消息，或使用 @ai 唤醒 AI 助手。{% else %}在下方输入问题，开始你的第一次对话。{% endif %}</p>
+            </div>
+            {% endif %}
 
-            init() {
-                console.log('marked.js available:', typeof marked !== 'undefined');
-                console.log('marked.parse type:', typeof marked.parse);
-                
-                this.bindEvents();
-                this.autoResizeTextarea();
-                this.parseExistingMessages();
-                this.scrollToBottom();
-                this.elements.input.focus();
-            }
+            <div id="typingIndicator" class="ai-typing" hidden>
+                <span class="ai-typing-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                <span>AI 正在思考中…</span>
+            </div>
+        </div>
 
-            // 解析已存在的消息 - 使用同步方法
-            parseExistingMessages() {
-                const messageTexts = this.elements.messages.querySelectorAll('.message-text[data-markdown-content]');
-                console.log('Found messages to parse:', messageTexts.length);
-                
-                messageTexts.forEach(element => {
-                    const markdownContent = element.getAttribute('data-markdown-content');
-                    if (markdownContent) {
-                        console.log('Parsing markdown:', markdownContent.substring(0, 50) + '...');
-                        const htmlContent = this.parseMarkdown(markdownContent);
-                        element.innerHTML = htmlContent;
-                        element.removeAttribute('data-markdown-content');
-                        console.log('Parsed result:', htmlContent.substring(0, 50) + '...');
-                    }
-                });
-            }
+        <div id="chatError" class="ai-error" role="alert" hidden>
+            <span id="chatErrorText" class="ai-error-text"></span>
+            <button type="button" id="chatErrorClose" class="ai-error-close" aria-label="关闭错误提示" title="关闭">×</button>
+        </div>
 
-            bindEvents() {
-                this.elements.form.addEventListener('submit', (e) => this.handleSubmit(e));
-                this.elements.clearButton.addEventListener('click', () => this.clearInput());
-                this.elements.input.addEventListener('input', () => this.toggleSendButton());
-                
-                // @ai 快捷按钮事件
-                if (this.chatType === 'public') {
-                    const aiPrefixButton = document.getElementById('aiPrefixButton');
-                    if (aiPrefixButton) {
-                        aiPrefixButton.addEventListener('click', () => this.addAiPrefix());
-                    }
-                }
-                
-                // 键盘快捷键
-                this.elements.input.addEventListener('keydown', (e) => {
-                    if (e.key === 'Enter' && !e.shiftKey) {
-                        e.preventDefault();
-                        if (!this.elements.sendButton.disabled) {
-                            this.elements.form.dispatchEvent(new Event('submit'));
+        <form id="chatForm" class="ai-composer" method="post"
+              action="{{ url_for('ai.chat', type=chat_type) }}" autocomplete="off">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="action" value="send_message">
+            <input type="hidden" name="chat_type" value="{{ chat_type }}">
+            <div class="ai-input-wrap">
+                <label class="sr-only" for="messageInput">消息内容</label>
+                <textarea id="messageInput" name="message" class="ai-input" rows="1" required
+                          placeholder="{% if is_public %}输入消息，使用 @ai 开头可唤醒 AI…{% else %}输入你的问题…{% endif %}"></textarea>
+                <button type="submit" id="sendButton" class="ai-send" disabled aria-label="发送消息" title="发送">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                         stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M22 2 11 13"></path>
+                        <path d="M22 2 15 22l-4-9-9-4Z"></path>
+                    </svg>
+                </button>
+            </div>
+            <div class="ai-composer-foot">
+                <span class="ai-hint">Enter 发送 · Shift + Enter 换行</span>
+                <div class="ai-input-tools">
+                    {% if is_public %}
+                    <button type="button" class="ai-tool" id="aiPrefixButton" title="在光标处插入 @ai，唤醒 AI 助手">@ai</button>
+                    {% endif %}
+                    <button type="button" class="ai-tool" id="clearButton" title="清空输入框">清空输入</button>
+                </div>
+            </div>
+        </form>
+    </section>
+
+    <noscript>
+        <div class="callout">当前浏览器未启用 JavaScript：消息将以普通表单提交，流式输出与 Markdown 渲染不可用。请启用 JavaScript 以获得完整功能。</div>
+    </noscript>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/marked.min.js') }}"></script>
+<script>
+(function () {
+    'use strict';
+
+    var page = document.getElementById('aiChatPage');
+    if (!page) return;
+
+    var messagesEl = document.getElementById('chatMessages');
+    var form = document.getElementById('chatForm');
+    var input = document.getElementById('messageInput');
+    var sendBtn = document.getElementById('sendButton');
+    var clearInputBtn = document.getElementById('clearButton');
+    var aiPrefixBtn = document.getElementById('aiPrefixButton');
+    var typingEl = document.getElementById('typingIndicator');
+    var errorEl = document.getElementById('chatError');
+    var errorTextEl = document.getElementById('chatErrorText');
+    var errorCloseBtn = document.getElementById('chatErrorClose');
+
+    if (!messagesEl || !form || !input || !sendBtn) return;
+
+    var config = {
+        chatType: page.getAttribute('data-chat-type') === 'public' ? 'public' : 'private',
+        endpoint: page.getAttribute('data-chat-url') || form.getAttribute('action') || window.location.href,
+        loginUrl: page.getAttribute('data-login-url') || '',
+        name: page.getAttribute('data-user-name') || ''
+    };
+
+    var sending = false;
+
+    /* =========================================================
+     *  基础工具
+     * ======================================================= */
+
+    function csrfHeaders(extra) {
+        if (window.HB && typeof window.HB.csrfHeaders === 'function') {
+            return window.HB.csrfHeaders(extra || {});
+        }
+        var meta = document.querySelector('meta[name="csrf-token"]');
+        var token = meta ? meta.content : '';
+        var headers = { 'X-CSRF-Token': token };
+        if (extra) {
+            Object.keys(extra).forEach(function (key) { headers[key] = extra[key]; });
+        }
+        return headers;
+    }
+
+    function escapeHtml(value) {
+        if (window.HB && typeof window.HB.escapeHtml === 'function') {
+            return window.HB.escapeHtml(value);
+        }
+        return String(value == null ? '' : value)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function clearElement(el) {
+        while (el.firstChild) el.removeChild(el.firstChild);
+    }
+
+    function firstChar(value) {
+        var chars = Array.from(String(value == null ? '' : value).trim());
+        return chars.length ? chars[0] : '我';
+    }
+
+    function formatTime(value) {
+        try {
+            var date = value ? new Date(value) : new Date();
+            if (isNaN(date.getTime())) return '';
+            return date.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false });
+        } catch (e) {
+            return '';
+        }
+    }
+
+    /* =========================================================
+     *  安全的 Markdown 渲染
+     *  1) 通过 marked 的 html 渲染钩子把原始 HTML token 转义为纯文本；
+     *  2) 输出进入 <template>（惰性，不执行脚本、不加载资源）；
+     *  3) 按标签 / 属性白名单清理，仅保留 http(s)/mailto 链接与 http(s) 图片；
+     *  4) 最后才把清理后的节点导入真实 DOM，全程不使用未清理的 innerHTML。
+     * ======================================================= */
+
+    var markedReady = false;
+    if (window.marked && typeof window.marked.parse === 'function') {
+        if (typeof window.marked.use === 'function') {
+            try {
+                window.marked.use({
+                    gfm: true,
+                    breaks: true,
+                    async: false,
+                    renderer: {
+                        html: function (token) {
+                            var raw = token && typeof token === 'object' ? token.text : token;
+                            return escapeHtml(raw == null ? '' : raw);
                         }
                     }
                 });
+            } catch (e) {
+                /* 即使钩子设置失败，下面的白名单清理仍会兜底 */
             }
+        }
+        markedReady = true;
+    }
 
-            addAiPrefix() {
-                const input = this.elements.input;
-                const currentValue = input.value;
-                
-                if (!currentValue || input.selectionStart === 0) {
-                    input.value = '@ai ' + currentValue;
-                } else {
-                    const startPos = input.selectionStart;
-                    const endPos = input.selectionEnd;
-                    input.value = currentValue.substring(0, startPos) + '@ai ' + currentValue.substring(endPos);
-                    input.selectionStart = input.selectionEnd = startPos + 5;
-                }
-                
-                input.style.height = 'auto';
-                input.style.height = Math.min(input.scrollHeight, 128) + 'px';
-                this.toggleSendButton();
-                input.focus();
+    var ALLOWED_TAGS = new Set([
+        'p', 'br', 'strong', 'em', 'del', 'code', 'pre', 'blockquote',
+        'ul', 'ol', 'li', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
+        'a', 'img', 'hr', 'table', 'thead', 'tbody', 'tr', 'th', 'td'
+    ]);
+
+    var DANGEROUS_TAGS = new Set([
+        'script', 'style', 'iframe', 'object', 'embed', 'svg', 'math', 'template',
+        'link', 'meta', 'base', 'form', 'input', 'textarea', 'select', 'option',
+        'button', 'noscript', 'frame', 'frameset', 'applet', 'audio', 'video',
+        'source', 'track', 'canvas', 'portal', 'marquee'
+    ]);
+
+    var ALLOWED_ATTRS = {
+        a: ['href', 'title'],
+        img: ['src', 'alt', 'title'],
+        code: ['class']
+    };
+
+    function sanitizeUrl(value, allowMailto) {
+        var raw = String(value == null ? '' : value).trim();
+        if (!raw) return '';
+        var probe = raw.replace(/[\u0000-\u0020\u007f]+/g, '').toLowerCase();
+        if (probe.indexOf('javascript:') === 0 ||
+            probe.indexOf('vbscript:') === 0 ||
+            probe.indexOf('data:') === 0 ||
+            probe.indexOf('file:') === 0 ||
+            probe.indexOf('blob:') === 0) {
+            return '';
+        }
+        try {
+            var url = new URL(raw, window.location.href);
+            if (url.protocol === 'http:' || url.protocol === 'https:') return raw;
+            if (allowMailto && url.protocol === 'mailto:') return raw;
+        } catch (e) {
+            /* 非法 URL：丢弃 */
+        }
+        return '';
+    }
+
+    function unwrapNode(node) {
+        var parent = node.parentNode;
+        if (!parent) return;
+        while (node.firstChild) parent.insertBefore(node.firstChild, node);
+        parent.removeChild(node);
+    }
+
+    function cleanTree(root) {
+        var children = Array.prototype.slice.call(root.childNodes);
+        children.forEach(function (node) {
+            if (node.nodeType === 3) return; /* 文本节点保留 */
+            if (node.nodeType !== 1) {
+                if (node.parentNode) node.parentNode.removeChild(node);
+                return;
             }
-
-            autoResizeTextarea() {
-                this.elements.input.addEventListener('input', function() {
-                    this.style.height = 'auto';
-                    this.style.height = Math.min(this.scrollHeight, 128) + 'px';
-                });
+            var tag = node.tagName.toLowerCase();
+            if (DANGEROUS_TAGS.has(tag)) {
+                if (node.parentNode) node.parentNode.removeChild(node);
+                return;
             }
-
-            toggleSendButton() {
-                const hasText = this.elements.input.value.trim().length > 0;
-                this.elements.sendButton.disabled = !hasText;
+            cleanTree(node);
+            if (!ALLOWED_TAGS.has(tag)) {
+                unwrapNode(node);
+                return;
             }
-
-            clearInput() {
-                this.elements.input.value = '';
-                this.elements.input.style.height = 'auto';
-                this.toggleSendButton();
-                this.elements.input.focus();
-            }
-
-            async handleSubmit(e) {
-                e.preventDefault();
-                
-                const message = this.elements.input.value.trim();
-                if (!message) return;
-
-                // 添加用户消息到界面
-                this.addMessage('user', message);
-                this.clearInput();
-                
-                // 如果是公共聊天且不是@ai消息，只保存消息不调用AI
-                if (this.chatType === 'public' && !message.startsWith('@ai')) {
-                    await this.saveMessage(message);
-                    this.elements.input.focus();
+            var allowed = ALLOWED_ATTRS[tag] || [];
+            Array.prototype.slice.call(node.attributes).forEach(function (attr) {
+                var name = attr.name.toLowerCase();
+                if (allowed.indexOf(name) === -1) {
+                    node.removeAttribute(attr.name);
                     return;
                 }
-
-                // 显示打字指示器并调用AI
-                this.showTypingIndicator();
-                
-                try {
-                    await this.streamAIResponse(message);
-                } catch (error) {
-                    console.error('Chat error:', error);
-                    this.addMessage('assistant', '抱歉，发生了错误：' + error.message);
-                } finally {
-                    this.hideTypingIndicator();
-                    this.elements.input.focus();
-                }
-            }
-
-            // 保存消息
-            async saveMessage(message) {
-                const formData = new URLSearchParams({
-                    'action': 'send_message',
-                    'message': message,
-                    'chat_type': this.chatType
-                });
-
-                try {
-                    const response = await fetch('{{ url_for("ai_chat") }}', {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/x-www-form-urlencoded',
-                        },
-                        body: formData
-                    });
-                    
-                    if (!response.ok) {
-                        throw new Error('消息保存失败');
-                    }
-                } catch (error) {
-                    console.error('Save message error:', error);
-                }
-            }
-
-            async streamAIResponse(userMessage) {
-                // 中止之前的请求
-                if (this.currentStream) {
-                    this.currentStream.abort();
-                }
-
-                const controller = new AbortController();
-                this.currentStream = controller;
-
-                let fullResponse = '';
-                this.currentAssistantMessage = this.createAssistantMessage();
-
-                try {
-                    const formData = new URLSearchParams({
-                        'action': 'send_message',
-                        'message': userMessage,
-                        'chat_type': this.chatType
-                    });
-
-                    const response = await fetch('{{ url_for("ai_chat") }}', {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/x-www-form-urlencoded',
-                            'X-Requested-With': 'XMLHttpRequest'
-                        },
-                        body: formData,
-                        signal: controller.signal
-                    });
-
-                    if (!response.ok) {
-                        throw new Error(`HTTP error! status: ${response.status}`);
-                    }
-
-                    const reader = response.body.getReader();
-                    const decoder = new TextDecoder();
-                    
-                    while (true) {
-                        const { value, done } = await reader.read();
-                        if (done) break;
-
-                        const chunk = decoder.decode(value);
-                        const lines = chunk.split('\n');
-
-                        for (const line of lines) {
-                            if (line.startsWith('data: ')) {
-                                const data = line.slice(6);
-                                
-                                if (data === '[DONE]') {
-                                    this.finalizeAssistantMessage(fullResponse);
-                                    return;
-                                }
-
-                                try {
-                                    const parsed = JSON.parse(data);
-                                    if (parsed.content) {
-                                        fullResponse += parsed.content;
-                                        this.updateAssistantMessage(fullResponse);
-                                    }
-                                } catch (parseError) {
-                                    console.warn('Parse error:', parseError, 'Data:', data);
-                                }
-                            }
-                        }
-                    }
-                } catch (error) {
-                    if (error.name === 'AbortError') {
-                        console.log('Request aborted');
+                if (name === 'href') {
+                    var safeHref = sanitizeUrl(attr.value, true);
+                    if (safeHref) {
+                        node.setAttribute('href', safeHref);
+                        node.setAttribute('target', '_blank');
+                        node.setAttribute('rel', 'noopener noreferrer nofollow');
                     } else {
-                        throw error;
+                        node.removeAttribute('href');
                     }
-                } finally {
-                    this.currentStream = null;
+                } else if (name === 'src') {
+                    var safeSrc = sanitizeUrl(attr.value, false);
+                    if (safeSrc) node.setAttribute('src', safeSrc);
+                    else node.removeAttribute('src');
+                } else if (name === 'class') {
+                    if (tag !== 'code' || !/^language-[A-Za-z0-9_+#.-]+$/.test(attr.value)) {
+                        node.removeAttribute('class');
+                    }
                 }
+            });
+            if (tag === 'img' && !node.getAttribute('src')) {
+                if (node.parentNode) node.parentNode.removeChild(node);
+                return;
             }
-
-            createAssistantMessage() {
-                const messageDiv = document.createElement('div');
-                messageDiv.className = 'message assistant';
-                
-                const timestamp = new Date().toLocaleTimeString('zh-CN', { 
-                    hour: '2-digit', 
-                    minute: '2-digit' 
-                });
-                
-                messageDiv.innerHTML = `
-                    <div class="avatar">AI</div>
-                    <div class="message-content">
-                        <div class="message-header">
-                            <span>AI助手</span>
-                            <small>${timestamp}</small>
-                        </div>
-                        <div class="message-text"></div>
-                    </div>
-                `;
-
-                this.elements.messages.insertBefore(messageDiv, this.elements.typingIndicator);
-                this.scrollToBottom();
-                
-                return {
-                    element: messageDiv,
-                    contentElement: messageDiv.querySelector('.message-text')
-                };
+            if (tag === 'a' && !node.getAttribute('href')) {
+                unwrapNode(node);
             }
-
-            updateAssistantMessage(content) {
-                if (this.currentAssistantMessage) {
-                    const parsedContent = this.parseMarkdown(content);
-                    this.currentAssistantMessage.contentElement.innerHTML = parsedContent;
-                    this.scrollToBottom();
-                }
-            }
-
-            finalizeAssistantMessage(content) {
-                if (this.currentAssistantMessage) {
-                    const parsedContent = this.parseMarkdown(content);
-                    this.currentAssistantMessage.contentElement.innerHTML = parsedContent;
-                    this.currentAssistantMessage = null;
-                    this.scrollToBottom();
-                }
-            }
-
-            addMessage(role, content) {
-                const messageDiv = document.createElement('div');
-                messageDiv.className = `message ${role}`;
-                
-                const timestamp = new Date().toLocaleTimeString('zh-CN', { 
-                    hour: '2-digit', 
-                    minute: '2-digit' 
-                });
-                
-                // 使用 marked 解析新消息的 markdown
-                const parsedContent = this.parseMarkdown(content);
-                
-                if (this.chatType === 'public') {
-                    messageDiv.innerHTML = `
-                        <div class="avatar">${role === 'user' ? '{{ name }}' : 'AI'}</div>
-                        <div class="message-content">
-                            <div class="message-header">
-                                <span>${role === 'user' ? '{{ name }}' : 'AI助手'}</span>
-                                <small>${timestamp}</small>
-                            </div>
-                            <div class="message-text">${parsedContent}</div>
-                        </div>
-                    `;
-                } else {
-                    messageDiv.innerHTML = `
-                        <div class="avatar">${role === 'user' ? '您' : 'AI'}</div>
-                        <div class="message-content">
-                            <div class="message-header">
-                                <span>${role === 'user' ? '您' : 'AI助手'}</span>
-                                <small>${timestamp}</small>
-                            </div>
-                            <div class="message-text">${parsedContent}</div>
-                        </div>
-                    `;
-                }
-
-                this.elements.messages.insertBefore(messageDiv, this.elements.typingIndicator);
-                this.scrollToBottom();
-            }
-
-            showTypingIndicator() {
-                this.elements.typingIndicator.classList.add('show');
-                this.scrollToBottom();
-            }
-
-            hideTypingIndicator() {
-                this.elements.typingIndicator.classList.remove('show');
-            }
-
-            scrollToBottom() {
-                setTimeout(() => {
-                    this.elements.messages.scrollTop = this.elements.messages.scrollHeight;
-                }, 50);
-            }
-        }
-
-        // 切换聊天类型
-        function switchChatType(type) {
-            window.location.href = `{{ url_for("ai_chat") }}?type=${type}`;
-        }
-
-        // 初始化聊天界面
-        document.addEventListener('DOMContentLoaded', () => {
-            new AIChat();
         });
-    </script>
-</body>
-</html>
+    }
+
+    function renderPlainText(el, text) {
+        el.classList.remove('ai-text-raw');
+        clearElement(el);
+        var fragment = document.createDocumentFragment();
+        String(text == null ? '' : text).split('\n').forEach(function (line, index) {
+            if (index > 0) fragment.appendChild(document.createElement('br'));
+            fragment.appendChild(document.createTextNode(line));
+        });
+        el.appendChild(fragment);
+    }
+
+    function renderMarkdownInto(el, source) {
+        if (!el) return;
+        var text = String(source == null ? '' : source);
+        if (!text) {
+            el.classList.remove('ai-text-raw');
+            clearElement(el);
+            return;
+        }
+        if (!markedReady) {
+            renderPlainText(el, text);
+            return;
+        }
+        var html = '';
+        try {
+            html = window.marked.parse(text);
+        } catch (e) {
+            html = '';
+        }
+        if (!html || typeof html !== 'string') {
+            renderPlainText(el, text);
+            return;
+        }
+        try {
+            var template = document.createElement('template');
+            if (!('content' in template)) {
+                renderPlainText(el, text);
+                return;
+            }
+            template.innerHTML = html;
+            cleanTree(template.content);
+            el.classList.remove('ai-text-raw');
+            clearElement(el);
+            el.appendChild(document.importNode(template.content, true));
+        } catch (e) {
+            renderPlainText(el, text);
+        }
+    }
+
+    function enhanceInitialMessages() {
+        var nodes = messagesEl.querySelectorAll('.ai-msg .ai-text');
+        Array.prototype.forEach.call(nodes, function (el) {
+            if (el.getAttribute('data-enhanced') === '1') return;
+            var raw = el.textContent || '';
+            renderMarkdownInto(el, raw);
+            el.setAttribute('data-enhanced', '1');
+        });
+    }
+
+    /* =========================================================
+     *  消息构建 / 滚动 / 空状态
+     * ======================================================= */
+
+    function scrollToBottom() {
+        messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+
+    function hideEmptyState() {
+        var empty = document.getElementById('chatEmpty');
+        if (empty) empty.hidden = true;
+    }
+
+    function syncEmptyState() {
+        var empty = document.getElementById('chatEmpty');
+        var count = messagesEl.querySelectorAll('.ai-msg').length;
+        if (count > 0) {
+            if (empty) empty.hidden = true;
+            return;
+        }
+        if (!empty) {
+            empty = document.createElement('div');
+            empty.className = 'ai-empty';
+            empty.id = 'chatEmpty';
+            var title = document.createElement('strong');
+            title.textContent = '还没有消息';
+            var hint = document.createElement('p');
+            hint.textContent = config.chatType === 'public'
+                ? '发送一条消息，或使用 @ai 唤醒 AI 助手。'
+                : '在下方输入问题，开始你的第一次对话。';
+            empty.appendChild(title);
+            empty.appendChild(hint);
+            messagesEl.insertBefore(empty, messagesEl.firstChild);
+        }
+        empty.hidden = false;
+    }
+
+    function insertMessage(node) {
+        hideEmptyState();
+        if (typingEl && typingEl.parentNode === messagesEl) {
+            messagesEl.insertBefore(node, typingEl);
+        } else {
+            messagesEl.appendChild(node);
+        }
+    }
+
+    function removeMessage(node) {
+        if (node && node.parentNode) node.parentNode.removeChild(node);
+        syncEmptyState();
+    }
+
+    function createMessage(role, content) {
+        var isUser = role === 'user';
+
+        var root = document.createElement('div');
+        root.className = 'ai-msg ' + (isUser ? 'ai-msg-user' : 'ai-msg-assistant');
+        root.setAttribute('data-role', isUser ? 'user' : 'assistant');
+
+        var avatar = document.createElement('div');
+        avatar.className = 'ai-avatar';
+        avatar.setAttribute('aria-hidden', 'true');
+        avatar.textContent = isUser
+            ? (config.chatType === 'public' ? firstChar(config.name || '我') : '您')
+            : 'AI';
+
+        var bubble = document.createElement('div');
+        bubble.className = 'ai-bubble';
+
+        var meta = document.createElement('div');
+        meta.className = 'ai-meta';
+
+        var sender = document.createElement('span');
+        sender.className = 'ai-sender';
+        sender.textContent = isUser
+            ? (config.chatType === 'public' ? (config.name || '我') : '您')
+            : 'AI 助手';
+
+        var time = document.createElement('span');
+        time.className = 'ai-time';
+        time.textContent = formatTime();
+
+        meta.appendChild(sender);
+        meta.appendChild(time);
+
+        var textEl = document.createElement('div');
+        textEl.className = 'ai-text';
+        if (content) renderMarkdownInto(textEl, content);
+
+        bubble.appendChild(meta);
+        bubble.appendChild(textEl);
+        root.appendChild(avatar);
+        root.appendChild(bubble);
+
+        return { root: root, textEl: textEl };
+    }
+
+    function createStreamRenderer(textEl) {
+        var frame = 0;
+        var latest = '';
+
+        function flush() {
+            frame = 0;
+            renderMarkdownInto(textEl, latest);
+            scrollToBottom();
+        }
+
+        return {
+            update: function (text) {
+                latest = text;
+                if (frame) return;
+                if (typeof window.requestAnimationFrame === 'function') {
+                    frame = window.requestAnimationFrame(flush);
+                } else {
+                    flush();
+                }
+            },
+            finish: function (text) {
+                latest = text;
+                if (frame && typeof window.cancelAnimationFrame === 'function') {
+                    window.cancelAnimationFrame(frame);
+                }
+                frame = 0;
+                renderMarkdownInto(textEl, latest);
+                scrollToBottom();
+            }
+        };
+    }
+
+    function showTyping() {
+        if (typingEl) {
+            typingEl.hidden = false;
+            scrollToBottom();
+        }
+    }
+
+    function hideTyping() {
+        if (typingEl) typingEl.hidden = true;
+    }
+
+    /* =========================================================
+     *  错误提示
+     * ======================================================= */
+
+    function describeHttpError(status, serverText) {
+        var text = String(serverText || '').trim();
+        if (status === 401) {
+            return { message: text || '登录状态已失效，请重新登录。', loginRequired: true };
+        }
+        if (status === 400) {
+            return { message: text || '请求无效或校验失败，请刷新页面后重试。', loginRequired: false };
+        }
+        if (status === 403) {
+            return { message: text || '请求校验失败，请刷新页面后重试。', loginRequired: false };
+        }
+        if (status === 413) {
+            return { message: text || '请求内容过大，请稍后重试。', loginRequired: false };
+        }
+        if (status === 429) {
+            return { message: text || '操作过于频繁，请稍后再试。', loginRequired: false };
+        }
+        return { message: text || ('请求失败（HTTP ' + status + '），请稍后重试。'), loginRequired: false };
+    }
+
+    function makeError(message, options) {
+        var err = new Error(message || '操作失败，请稍后重试。');
+        if (options && options.loginRequired) err.loginRequired = true;
+        return err;
+    }
+
+    async function readJson(response) {
+        try {
+            return await response.json();
+        } catch (e) {
+            return null;
+        }
+    }
+
+    /* 读取非 2xx 响应中的错误文案；绝不把原始 HTML 当作提示内容 */
+    async function readServerError(response) {
+        try {
+            var contentType = (response.headers.get('content-type') || '').toLowerCase();
+            if (contentType.indexOf('application/json') !== -1) {
+                var data = await response.json();
+                if (data && typeof data === 'object') {
+                    var message = data.error || data.message || '';
+                    return String(message).trim().slice(0, 500);
+                }
+                return '';
+            }
+            var text = String(await response.text()).trim();
+            if (!text || /<[a-z][\s\S]*>/i.test(text)) return '';
+            return text.slice(0, 300);
+        } catch (e) {
+            return '';
+        }
+    }
+
+    function showError(message, options) {
+        var text = String(message || '操作失败，请稍后重试。');
+        if (!errorEl || !errorTextEl) {
+            window.alert(text);
+            return;
+        }
+        clearElement(errorTextEl);
+        errorTextEl.appendChild(document.createTextNode(text));
+        if (options && options.loginRequired && config.loginUrl) {
+            errorTextEl.appendChild(document.createTextNode(' '));
+            var link = document.createElement('a');
+            link.href = config.loginUrl;
+            link.textContent = '重新登录';
+            errorTextEl.appendChild(link);
+        }
+        errorEl.hidden = false;
+    }
+
+    function hideError() {
+        if (errorEl) errorEl.hidden = true;
+    }
+
+    /* =========================================================
+     *  SSE 解析（按空行切分事件，跨 chunk 缓冲）
+     * ======================================================= */
+
+    function dispatchSSE(raw, onEvent) {
+        var eventName = 'message';
+        var dataLines = [];
+        raw.split(/\r?\n/).forEach(function (line) {
+            if (!line || line.charAt(0) === ':') return;
+            if (line.indexOf('event:') === 0) {
+                eventName = line.slice(6).trim();
+            } else if (line.indexOf('data:') === 0) {
+                dataLines.push(line.slice(5).replace(/^ /, ''));
+            }
+        });
+        if (!dataLines.length) return;
+        var data = dataLines.join('\n');
+        if (data.trim() === '[DONE]') {
+            onEvent('done-marker', null);
+            return;
+        }
+        var payload;
+        try {
+            payload = JSON.parse(data);
+        } catch (e) {
+            return;
+        }
+        onEvent(eventName, payload);
+    }
+
+    function drainSSE(buffer, onEvent, flush) {
+        var separator = /\r?\n\r?\n/;
+        var match;
+        while ((match = separator.exec(buffer)) !== null) {
+            var raw = buffer.slice(0, match.index);
+            buffer = buffer.slice(match.index + match[0].length);
+            dispatchSSE(raw, onEvent);
+        }
+        if (flush && buffer.trim()) {
+            dispatchSSE(buffer, onEvent);
+            buffer = '';
+        }
+        return buffer;
+    }
+
+    async function consumeSSE(response, onEvent) {
+        if (!response.body || typeof response.body.getReader !== 'function' || typeof TextDecoder !== 'function') {
+            var all = await response.text();
+            if (all) drainSSE(all + '\n\n', onEvent, true);
+            return;
+        }
+        var reader = response.body.getReader();
+        var decoder = new TextDecoder('utf-8');
+        var buffer = '';
+        try {
+            while (true) {
+                var result = await reader.read();
+                if (result.done) break;
+                buffer += decoder.decode(result.value, { stream: true });
+                buffer = drainSSE(buffer, onEvent, false);
+            }
+            buffer += decoder.decode();
+            drainSSE(buffer, onEvent, true);
+        } finally {
+            try { reader.releaseLock(); } catch (e) { /* 忽略 */ }
+        }
+    }
+
+    /* =========================================================
+     *  发送消息
+     * ======================================================= */
+
+    function setSending(value) {
+        sending = value;
+        form.classList.toggle('is-sending', value);
+        updateSendButton();
+    }
+
+    function restoreInput(message) {
+        if (!input.value.trim()) {
+            input.value = message;
+            autoResize();
+            updateSendButton();
+        }
+    }
+
+    async function handleSubmit(e) {
+        e.preventDefault();
+        if (sending) return;
+
+        var message = input.value.trim();
+        if (!message) return;
+
+        hideError();
+        setSending(true);
+        input.value = '';
+        autoResize();
+
+        var wantsAi = config.chatType !== 'public' || message.indexOf('@ai') === 0;
+
+        var userNode = createMessage('user', message).root;
+        insertMessage(userNode);
+        scrollToBottom();
+
+        var ai = null;            /* { root, textEl, content, renderer } */
+        var streamError = '';
+        var sawDone = false;
+
+        try {
+            var body = new URLSearchParams();
+            body.set('action', 'send_message');
+            body.set('message', message);
+            body.set('chat_type', config.chatType);
+
+            var response = await fetch(config.endpoint, {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: csrfHeaders({
+                    'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'Accept': wantsAi ? 'text/event-stream, application/json' : 'application/json'
+                }),
+                body: body.toString()
+            });
+
+            if (!response.ok) {
+                var serverText = await readServerError(response);
+                var httpInfo = describeHttpError(response.status, serverText);
+                throw makeError(httpInfo.message, httpInfo);
+            }
+
+            var contentType = (response.headers.get('content-type') || '').toLowerCase();
+            var isJson = contentType.indexOf('application/json') !== -1;
+
+            /* 公共聊天非 @ai 消息：后端返回 JSON {ok, message, refresh} */
+            if (!wantsAi) {
+                if (!isJson) {
+                    if (response.redirected) {
+                        window.location.reload();
+                        return;
+                    }
+                    throw makeError('服务器响应格式异常，请刷新页面后重试。');
+                }
+                var saved = await readJson(response);
+                if (!saved || typeof saved !== 'object') {
+                    throw makeError('服务器响应格式异常，请刷新页面后重试。');
+                }
+                if (saved.error || (saved.ok === false && saved.message)) {
+                    throw makeError(String(saved.error || saved.message || '消息发送失败，请稍后重试。'));
+                }
+                /* 成功：乐观消息已显示，刷新以加载服务器上的正式记录 */
+                window.location.reload();
+                return;
+            }
+
+            /* AI 请求如果收到 JSON（而非 SSE），按错误/提示处理，避免显示原始 JSON */
+            if (isJson) {
+                var jsonResult = await readJson(response);
+                if (jsonResult && (jsonResult.error || (jsonResult.ok === false && jsonResult.message))) {
+                    throw makeError(String(jsonResult.error || jsonResult.message));
+                }
+                if (jsonResult && jsonResult.ok && jsonResult.refresh) {
+                    window.location.reload();
+                    return;
+                }
+                throw makeError('服务器响应格式异常，请刷新页面后重试。');
+            }
+
+            /* 兜底：会话过期时若被重定向到登录页，或返回了非 SSE 的 HTML 页面 */
+            if (contentType &&
+                contentType.indexOf('text/event-stream') === -1 &&
+                contentType.indexOf('text/plain') === -1) {
+                if (response.redirected) {
+                    throw makeError('登录状态可能已失效，请重新登录后再试。', { loginRequired: true });
+                }
+                throw makeError('服务器响应格式异常，请刷新页面后重试。');
+            }
+
+            showTyping();
+            await consumeSSE(response, function (eventName, data) {
+                if (eventName === 'done-marker') {
+                    sawDone = true;
+                    return;
+                }
+                if (!data || typeof data !== 'object') return;
+                if (data.error || (eventName === 'error' && data.message)) {
+                    if (!streamError) streamError = String(data.error || data.message);
+                    return;
+                }
+                if (typeof data.content === 'string' && data.content.length > 0) {
+                    if (streamError) return;
+                    if (!ai) {
+                        hideTyping();
+                        ai = createMessage('assistant', '');
+                        ai.root.classList.add('is-streaming');
+                        ai.content = '';
+                        ai.renderer = createStreamRenderer(ai.textEl);
+                        insertMessage(ai.root);
+                    }
+                    ai.content += data.content;
+                    ai.renderer.update(ai.content);
+                }
+            });
+
+            if (streamError) {
+                hideTyping();
+                if (ai) {
+                    ai.renderer.finish(ai.content);
+                    ai.root.classList.remove('is-streaming');
+                    showError('AI 回复失败：' + streamError + '（已保留已接收的部分内容）');
+                } else {
+                    removeMessage(userNode);
+                    restoreInput(message);
+                    showError('AI 回复失败：' + streamError);
+                }
+                return;
+            }
+
+            if (!ai) {
+                if (!sawDone) throw makeError('连接意外结束，请重试。');
+                var placeholder = createMessage('assistant', '（AI 未返回内容，请稍后重试。）');
+                insertMessage(placeholder.root);
+                scrollToBottom();
+                return;
+            }
+
+            ai.renderer.finish(ai.content);
+            ai.root.classList.remove('is-streaming');
+            if (!sawDone) {
+                showError('连接意外结束，回复可能不完整，请重试。');
+            }
+            scrollToBottom();
+        } catch (err) {
+            hideTyping();
+            var errMessage = err && err.message ? err.message : '发送失败，请稍后重试。';
+            if (err && err.name === 'TypeError' && !err.loginRequired) {
+                errMessage = '网络异常，无法连接服务器，请检查网络后重试。';
+            }
+            var loginRequired = !!(err && err.loginRequired);
+            if (ai) {
+                /* 已经收到部分内容：保留已显示的消息 */
+                try { ai.renderer.finish(ai.content); } catch (e2) { /* 忽略 */ }
+                ai.root.classList.remove('is-streaming');
+                showError(errMessage, { loginRequired: loginRequired });
+            } else {
+                removeMessage(userNode);
+                restoreInput(message);
+                showError(errMessage, { loginRequired: loginRequired });
+            }
+        } finally {
+            hideTyping();
+            setSending(false);
+            if (window.matchMedia && window.matchMedia('(min-width: 769px)').matches) {
+                input.focus();
+            }
+        }
+    }
+
+    /* =========================================================
+     *  输入框 / 快捷按钮
+     * ======================================================= */
+
+    function autoResize() {
+        input.style.height = 'auto';
+        var next = Math.min(input.scrollHeight || 0, 150);
+        input.style.height = Math.max(next, 28) + 'px';
+    }
+
+    function updateSendButton() {
+        sendBtn.disabled = sending || !input.value.trim();
+    }
+
+    function clearInput() {
+        input.value = '';
+        autoResize();
+        updateSendButton();
+        input.focus();
+    }
+
+    function addAiPrefix() {
+        var value = input.value;
+        var start = typeof input.selectionStart === 'number' ? input.selectionStart : value.length;
+        var end = typeof input.selectionEnd === 'number' ? input.selectionEnd : value.length;
+        var prefix = '@ai ';
+        if (!value || start === 0) {
+            input.value = prefix + value;
+            start = prefix.length;
+            end = prefix.length;
+        } else {
+            input.value = value.slice(0, start) + prefix + value.slice(end);
+            start = start + prefix.length;
+            end = start;
+        }
+        autoResize();
+        updateSendButton();
+        input.focus();
+        try { input.setSelectionRange(start, end); } catch (e) { /* 忽略 */ }
+    }
+
+    /* =========================================================
+     *  初始化与事件绑定
+     * ======================================================= */
+
+    form.addEventListener('submit', handleSubmit);
+    input.addEventListener('input', function () {
+        autoResize();
+        updateSendButton();
+    });
+    input.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229) {
+            e.preventDefault();
+            if (sending || !input.value.trim()) return;
+            if (typeof form.requestSubmit === 'function') {
+                form.requestSubmit();
+            } else {
+                form.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+            }
+        }
+    });
+    if (clearInputBtn) clearInputBtn.addEventListener('click', clearInput);
+    if (aiPrefixBtn) aiPrefixBtn.addEventListener('click', addAiPrefix);
+    if (errorCloseBtn) errorCloseBtn.addEventListener('click', hideError);
+
+    enhanceInitialMessages();
+    autoResize();
+    updateSendButton();
+    scrollToBottom();
+
+    if (!window.matchMedia || window.matchMedia('(min-width: 769px)').matches) {
+        try { input.focus(); } catch (e) { /* 忽略 */ }
+    }
+})();
+</script>
+{% endblock %}

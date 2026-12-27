@@ -1,236 +1,83 @@
-<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>身份验证</title>
-    <style>
-        :root {
-            --primary-color: #4CAF50;
-            --primary-dark: #3d8b40;
-            --secondary-color: #f5f5f5;
-            --text-color: #333;
-            --text-light: #666;
-            --border-color: #ddd;
-            --error-bg: #f2dede;
-            --error-text: #a94442;
-            --success-bg: #dff0d8;
-            --success-text: #3c763d;
-            --info-bg: #f8f9fa;
-            --shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-            --border-radius: 8px;
-            --transition: all 0.3s ease;
-        }
+{% extends "base.html" %}
+{% block title %}班级空间登录 - {{ site_name }}{% endblock %}
 
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
+{% block head %}
+<style>
+    .auth-tips {
+        margin: 0 0 4px;
+        padding-left: 20px;
+        color: #475467;
+        font-size: 0.92em;
+        line-height: 1.75;
+    }
 
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-            line-height: 1.6;
-            color: var(--text-color);
-            background-color: #f9f9f9;
-            padding: 20px;
-            min-height: 100vh;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-        }
+    .auth-tips li + li { margin-top: 4px; }
 
-        .container {
-            width: 100%;
-            max-width: 500px;
-            margin: 0 auto;
-        }
+    .auth-info .card-header { margin-bottom: 10px; }
 
-        .card {
-            background: white;
-            border-radius: var(--border-radius);
-            box-shadow: var(--shadow);
-            padding: 30px;
-            margin-bottom: 20px;
-            transition: var(--transition);
-        }
+    .auth-card .form-actions { margin-top: 14px; }
 
-        .card:hover {
-            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
-        }
+    .auth-card .btn-block { width: 100%; }
+</style>
+{% endblock %}
 
-        h2 {
-            text-align: center;
-            margin-bottom: 25px;
-            color: var(--primary-color);
-            font-weight: 600;
-        }
-
-        .form-group {
-            margin-bottom: 20px;
-        }
-
-        label {
-            display: block;
-            margin-bottom: 8px;
-            font-weight: 500;
-            color: var(--text-light);
-        }
-
-        input[type="text"],
-        input[type="password"] {
-            width: 100%;
-            padding: 12px 15px;
-            border: 1px solid var(--border-color);
-            border-radius: var(--border-radius);
-            font-size: 16px;
-            transition: var(--transition);
-        }
-
-        input[type="text"]:focus,
-        input[type="password"]:focus {
-            outline: none;
-            border-color: var(--primary-color);
-            box-shadow: 0 0 0 2px rgba(76, 175, 80, 0.2);
-        }
-
-        button {
-            width: 100%;
-            background-color: var(--primary-color);
-            color: white;
-            padding: 14px;
-            border: none;
-            border-radius: var(--border-radius);
-            font-size: 16px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: var(--transition);
-            margin-top: 10px;
-        }
-
-        button:hover {
-            background-color: var(--primary-dark);
-        }
-
-        button:active {
-            transform: translateY(1px);
-        }
-
-        .flash {
-            padding: 12px 15px;
-            margin-bottom: 20px;
-            border-radius: var(--border-radius);
-            font-weight: 500;
-        }
-
-        .flash.error {
-            background-color: var(--error-bg);
-            color: var(--error-text);
-            border-left: 4px solid var(--error-text);
-        }
-
-        .flash.success {
-            background-color: var(--success-bg);
-            color: var(--success-text);
-            border-left: 4px solid var(--success-text);
-        }
-
-        .info-box {
-            background-color: var(--info-bg);
-            border-radius: var(--border-radius);
-            padding: 20px;
-            margin-bottom: 20px;
-        }
-
-        .info-box h3 {
-            margin-bottom: 10px;
-            font-size: 1.1em;
-            color: var(--text-light);
-        }
-
-        .info-box ul {
-            padding-left: 20px;
-        }
-
-        .info-box li {
-            margin-bottom: 5px;
-            color: var(--text-light);
-        }
-
-        @media (max-width: 600px) {
-            body {
-                padding: 15px;
-            }
-            
-            .card {
-                padding: 20px;
-            }
-            
-            input[type="text"],
-            input[type="password"],
-            button {
-                padding: 15px;
-            }
-        }
-
-        @media (min-width: 1024px) {
-            .container {
-                max-width: 600px;
-            }
-        }
-    </style>
-</head>
-<body>
-    <div class="container">
-        <div class="card">
-            <h2>身份验证</h2>
-            
-            {% with messages = get_flashed_messages(with_categories=true) %}
-                {% if messages %}
-                    {% for category, message in messages %}
-                        <div class="flash {{ category }}">{{ message }}</div>
-                    {% endfor %}
-                {% endif %}
-            {% endwith %}
-            
-            <form method="POST">
-                <div class="form-group">
-                    <label for="name">姓名:</label>
-                    <input type="text" id="name" name="name" value="{{ name or '' }}" required>
-                </div>
-                
-                <div class="form-group">
-                    <label for="student_id">学号:</label>
-                    <input type="text" id="student_id" name="student_id" value="{{ student_id or '' }}" required>
-                </div>
-                
-                <div class="form-group">
-                    <label for="password">密码:</label>
-                    <input type="password" id="password" name="password" required>
-                </div>
-                
-                <button type="submit">验证身份</button>
-            </form>
+{% block content %}
+{% set next_target = next_url or request.args.get('next', '') %}
+<div class="auth-wrap">
+    <section class="card auth-card">
+        <div class="auth-head">
+            <h1>班级空间登录</h1>
+            <p>登录后可访问文件资料、内容提交、文件上传与 AI 助手等内容。</p>
         </div>
-        
-        <div class="info-box">
-            <h3>密码提示</h3>
-            <ul>
-                <li>首次登录或未设置密码时，默认密码为：0000</li>
-                <li>登录后可以在"密码设置"页面修改密码</li>
-                <li>密码长度：4-16位，可以包含字母、数字和特殊字符</li>
-            </ul>
+
+        <form method="post" action="{{ url_for('auth.login', next=next_target) if next_target else url_for('auth.login') }}">
+            <input type="hidden" name="next" value="{{ next_target }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <div class="form-group">
+                <label for="name">姓名</label>
+                <input class="form-control" type="text" id="name" name="name" value="{{ name or '' }}" placeholder="请输入姓名" autocomplete="name" required autofocus>
+            </div>
+
+            <div class="form-group">
+                <label for="student_id">学号</label>
+                <input class="form-control" type="text" id="student_id" name="student_id" value="{{ student_id or '' }}" placeholder="请输入学号" autocomplete="username" required>
+            </div>
+
+            <div class="form-group">
+                <label for="password">密码</label>
+                <input class="form-control" type="password" id="password" name="password" placeholder="请输入密码" autocomplete="current-password" required>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-block btn-lg">登录</button>
+            </div>
+        </form>
+
+        {% set hint = default_password_hint or '0000' %}
+        <p class="form-hint text-center mt-2">
+            {% if hint == '0000' %}
+            首次登录或尚未设置密码时，默认密码为 <strong>{{ default_password_hint or '0000' }}</strong>；登录后可在“密码设置”中修改密码。
+            {% else %}
+            首次登录或尚未设置密码时，初始密码提示：<strong>{{ hint }}</strong>；登录后可在“密码设置”中修改密码。
+            {% endif %}
+        </p>
+    </section>
+
+    <section class="card auth-info">
+        <div class="card-header">
+            <h2>登录提示</h2>
         </div>
-        
-        <div class="info-box">
-            <h3>验证失败排查</h3>
-            <ul>
-                <li>检查姓名、学号和密码是否正确</li>
-                <li>检查是否有多余的空格</li>
-                <li>检查大小写是否正确</li>
-            </ul>
+        <ul class="auth-tips">
+            <li>请检查姓名、学号与密码是否正确，注意不要输入多余的空格。</li>
+            <li>密码区分大小写，长度 4–16 位；登录后可在“密码设置”中修改。</li>
+            <li>连续输错密码可能触发登录限流，请稍后再试。</li>
+            <li>如忘记密码，请联系管理员重置；请勿向他人透露账号与密码。</li>
+        </ul>
+        <div class="form-actions">
+            <a class="btn btn-outline btn-sm" href="{{ url_for('main.homepage') }}">返回首页</a>
+            <a class="btn btn-outline btn-sm" href="{{ url_for('notice.page') }}">查看公告</a>
         </div>
-    </div>
-</body>
-</html>
+    </section>
+</div>
+{% endblock %}

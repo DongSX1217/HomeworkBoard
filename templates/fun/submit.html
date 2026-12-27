@@ -1,63 +1,138 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <title>提交内容</title>
-    <style>
-        body { font-family: Arial, sans-serif; max-width: 800px; margin: 50px auto; padding: 20px; }
-        .form-group { margin-bottom: 15px; }
-        label { display: block; margin-bottom: 5px; }
-        textarea { width: 100%; height: 200px; padding: 8px; box-sizing: border-box; }
-        button { background-color: #4CAF50; color: white; padding: 10px 15px; border: none; cursor: pointer; }
-        .flash { padding: 10px; margin-bottom: 15px; border-radius: 4px; }
-        .flash.error { background-color: #f2dede; color: #a94442; }
-        .flash.success { background-color: #dff0d8; color: #3c763d; }
-        .char-count { text-align: right; color: #666; font-size: 0.9em; }
-        .nav { margin-bottom: 20px; }
-        .nav a { color: #4CAF50; text-decoration: none; }
-        .help-text { font-size: 0.9em; color: #666; margin-top: 5px; }
-    </style>
-</head>
-<body>
-    <div class="nav">
-        <a href="{{ url_for('fun_index') }}">← 返回主页</a>
+{% extends "base.html" %}
+{% block title %}提交内容 - {{ site_name }}{% endblock %}
+
+{% block head %}
+<style>
+    .submit-page { max-width: 880px; margin: 0 auto; }
+
+    .submit-meta {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 6px;
+    }
+
+    .submit-meta .form-label { margin: 0; }
+
+    .char-count {
+        color: #475467;
+        font-size: 0.86em;
+        font-variant-numeric: tabular-nums;
+        font-weight: 600;
+    }
+
+    .char-count.is-near { color: var(--hb-danger); }
+
+    .form-group textarea.submit-textarea { min-height: 220px; }
+
+    .safe-tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin: 8px 0 0;
+    }
+
+    .safe-tags code {
+        padding: 2px 7px;
+        border-radius: 6px;
+        background: #eef5ff;
+        color: var(--hb-primary);
+        font-family: Consolas, "Courier New", monospace;
+        font-size: 0.85em;
+    }
+
+    .safe-tags-label {
+        margin: 10px 0 0;
+        color: var(--hb-muted);
+        font-size: 0.86em;
+    }
+
+    .submit-callout { margin-top: 16px; }
+</style>
+{% endblock %}
+
+{% block content %}
+{% set user_name = current_user.name if current_user else (name or '') %}
+{% set kept_content = request.form.get('content', '') %}
+
+<div class="submit-page">
+    <div class="page-header">
+        <div>
+            <h1>提交内容</h1>
+            <p>匿名或署名提交文字内容，提交后会显示在“查看内容”页面。</p>
+        </div>
+        <div class="page-actions">
+            <a class="btn btn-outline" href="{{ url_for('fun.view') }}">查看已提交内容</a>
+            <a class="btn btn-outline" href="{{ url_for('fun.index') }}">返回功能中心</a>
+        </div>
     </div>
-    
-    <h2>提交内容</h2>
-    
-    {% with messages = get_flashed_messages(with_categories=true) %}
-        {% if messages %}
-            {% for category, message in messages %}
-                <div class="flash {{ category }}">{{ message }}</div>
-            {% endfor %}
-        {% endif %}
-    {% endwith %}
-    
-    <form method="POST">
-        <div class="form-group">
-            <label for="content">内容 (最多1600字符):</label>
-            <textarea id="content" name="content" maxlength="1600" required></textarea>
-            <div class="char-count"><span id="char-count">0</span>/1600</div>
-            <div class="help-text">
-                支持HTML标签，如：&lt;b&gt;加粗&lt;/b&gt;、&lt;i&gt;斜体&lt;/i&gt;、&lt;u&gt;下划线&lt;/u&gt;、
-                &lt;br&gt;换行、&lt;img src="图片链接" style="max-width:100%"&gt;插入图片等
+
+    <section class="card">
+        <form method="post" action="{{ url_for('fun.submit') }}" id="submit-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <div class="form-group">
+                <div class="submit-meta">
+                    <label class="form-label" for="content">内容（最多1600字符）</label>
+                    <span class="char-count" id="char-count-wrap"><span id="char-count">0</span> / 1600</span>
+                </div>
+                <textarea class="form-control submit-textarea" id="content" name="content" maxlength="1600" rows="9" required placeholder="在这里输入要提交的内容…">{{ kept_content }}</textarea>
+                <p class="safe-tags-label">支持的安全标签（后端会进行净化）：</p>
+                <div class="safe-tags" aria-label="支持的安全标签">
+                    <code>&lt;b&gt;</code>
+                    <code>&lt;i&gt;</code>
+                    <code>&lt;u&gt;</code>
+                    <code>&lt;br&gt;</code>
+                    <code>&lt;img&gt;</code>
+                </div>
+                <small class="form-hint">仅支持安全标签，脚本、样式、事件属性会被移除。普通文字直接输入即可，请勿粘贴来源不明的 HTML 代码。</small>
             </div>
-        </div>
-        
-        <div class="form-group">
-            <label>
-                <input type="checkbox" id="anonymous" name="anonymous">
-                匿名提交
-            </label>
-        </div>
-        <p>警告：匿名提交是指不在网站前端公开你的姓名；根据网络安全相关法律法规要求，考虑到本站体量实际，虽不要求实名验证，但是您的姓名、学号、IP地址依旧会记录在后台日志文件中，以便处理违法内容。</p>
-        <p>本站允许发布离谱的东西，不允许发布违法违规的东西。</p>
-        <button type="submit">提交</button>
-    </form>
-    
-    <script>
-        document.getElementById('content').addEventListener('input', function() {
-            document.getElementById('char-count').textContent = this.value.length;
-        });
-    </script>
-</body>
-</html>
+
+            <div class="form-group">
+                <label class="form-check" for="anonymous">
+                    <input type="checkbox" id="anonymous" name="anonymous" value="on"{% if request.form.get('anonymous') %} checked{% endif %}>
+                    <span>匿名提交（仅在前端隐藏姓名）</span>
+                </label>
+            </div>
+
+            <div class="callout callout-warning submit-callout">
+                <span><strong>请注意：</strong>匿名提交是指不在网站前端公开你的姓名；根据网络安全相关法律法规要求，考虑到本站体量实际，虽不要求实名验证，但是您的姓名、学号、IP 地址依旧会记录在后台日志文件中，以便处理违法内容。本站允许发布轻松有趣的内容，但不允许发布违法违规的内容。</span>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn">提交</button>
+                <a class="btn btn-outline" href="{{ url_for('fun.index') }}">取消</a>
+                {% if user_name %}<span class="muted">当前身份：{{ user_name }}</span>{% endif %}
+            </div>
+        </form>
+    </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    (function () {
+        'use strict';
+
+        var textarea = document.getElementById('content');
+        var counter = document.getElementById('char-count');
+        var counterWrap = document.getElementById('char-count-wrap');
+        var MAX_LENGTH = 1600;
+
+        if (!textarea || !counter) { return; }
+
+        function updateCounter() {
+            var length = textarea.value.length;
+            counter.textContent = String(length);
+            if (counterWrap) {
+                counterWrap.classList.toggle('is-near', length >= MAX_LENGTH);
+            }
+        }
+
+        textarea.addEventListener('input', updateCounter);
+        updateCounter();
+    })();
+</script>
+{% endblock %}

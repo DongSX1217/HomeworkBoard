@@ -1,62 +1,78 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <meta charset="UTF-8">
-    <title>系统错误</title>
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            margin: 0;
-            padding: 20px;
-            background-color: #f4f4f4;
-        }
-        .container {
-            max-width: 800px;
-            margin: 0 auto;
-            background: white;
-            padding: 20px;
-            border-radius: 5px;
-            box-shadow: 0 0 10px rgba(0,0,0,0.1);
-        }
-        h1 {
-            color: #d9534f;
-            text-align: center;
-        }
-        .error-details {
-            background-color: #f9f2f4;
-            border: 1px solid #d9534f;
-            border-radius: 4px;
-            padding: 15px;
-            margin: 20px 0;
-            font-family: monospace;
-            white-space: pre-wrap;
-            word-wrap: break-word;
-        }
-        .back-link {
-            text-align: center;
-            margin-top: 20px;
-        }
-        a {
-            color: #337ab7;
-            text-decoration: none;
-        }
-        a:hover {
-            text-decoration: underline;
-        }
-    </style>
-</head>
-<body>
-    <div class="container">
-        <h1>网站发生错误</h1>
-        <p>很抱歉，网站发生了意外错误，请您向开发者报告，给您带来的不便敬请谅解！</p>
-        
-        {% if error %}
-        <div class="error-details">{{ error }}</div>
-        {% endif %}
-        
-        <div class="back-link">
-            <a href="/">返回首页</a>
-        </div>
+{% extends "base.html" %}
+{% block title %}{{ title or '网站发生错误' }} - {{ site_name }}{% endblock %}
+
+{% block head %}
+<style>
+    .error-card {
+        padding: 40px 24px;
+        text-align: center;
+    }
+
+    .error-code {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 92px;
+        height: 92px;
+        margin-bottom: 16px;
+        padding: 0 20px;
+        border-radius: 24px;
+        background: #eef5ff;
+        color: var(--hb-primary);
+        font-size: 2em;
+        font-weight: 700;
+        line-height: 1;
+    }
+
+    .error-card h1 {
+        margin-bottom: 8px;
+        color: #1f2a44;
+        font-size: 1.5em;
+    }
+
+    .error-message {
+        max-width: 640px;
+        margin: 0 auto;
+        color: var(--hb-muted);
+        font-size: 1.02em;
+        overflow-wrap: anywhere;
+    }
+
+    .error-actions {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 10px;
+        margin-top: 22px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="card error-card" role="alert">
+    <div class="error-code" aria-hidden="true">{{ code or '!' }}</div>
+    <h1>{{ title or '网站发生错误' }}</h1>
+    <p class="error-message">{{ message or '很抱歉，网站发生了意外错误，请稍后重试或联系开发者。' }}</p>
+    <div class="error-actions">
+        <a class="btn" href="{{ url_for('main.homepage') }}">返回首页</a>
+        <button type="button" class="btn btn-outline" id="error-back-btn">返回上一页</button>
     </div>
-</body>
-</html>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    (function () {
+        'use strict';
+        var backBtn = document.getElementById('error-back-btn');
+        if (!backBtn) { return; }
+        backBtn.addEventListener('click', function () {
+            if (window.history.length > 1) {
+                window.history.back();
+            } else {
+                window.location.href = '{{ url_for('main.homepage') }}';
+            }
+        });
+    })();
+</script>
+{% endblock %}

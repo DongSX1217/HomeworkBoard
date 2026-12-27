@@ -1,179 +1,328 @@
-<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>标签管理</title>
-    <link href="/static/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="/static/fontawesome-free-6.4.0-web/css/all.min.css">
-    <style>
-        body { background-color: #f8f9fa; padding-top: 20px; }
-        .card { margin-bottom: 20px; border-radius: 10px; box-shadow: 0 0 10px rgba(0,0,0,0.05);}
-        .back-btn { margin-bottom: 20px; }
-        .action-buttons { display: flex; gap: 5px; }
-        .action-buttons form { margin: 0; }
-    </style>
-</head>
-<body>
-<div class="container">
+{% extends "base.html" %}
+{% block title %}标签管理 - {{ site_name }}{% endblock %}
 
-    <!-- 返回按钮 -->
-    <div class="back-btn">
-        <a href="/homework/publish" class="btn btn-outline-primary">
-            <i class="fas fa-arrow-left me-1"></i>返回表单
-        </a>
+{% block head %}
+<style>
+    .hw-label-page {
+        max-width: 960px;
+        margin: 0 auto;
+    }
+    .hw-inline-form {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 76px auto;
+        gap: 10px;
+        align-items: center;
+    }
+    .hw-inline-form .form-group {
+        margin-bottom: 0;
+    }
+    .hw-color-input {
+        width: 100%;
+        height: 42px;
+        padding: 3px;
+        border: 1px solid #d5dde8;
+        border-radius: 8px;
+        background: #fff;
+        cursor: pointer;
+    }
+    .hw-label-preview {
+        display: inline-block;
+        max-width: 100%;
+        padding: 3px 10px;
+        border-radius: 999px;
+        color: #fff;
+        font-size: 0.86em;
+        font-weight: 600;
+        line-height: 1.6;
+        overflow-wrap: anywhere;
+    }
+    .hw-color-cell {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        white-space: nowrap;
+    }
+    .hw-color-swatch {
+        width: 20px;
+        height: 20px;
+        flex: 0 0 auto;
+        border-radius: 6px;
+        border: 1px solid rgba(0, 0, 0, 0.08);
+    }
+    .hw-color-hex {
+        color: #667085;
+        font-family: Consolas, "Courier New", monospace;
+        font-size: 0.82em;
+    }
+    .hw-unknown-hint {
+        color: #667085;
+        font-size: 0.84em;
+    }
+    .hw-action-buttons {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+    }
+    .hw-action-buttons form { margin: 0; }
+
+    /* 编辑标签弹窗（原生实现，避免依赖 Bootstrap 的全局样式） */
+    .hw-modal {
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 10000;
+        padding: 18px;
+        background: rgba(15, 23, 42, 0.45);
+        overflow-y: auto;
+    }
+    .hw-modal.is-open { display: block; }
+    .hw-modal-panel {
+        position: relative;
+        width: min(100%, 460px);
+        margin: 10vh auto;
+        padding: 24px;
+        background: #fff;
+        border-radius: 16px;
+        box-shadow: 0 24px 60px rgba(15, 23, 42, 0.3);
+    }
+    .hw-modal-panel h2 {
+        color: #1a5fb4;
+        font-size: 1.3em;
+        margin: 0 0 16px;
+        padding-right: 30px;
+    }
+    .hw-modal-panel .form-group { margin-bottom: 14px; }
+    .hw-modal-panel .form-group > label {
+        display: block;
+        margin-bottom: 6px;
+        color: #344054;
+        font-weight: 600;
+        font-size: 0.92em;
+    }
+    .hw-modal-close {
+        position: absolute;
+        top: 10px;
+        right: 12px;
+        width: 34px;
+        height: 34px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border: none;
+        border-radius: 50%;
+        background: #f1f5f9;
+        color: #475467;
+        font-size: 24px;
+        line-height: 1;
+        cursor: pointer;
+    }
+    .hw-modal-close:hover {
+        background: #e2e8f0;
+        color: #1f2937;
+    }
+    body.hw-modal-open { overflow: hidden; }
+
+    @media (max-width: 560px) {
+        .hw-inline-form {
+            grid-template-columns: 1fr;
+        }
+        .hw-inline-form .btn {
+            width: 100%;
+        }
+        .hw-modal-panel {
+            margin: 4vh auto;
+            padding: 18px;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+{% set label_list = labels if labels is defined and labels else [] %}
+<div class="hw-label-page">
+    <div class="page-header">
+        <div>
+            <h1>标签管理</h1>
+            <p>添加、编辑或删除作业标签。标签颜色会显示在作业公告板与发布页中。</p>
+        </div>
+        <div class="page-actions">
+            <a class="btn btn-sm btn-primary" href="{{ url_for('homework.publish') }}">返回布置作业</a>
+            <a class="btn btn-sm btn-outline" href="{{ url_for('homework.board') }}">作业公告板</a>
+            <a class="btn btn-sm btn-outline" href="{{ url_for('homework.subjects') }}">科目与常用词</a>
+        </div>
     </div>
 
-    <!-- 页面标题 -->
-    <h1 class="text-center mb-4">
-        <i class="fas fa-tags me-2"></i>标签管理
-    </h1>
-
-    <!-- 消息提示 -->
-    {% with messages = get_flashed_messages(with_categories=true) %}
-    {% if messages %}
-        {% for category, message in messages %}
-        <div class="alert alert-{{ 'danger' if category == 'error' else 'success' }} alert-dismissible fade show" role="alert">
-            {{ message }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    <!-- 添加新标签 -->
+    <div class="card">
+        <div class="card-header">
+            <h2>添加新标签</h2>
         </div>
-        {% endfor %}
-    {% endif %}
-    {% endwith %}
-
-    <div class="row">
-        <!-- 添加新标签 -->
-        <div class="row">
-        <!-- 添加新标签 -->
-        <div class="col-md-12">
-            <div class="card">
-                <div class="card-header">
-                    <h5 class="mb-0"><i class="fas fa-plus-circle me-1"></i>添加新标签</h5>
-                </div>
-                <div class="card-body">
-                    <form method="POST" action="/label/edit" class="row g-2">
-                        <input type="hidden" name="action" value="add">
-                        <div class="col-md-5">
-                            <input type="text" class="form-control" name="new_label_name" placeholder="请输入新标签名称" required>
-                        </div>
-                        <div class="col-md-4">
-                            <input type="color" class="form-control form-control-color" name="new_label_color" value="#3498db" title="选择颜色">
-                        </div>
-                        <div class="col-md-3">
-                            <button type="submit" class="btn btn-primary w-100">
-                                <i class="fas fa-plus me-1"></i>添加标签
-                            </button>
-                        </div>
-                    </form>
-                </div>
+        <form method="POST" action="{{ url_for('homework.edit_labels') }}" class="hw-inline-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="action" value="add">
+            <div class="form-group">
+                <label class="sr-only" for="new_label_name">标签名称</label>
+                <input type="text" class="form-control" id="new_label_name" name="new_label_name" placeholder="请输入新标签名称" maxlength="40" required>
             </div>
-        </div>
-
-        <!-- 标签列表 -->
-        <div class="col-md-12">
-            <div class="card">
-                <div class="card-header">
-                    <h5 class="mb-0"><i class="fas fa-list me-1"></i>现有标签</h5>
-                </div>
-                <div class="card-body">
-                    {% if labels %}
-                    <div class="table-responsive">
-                        <table class="table table-striped">
-                            <thead>
-                                <tr>
-                                    <th>ID</th>
-                                    <th>标签名称</th>
-                                    <th>操作</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                            {% for label in labels %}
-                                <tr>
-                                    <td>{{ label.id }}</td>
-                                    <td>
-                                        {% if label.name == "未知标签" %}
-                                            <span class="text-muted">{{ label.name }} (不可编辑)</span>
-                                        {% else %}
-                                            <span class="label-preview" style="background-color: {{ label.color }};color:white;padding:2px">{{ label.name }}</span>
-                                        {% endif %}
-                                    </td>
-                                    <td>
-                                        {% if label.name == "未知标签" %}
-                                            <span class="text-muted">不可编辑</span>
-                                        {% else %}
-                                            <div class="action-buttons">
-                                                <button type="button" class="btn btn-sm btn-outline-primary edit-btn"
-                                                    data-id="{{ label.id }}" data-name="{{ label.name }}" data-color="{{ label.color }}">
-                                                    <i class="fas fa-edit"></i> 编辑
-                                                </button>
-                                                <form method="POST" action="/label/edit"
-                                                    onsubmit="return confirm('确定要删除标签 &quot;{{ label.name }}&quot; 吗？')">
-                                                    <input type="hidden" name="action" value="delete">
-                                                    <input type="hidden" name="label_id" value="{{ label.id }}">
-                                                    <button type="submit" class="btn btn-sm btn-outline-danger">
-                                                        <i class="fas fa-trash"></i> 删除
-                                                    </button>
-                                                </form>
-                                            </div>
-                                        {% endif %}
-                                    </td>
-                                </tr>
-                            {% endfor %}
-                            </tbody>
-                        </table>
-                    </div>
-                    {% else %}
-                    <div class="alert alert-info text-center">
-                        <i class="fas fa-info-circle me-2"></i>暂无标签
-                    </div>
-                    {% endif %}
-                </div>
+            <div class="form-group">
+                <label class="sr-only" for="new_label_color">标签颜色</label>
+                <input type="color" class="hw-color-input" id="new_label_color" name="new_label_color" value="#3498db" title="选择颜色">
             </div>
+            <button type="submit" class="btn btn-primary">添加标签</button>
+        </form>
+    </div>
+
+    <!-- 标签列表 -->
+    <div class="card">
+        <div class="card-header">
+            <h2>现有标签</h2>
+            <span class="muted">共 {{ label_list | length }} 个</span>
         </div>
+        {% if label_list %}
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>标签名称</th>
+                        <th>颜色</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for label in label_list %}
+                    <tr>
+                        <td>{{ label.id }}</td>
+                        <td>
+                            {% if label.name == "未知标签" %}
+                                <span class="hw-label-preview" style="background-color: {{ label.color }}">{{ label.name }}</span>
+                                <span class="hw-unknown-hint">（系统保留，不可编辑）</span>
+                            {% else %}
+                                <span class="hw-label-preview" style="background-color: {{ label.color }}">{{ label.name }}</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="hw-color-cell">
+                                <span class="hw-color-swatch" style="background-color: {{ label.color }}" aria-hidden="true"></span>
+                                <span class="hw-color-hex">{{ label.color }}</span>
+                            </span>
+                        </td>
+                        <td>
+                            {% if label.name == "未知标签" %}
+                                <span class="hw-unknown-hint">不可编辑</span>
+                            {% else %}
+                                <div class="hw-action-buttons">
+                                    <button type="button" class="btn btn-sm btn-outline edit-btn"
+                                        data-id="{{ label.id }}" data-name="{{ label.name }}" data-color="{{ label.color }}">
+                                        编辑
+                                    </button>
+                                    <form method="POST" action="{{ url_for('homework.edit_labels') }}" class="label-delete-form" data-label-name="{{ label.name }}">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <input type="hidden" name="action" value="delete">
+                                        <input type="hidden" name="label_id" value="{{ label.id }}">
+                                        <button type="submit" class="btn btn-sm btn-danger">删除</button>
+                                    </form>
+                                </div>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <h3>暂无标签</h3>
+            <p>使用上方表单添加第一个标签。</p>
+        </div>
+        {% endif %}
     </div>
 </div>
 
-<!-- 编辑模态框 -->
-<div class="modal fade" id="editModal" tabindex="-1" aria-labelledby="editModalLabel" aria-hidden="true">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <form method="POST" action="/label/edit">
-                <div class="modal-header">
-                    <h5 class="modal-title" id="editModalLabel">编辑标签</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <div class="modal-body">
-                    <input type="hidden" name="action" value="update">
-                    <input type="hidden" id="edit_label_id" name="label_id">
-                    <div class="mb-3">
-                        <label for="edit_label_name" class="form-label">标签名称</label>
-                        <input type="text" class="form-control" id="edit_label_name" name="new_name" required>
-                    </div>
-                    <div class="mb-3">
-                        <label for="edit_label_color" class="form-label">标签颜色</label>
-                        <input type="color" class="form-control form-control-color" id="edit_label_color" name="new_color" required>
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
-                    <button type="submit" class="btn btn-primary">保存更改</button>
-                </div>
-            </form>
-        </div>
+<!-- 编辑标签弹窗 -->
+<div class="hw-modal" id="editModal" role="dialog" aria-modal="true" aria-labelledby="editModalTitle" aria-hidden="true">
+    <div class="hw-modal-panel">
+        <button type="button" class="hw-modal-close" id="closeEditModal" aria-label="关闭编辑标签">&times;</button>
+        <h2 id="editModalTitle">编辑标签</h2>
+        <form method="POST" action="{{ url_for('homework.edit_labels') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="action" value="update">
+            <input type="hidden" id="edit_label_id" name="label_id">
+            <div class="form-group">
+                <label for="edit_label_name">标签名称</label>
+                <input type="text" class="form-control" id="edit_label_name" name="new_name" maxlength="40" required>
+            </div>
+            <div class="form-group">
+                <label for="edit_label_color">标签颜色</label>
+                <input type="color" class="hw-color-input" id="edit_label_color" name="new_color" required>
+            </div>
+            <div class="form-actions">
+                <button type="button" class="btn btn-secondary" id="cancelEditModal">取消</button>
+                <button type="submit" class="btn btn-primary">保存更改</button>
+            </div>
+        </form>
     </div>
 </div>
+{% endblock %}
 
-<script src="/static/js/bootstrap.bundle.min.js"></script>
+{% block scripts %}
 <script>
-    // 编辑按钮点击事件
-    document.querySelectorAll('.edit-btn').forEach(button => {
-        button.addEventListener('click', function() {
-            document.getElementById('edit_label_id').value = this.getAttribute('data-id');
-            document.getElementById('edit_label_name').value = this.getAttribute('data-name');
-            document.getElementById('edit_label_color').value = this.getAttribute('data-color');
-            new bootstrap.Modal(document.getElementById('editModal')).show();
+(function () {
+    'use strict';
+
+    const editModal = document.getElementById('editModal');
+    if (!editModal) return;
+
+    const idInput = document.getElementById('edit_label_id');
+    const nameInput = document.getElementById('edit_label_name');
+    const colorInput = document.getElementById('edit_label_color');
+    const closeButton = document.getElementById('closeEditModal');
+    const cancelButton = document.getElementById('cancelEditModal');
+
+    function openEditModal(button) {
+        idInput.value = button.getAttribute('data-id') || '';
+        nameInput.value = button.getAttribute('data-name') || '';
+        colorInput.value = button.getAttribute('data-color') || '#3498db';
+        editModal.classList.add('is-open');
+        editModal.setAttribute('aria-hidden', 'false');
+        document.body.classList.add('hw-modal-open');
+        nameInput.focus();
+        nameInput.select();
+    }
+
+    function closeEditModal() {
+        editModal.classList.remove('is-open');
+        editModal.setAttribute('aria-hidden', 'true');
+        document.body.classList.remove('hw-modal-open');
+    }
+
+    document.querySelectorAll('.edit-btn').forEach(function (button) {
+        button.addEventListener('click', function () { openEditModal(button); });
+    });
+
+    if (closeButton) closeButton.addEventListener('click', closeEditModal);
+    if (cancelButton) cancelButton.addEventListener('click', closeEditModal);
+
+    // 点击遮罩或按 Esc 关闭弹窗
+    editModal.addEventListener('click', function (event) {
+        if (event.target === editModal) closeEditModal();
+    });
+    document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape' && editModal.classList.contains('is-open')) {
+            closeEditModal();
+        }
+    });
+
+    // 删除标签前使用原生 confirm（通过 data 属性传值，避免标签名中的引号破坏脚本）
+    document.querySelectorAll('.label-delete-form').forEach(function (form) {
+        form.addEventListener('submit', function (event) {
+            const labelName = form.getAttribute('data-label-name') || '';
+            if (!window.confirm('确定要删除标签 "' + labelName + '" 吗？')) {
+                event.preventDefault();
+            }
         });
     });
+})();
 </script>
-</body>
-</html>
+{% endblock %}

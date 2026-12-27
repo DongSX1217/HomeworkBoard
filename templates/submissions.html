@@ -1,75 +1,122 @@
-<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>提交记录</title>
-    <link href="/static/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="/static/fontawesome-free-6.4.0-web/css/all.min.css">
-    <style>
-        body {
-            background-color: #f8f9fa;
-            padding-top: 20px;
-        }
-        .card {
-            margin-bottom: 20px;
-            border-radius: 10px;
-            box-shadow: 0 0 10px rgba(0,0,0,0.05);
-        }
-        .badge {
-            margin-right: 5px;
-        }
-        .back-btn {
-            margin-bottom: 20px;
-        }
-    </style>
-</head>
-<body>
-    <div class="container">
-        <div class="back-btn">
-            <a href="/homework/publish" class="btn btn-outline-primary"><i class="fas fa-arrow-left me-1"></i>返回作业布置</a>
-        </div>
-        
-        <h1 class="text-center mb-4"><i class="fas fa-list me-2"></i>提交记录</h1>
-        
-         {% if submissions %}
-            {% for submission in submissions %}
-            <div class="card">
-                <div class="card-header d-flex justify-content-between align-items-center">
-                    <h5 class="mb-0">提交 #{{ submission.id }}</h5>
-                    <small class="text-muted">{{ submission.timestamp }}</small>
-                </div>
-                <div class="card-body">
-                    <div class="row">
-                        <div class="col-md-6">
-                            <p><strong>学科:</strong> {{ submission.subject }}</p>
-                            <p><strong>截止日期:</strong> {{ submission.deadline }}</p>
-                        </div>
-                        <div class="col-md-6">
-                            <p><strong>标签:</strong> 
-                                {% if submission.labels %}
-                                    {% for label in submission.labels %}
-                                    <span class="badge bg-secondary">{{ label }}</span>
-                                    {% endfor %}
-                                {% else %}
-                                    <span class="text-muted">无</span>
-                                {% endif %}
-                            </p>
-                        </div>
-                    </div>
-                    <p><strong>内容:</strong></p>
-                    <p class="bg-light p-3 rounded">{{ submission.content }}</p>
-                    <!-- 添加编辑和删除按钮 -->
-                    <a href="{{ url_for('edit_homework', homework_id=submission.id) }}" class="btn btn-primary"><i class="fas fa-edit me-1"></i>编辑</a>
-                    <a href="{{ url_for('delete_homework_confirm', homework_id=submission.id) }}" class="btn btn-danger"><i class="fas fa-trash me-1"></i>删除</a>
-                </div>
-            </div>
-            {% endfor %}
-        {% else %}
-            <div class="alert alert-info text-center">
-                <i class="fas fa-info-circle me-2"></i>暂无提交记录
-            </div>
-        {% endif %}
+{% extends "base.html" %}
+{% block title %}提交记录 - {{ site_name }}{% endblock %}
+
+{% block head %}
+<style>
+    .hw-submission-card .card-header h2 {
+        font-size: 1.05em;
+    }
+    .hw-submission-card .card-header {
+        align-items: center;
+    }
+    .hw-meta-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+        gap: 10px 18px;
+        margin-bottom: 12px;
+    }
+    .hw-meta-item {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+        color: #344054;
+        font-size: 0.95em;
+        line-height: 1.6;
+    }
+    .hw-meta-label {
+        color: #667085;
+        font-size: 0.86em;
+        font-weight: 600;
+    }
+    .hw-meta-item .badge {
+        margin: 1px 2px 1px 0;
+    }
+    .hw-submission-content {
+        margin: 6px 0 14px;
+        padding: 12px 14px;
+        border: 1px solid #edf1f6;
+        border-radius: 10px;
+        background: #f8fafc;
+        color: #333;
+        line-height: 1.65;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+    }
+    .hw-card-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+    .hw-empty-actions {
+        margin-top: 14px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+{% set submission_list = submissions if submissions is defined and submissions else [] %}
+{% set label_list = labels if labels is defined and labels else [] %}
+<div class="page-header">
+    <div>
+        <h1>提交记录</h1>
+        <p>查看已发布的作业，可进入编辑或删除确认页面。{% if submission_list %}当前共 {{ submission_list | length }} 条记录。{% endif %}</p>
     </div>
-</body>
-</html>
+    <div class="page-actions">
+        <a class="btn btn-sm btn-primary" href="{{ url_for('homework.publish') }}">布置作业</a>
+        <a class="btn btn-sm btn-outline" href="{{ url_for('homework.board') }}">作业公告板</a>
+    </div>
+</div>
+
+{% if submission_list %}
+    {% for submission in submission_list %}
+    {% set submission_labels = submission.labels if submission.labels is defined and submission.labels else [] %}
+    <article class="card hw-submission-card">
+        <div class="card-header">
+            <h2>提交 #{{ submission.id }}</h2>
+            <small class="muted">{{ submission.timestamp if submission.timestamp is defined else '' }}</small>
+        </div>
+
+        <div class="hw-meta-grid">
+            <div class="hw-meta-item">
+                <span class="hw-meta-label">学科</span>
+                <span>{{ submission.subject if submission.subject is defined else '' }}</span>
+            </div>
+            <div class="hw-meta-item">
+                <span class="hw-meta-label">截止日期</span>
+                <span>{{ submission.deadline if submission.deadline is defined and submission.deadline else '未设置' }}</span>
+            </div>
+            <div class="hw-meta-item">
+                <span class="hw-meta-label">标签</span>
+                <span>
+                    {% if submission_labels %}
+                        {% for label_name in submission_labels %}
+                        {% set label_obj = (label_list | selectattr('name', 'equalto', label_name) | first) %}
+                        <span class="badge" {% if label_obj %}style="background-color: {{ label_obj.color }};color:#fff"{% endif %}>{{ label_name }}</span>
+                        {% endfor %}
+                    {% else %}
+                        <span class="muted">无</span>
+                    {% endif %}
+                </span>
+            </div>
+        </div>
+
+        <div class="hw-meta-label">内容</div>
+        <div class="hw-submission-content">{{ submission.content if submission.content is defined else '' }}</div>
+
+        <div class="hw-card-actions">
+            <a href="{{ url_for('homework.edit', homework_id=submission.id) }}" class="btn btn-sm btn-outline">编辑</a>
+            <a href="{{ url_for('homework.delete_confirm', homework_id=submission.id) }}" class="btn btn-sm btn-danger">删除</a>
+        </div>
+    </article>
+    {% endfor %}
+{% else %}
+    <div class="empty-state">
+        <h3>暂无提交记录</h3>
+        <p>还没有发布过作业，可以从“布置作业”开始。</p>
+        <div class="hw-empty-actions">
+            <a class="btn btn-primary" href="{{ url_for('homework.publish') }}">去布置作业</a>
+        </div>
+    </div>
+{% endif %}
+{% endblock %}

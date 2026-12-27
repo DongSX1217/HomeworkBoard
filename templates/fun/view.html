@@ -1,199 +1,134 @@
-<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>查看提交</title>
-    <style>
-        :root {
-            --primary-color: #4CAF50;
-            --primary-dark: #3d8b40;
-            --secondary-color: #f5f5f5;
-            --text-color: #333;
-            --text-light: #666;
-            --border-color: #ddd;
-            --shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-            --border-radius: 8px;
-            --transition: all 0.3s ease;
-        }
+{% extends "base.html" %}
+{% block title %}查看内容 - {{ site_name }}{% endblock %}
 
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
+{% block head %}
+<style>
+    .submission-list {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+    }
 
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-            line-height: 1.6;
-            color: var(--text-color);
-            background-color: #f9f9f9;
-            padding: 20px;
-            min-height: 100vh;
-        }
+    .submission-card {
+        margin-bottom: 0;
+        padding: 18px 20px;
+        border-left: 4px solid var(--hb-primary);
+    }
 
-        .container {
-            width: 100%;
-            max-width: 800px;
-            margin: 0 auto;
-        }
+    .submission-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 10px;
+        padding-bottom: 10px;
+        border-bottom: 1px solid #edf1f6;
+    }
 
-        .nav {
-            margin-bottom: 30px;
-        }
+    .submission-who {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+    }
 
-        .nav a {
-            display: inline-flex;
-            align-items: center;
-            color: var(--primary-color);
-            text-decoration: none;
-            font-weight: 500;
-            transition: var(--transition);
-            padding: 8px 0;
-        }
+    .submission-name {
+        color: #1f2a44;
+        font-size: 1.05em;
+        font-weight: 700;
+        overflow-wrap: anywhere;
+    }
 
-        .nav a:hover {
-            color: var(--primary-dark);
-        }
+    .submission-meta {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+        color: var(--hb-muted);
+        font-size: 0.85em;
+    }
 
-        .nav a::before {
-            content: "←";
-            margin-right: 8px;
-            font-weight: bold;
-        }
+    .submission-time { font-variant-numeric: tabular-nums; }
 
-        .page-header {
-            margin-bottom: 25px;
-        }
+    .submission-content {
+        color: #344054;
+        line-height: 1.8;
+        overflow-wrap: anywhere;
+    }
 
-        h2 {
-            color: var(--primary-color);
-            font-weight: 600;
-            margin-bottom: 10px;
-        }
+    .submission-content img {
+        max-width: 100%;
+        height: auto;
+        border-radius: 8px;
+    }
 
-        .submissions-container {
-            display: grid;
-            gap: 20px;
-        }
+    .submission-content a { text-decoration: underline; }
 
-        .submission {
-            background: white;
-            border-radius: var(--border-radius);
-            box-shadow: var(--shadow);
-            padding: 20px;
-            transition: var(--transition);
-        }
+    .submission-content > :last-child { margin-bottom: 0; }
 
-        .submission:hover {
-            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
-        }
+    .view-note { margin-bottom: 16px; }
 
-        .submission-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 15px;
-            padding-bottom: 10px;
-            border-bottom: 1px solid var(--border-color);
-        }
+    @media (max-width: 600px) {
+        .submission-card { padding: 14px; }
+        .submission-head { align-items: flex-start; }
+    }
+</style>
+{% endblock %}
 
-        .submission-name {
-            font-weight: 600;
-            color: var(--text-color);
-            font-size:1.2em;
-        }
-
-        .submission-time {
-            font-size: 1em;
-            color: var(--text-light);
-        }
-
-        .submission-content {
-            line-height: 1.6;
-            font-size: 1.3 em;
-            color: var(--text-color);
-        }
-
-        .empty-state {
-            text-align: center;
-            padding: 40px 20px;
-            color: var(--text-light);
-        }
-
-        .empty-state p {
-            margin-bottom: 15px;
-        }
-
-        .delete-btn {
-            background-color: #f44336;
-            color: white;
-            border: none;
-            padding: 5px 10px;
-            border-radius: 4px;
-            cursor: pointer;
-            font-size: 0.8em;
-        }
-
-        .delete-btn:hover {
-            background-color: #d32f2f;
-        }
-
-        @media (max-width: 600px) {
-            body {
-                padding: 15px;
-            }
-            
-            .submission-header {
-                flex-direction: column;
-                align-items: flex-start;
-            }
-            
-            .submission-time {
-                margin-top: 5px;
-            }
-        }
-
-        @media (min-width: 1024px) {
-            .container {
-                max-width: 900px;
-            }
-        }
-    </style>
-</head>
-<body>
-    <div class="container">
-        <div class="nav">
-            <a href="{{ url_for('fun_index') }}">返回主页</a>
-        </div>
-        
-        <div class="page-header">
-            <h2>所有提交</h2>
-            <p>提示：最新内容显示在最上方</p>
-        </div>
-        
-        <div class="submissions-container">
-            {% if inputs %}
-                {% for input in inputs %}
-                    <div class="submission">
-                        <div class="submission-header">
-                            <span class="submission-name">{{ input.name }}</span>
-                            <span class="submission-time">{{ input.timestamp }}</span>
-                            <form method="POST" action="{{ url_for('fun_delete_input') }}" style="display: inline;">
-                                <input type="hidden" name="timestamp" value="{{ input.timestamp }}">
-                                <input type="hidden" name="content" value="{{ input.content }}">
-                                <button type="submit" class="delete-btn" onclick="return confirm('确定要删除这条提交吗？')">删除</button>
-                            </form>
-                        </div>
-                        <div class="submission-content">{{ input.content | safe }}</div>
-                    </div>
-                {% endfor %}
-            {% else %}
-                <div class="empty-state">
-                    <p>暂无提交内容。</p>
-                </div>
-            {% endif %}
-        </div>
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>查看内容</h1>
+        <p>最新提交显示在最上方{% if inputs %}，共 {{ inputs|length }} 条{% endif %}。</p>
     </div>
-</body>
-</html>
+    <div class="page-actions">
+        <a class="btn" href="{{ url_for('fun.submit') }}">提交新内容</a>
+        <a class="btn btn-outline" href="{{ url_for('fun.index') }}">返回功能中心</a>
+    </div>
+</div>
+
+<div class="callout view-note">
+    <span>提示：匿名仅在前端隐藏提交者姓名，后台仍会记录真实身份与 IP 地址；请文明发言，遵守法律法规。</span>
+</div>
+
+{% if inputs %}
+<div class="submission-list">
+    {% for input in inputs %}
+    <article class="card submission-card">
+        <div class="submission-head">
+            <div class="submission-who">
+                <span class="submission-name">{{ input.name or '匿名' }}</span>
+                {% if input.anonymous and input.name != '匿名' %}
+                <span class="badge badge-warning">匿名</span>
+                {% endif %}
+            </div>
+            <div class="submission-meta">
+                <span class="submission-time">{{ input.timestamp }}</span>
+                {% if input.can_delete %}
+                <form method="post" action="{{ url_for('fun.delete_input') }}" class="inline-form"
+                      onsubmit="return confirm('确定要删除这条内容吗？删除后无法恢复。');">
+                    <input type="hidden" name="timestamp" value="{{ input.timestamp }}">
+                    <input type="hidden" name="content" value="{{ input.content }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-sm btn-danger">删除</button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+        <div class="submission-content">{{ input.content_html | safe }}</div>
+    </article>
+    {% endfor %}
+</div>
+{% else %}
+<div class="empty-state">
+    <h3>暂无提交内容</h3>
+    <p>还没有人提交内容，来发布第一条吧。</p>
+    <div class="form-actions" style="justify-content:center;">
+        <a class="btn" href="{{ url_for('fun.submit') }}">提交第一条内容</a>
+        <a class="btn btn-outline" href="{{ url_for('fun.index') }}">返回功能中心</a>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

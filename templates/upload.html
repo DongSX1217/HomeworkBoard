@@ -1,496 +1,448 @@
-<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>文件上传 - 902504</title>
-    <link rel="stylesheet" href="/static/fontawesome-free-6.4.0-web/css/all.min.css">
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
+{% extends "base.html" %}
+{% block title %}文件上传 - {{ site_name }}{% endblock %}
 
-        :root {
-            --primary-color: #4e54c8;
-            --secondary-color: #8f94fb;
-            --success-color: #28a745;
-            --danger-color: #dc3545;
-            --warning-color: #ffc107;
-            --info-color: #17a2b8;
-            --light-color: #f8f9fa;
-            --dark-color: #343a40;
-            --text-color: #333;
-            --border-radius: 12px;
-            --box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
-            --transition: all 0.3s ease;
-        }
+{% block head %}
+<style>
+    .upload-page {
+        max-width: 880px;
+        margin: 0 auto;
+    }
 
-        body {
-            font-family: 'Segoe UI', 'Microsoft YaHei', Tahoma, Geneva, Verdana, sans-serif;
-            line-height: 1.6;
-            color: var(--text-color);
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            min-height: 100vh;
-            padding: 20px;
-        }
+    .upload-tips { margin-bottom: 16px; }
 
-        .container {
-            max-width: 800px;
-            margin: 0 auto;
-        }
+    .upload-tips code,
+    .form-hint code {
+        padding: 1px 6px;
+        border-radius: 5px;
+        background: #eef5ff;
+        color: var(--hb-primary);
+        font-family: Consolas, "Courier New", monospace;
+        font-size: 0.92em;
+    }
 
-        .card {
-            background: white;
-            border-radius: var(--border-radius);
-            box-shadow: var(--box-shadow);
-            padding: 30px;
-            margin-bottom: 20px;
-            transition: var(--transition);
-        }
+    .file-info {
+        margin-top: 16px;
+        padding: 14px 16px;
+        border: 1px solid #e6eef8;
+        border-radius: var(--hb-radius-sm);
+        background: #f8fbff;
+    }
 
-        .card:hover {
-            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
-        }
+    .file-info h3 {
+        margin: 0 0 8px;
+        color: var(--hb-primary);
+        font-size: 1em;
+    }
 
-        .header {
-            text-align: center;
-            margin-bottom: 30px;
-            color: var(--dark-color);
-        }
+    .file-meta-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 20px;
+        color: #475467;
+        font-size: 0.9em;
+        overflow-wrap: anywhere;
+    }
 
-        .header h1 {
-            font-size: 2rem;
-            margin-bottom: 10px;
-        }
+    .progress-container { margin-top: 18px; }
 
-        .upload-area {
-            border: 2px dashed #ccc;
-            border-radius: var(--border-radius);
-            padding: 40px 20px;
-            text-align: center;
-            margin-bottom: 20px;
-            cursor: pointer;
-            transition: var(--transition);
-        }
+    .progress-bar {
+        width: 100%;
+        height: 14px;
+        overflow: hidden;
+        border-radius: 999px;
+        background: #e8eef6;
+    }
 
-        .upload-area:hover {
-            border-color: var(--primary-color);
-            background-color: rgba(78, 84, 200, 0.05);
-        }
+    .progress-fill {
+        width: 0%;
+        height: 100%;
+        border-radius: 999px;
+        background: linear-gradient(90deg, var(--hb-primary), var(--hb-accent));
+        transition: width 0.2s ease;
+    }
 
-        .upload-area i {
-            font-size: 3rem;
-            color: var(--primary-color);
-            margin-bottom: 15px;
-        }
+    .progress-info {
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+        margin-top: 8px;
+        color: #344054;
+        font-size: 0.9em;
+    }
 
-        .upload-area h3 {
-            margin-bottom: 10px;
-            color: var(--dark-color);
-        }
+    .progress-stats {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 4px 10px;
+        margin-top: 4px;
+        color: var(--hb-muted);
+        font-size: 0.84em;
+    }
 
-        .upload-area p {
-            color: #666;
-            margin-bottom: 15px;
-        }
+    .upload-actions { margin-top: 18px; }
 
-        .btn {
-            display: inline-block;
-            padding: 12px 30px;
-            background: var(--primary-color);
-            color: white;
-            border: none;
-            border-radius: var(--border-radius);
-            cursor: pointer;
-            font-size: 1rem;
-            font-weight: 600;
-            transition: var(--transition);
-            text-decoration: none;
-            text-align: center;
-        }
+    .upload-message { margin-top: 16px; }
 
-        .btn:hover {
-            background: #3a40b0;
-            transform: translateY(-2px);
-            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
-        }
+    .upload-extra-links { margin-top: 10px; }
+</style>
+{% endblock %}
 
-        .btn:disabled {
-            background: #ccc;
-            cursor: not-allowed;
-            transform: none;
-            box-shadow: none;
-        }
-
-        .btn-secondary {
-            background: var(--secondary-color);
-        }
-
-        .btn-secondary:hover {
-            background: #7a80e0;
-        }
-
-        .form-group {
-            margin-bottom: 20px;
-        }
-
-        .form-group label {
-            display: block;
-            margin-bottom: 8px;
-            font-weight: 600;
-            color: var(--dark-color);
-        }
-
-        .form-control {
-            width: 100%;
-            padding: 12px 15px;
-            border: 1px solid #ddd;
-            border-radius: var(--border-radius);
-            font-size: 1rem;
-            transition: var(--transition);
-        }
-
-        .form-control:focus {
-            border-color: var(--primary-color);
-            outline: none;
-            box-shadow: 0 0 0 3px rgba(78, 84, 200, 0.2);
-        }
-
-        .alert {
-            padding: 15px;
-            border-radius: var(--border-radius);
-            margin-bottom: 20px;
-        }
-
-        .alert-success {
-            background-color: #d4edda;
-            color: #155724;
-            border: 1px solid #c3e6cb;
-        }
-
-        .alert-danger {
-            background-color: #f8d7da;
-            color: #721c24;
-            border: 1px solid #f5c6cb;
-        }
-
-        .alert-info {
-            background-color: #d1ecf1;
-            color: #0c5460;
-            border: 1px solid #bee5eb;
-        }
-
-        .file-info {
-            background-color: #f8f9fa;
-            border-radius: var(--border-radius);
-            padding: 15px;
-            margin-top: 15px;
-        }
-
-        .file-info h4 {
-            margin-bottom: 10px;
-            color: var(--dark-color);
-        }
-
-        .file-info p {
-            margin-bottom: 5px;
-        }
-
-        .nav {
-            display: flex;
-            justify-content: center;
-            flex-wrap: wrap;
-            gap: 10px;
-            margin-bottom: 30px;
-        }
-
-        .nav a {
-            padding: 10px 20px;
-            background: white;
-            border-radius: 30px;
-            text-decoration: none;
-            color: var(--dark-color);
-            font-weight: 500;
-            transition: var(--transition);
-        }
-
-        .nav a:hover,
-        .nav a.active {
-            background: var(--primary-color);
-            color: white;
-        }
-
-        .text-center {
-            text-align: center;
-        }
-
-        .mb-3 {
-            margin-bottom: 1rem;
-        }
-
-        .mt-3 {
-            margin-top: 1rem;
-        }
-
-        /* 进度条样式 */
-        .progress-container {
-            margin: 20px 0;
-            display: none;
-        }
-
-        .progress-bar {
-            width: 100%;
-            height: 20px;
-            background-color: #f0f0f0;
-            border-radius: 10px;
-            overflow: hidden;
-            margin-bottom: 10px;
-        }
-
-        .progress-fill {
-            height: 100%;
-            background: linear-gradient(90deg, var(--primary-color), var(--secondary-color));
-            width: 0%;
-            transition: width 0.3s ease;
-        }
-
-        .progress-info {
-            display: flex;
-            justify-content: space-between;
-            font-size: 0.9rem;
-            color: var(--dark-color);
-        }
-
-        .progress-stats {
-            display: flex;
-            justify-content: space-between;
-            margin-top: 5px;
-            font-size: 0.9rem;
-            color: #666;
-        }
-
-        @media (max-width: 768px) {
-            .container {
-                padding: 10px;
-            }
-            
-            .card {
-                padding: 20px;
-            }
-            
-            .header h1 {
-                font-size: 1.8rem;
-            }
-        }
-    </style>
-</head>
-<body>
-    <div class="container">
-        <div class="header">
-            <h1><i class="fas fa-file-upload"></i> 文件上传</h1>
-            <p>欢迎，{{ name }} (学号: {{ student_id }})</p>
+{% block content %}
+<div class="upload-page">
+    <div class="page-header">
+        <div>
+            <h1>文件上传</h1>
+            <p>向服务器上传需要托管的文件，上传后可在文件中心预览与下载。</p>
         </div>
-
-        <div class="nav">
-            <a href="{{ url_for('fun_index') }}"><i class="fas fa-home"></i> 功能中心</a>
-            <a href="{{ url_for('fun_submit') }}"><i class="fas fa-paper-plane"></i> 提交文字内容</a>
-            <a href="{{ url_for('file_browser') }}"><i class="fas fa-eye"></i> 查看文件列表</a>
-            <a href="{{ url_for('fun_password') }}"><i class="fas fa-lock"></i> 密码设置</a>
-            <a href="{{ url_for('fun_logout') }}"><i class="fas fa-sign-out-alt"></i> 退出登录</a>
-        </div>
-
-        <div class="card">
-            {% with messages = get_flashed_messages(with_categories=true) %}
-                {% if messages %}
-                    {% for category, message in messages %}
-                        <div class="alert alert-{{ 'danger' if category == 'error' else 'success' if category == 'success' else 'info' }}">
-                            {{ message }}
-                        </div>
-                    {% endfor %}
-                {% endif %}
-            {% endwith %}
-
-            <form id="uploadForm" action="{{ url_for('upload') }}" method="POST" enctype="multipart/form-data">
-                <div class="form-group">
-                    <label for="upload_path">上传路径:</label>
-                    <input type="text" class="form-control" id="upload_path" name="upload_path" placeholder="例如: images/ 或 docs/ (留空则上传到根目录)" value="{{ request.form.upload_path or '' }}">
-                    <small class="form-text text-muted">文件将被上传到 static/ 目录下的指定位置</small>
-                </div>
-
-                <div class="form-group">
-                    <label for="file">选择文件:</label>
-                    <input type="file" class="form-control" id="file" name="file" required>
-                </div>
-
-                <!-- 进度信息区域 -->
-                <div id="progressContainer" class="progress-container">
-                    <div class="progress-bar">
-                        <div class="progress-fill" id="progressFill"></div>
-                    </div>
-                    <div class="progress-info">
-                        <span id="progressPercent">0%</span>
-                        <span id="progressStatus">准备上传...</span>
-                    </div>
-                    <div class="progress-stats">
-                        <span id="uploadedSize">已上传: 0 KB</span>
-                        <span id="uploadSpeed">速度: 0 KB/s</span>
-                    </div>
-                </div>
-
-                <div class="text-center">
-                    <button type="submit" class="btn" id="uploadBtn">
-                        <i class="fas fa-upload"></i> 上传文件
-                    </button>
-                    <a href="{{ url_for('fun_index') }}" class="btn btn-secondary">
-                        <i class="fas fa-arrow-left"></i> 返回主页
-                    </a>
-                </div>
-            </form>
-
-            <div id="fileInfo" class="file-info" style="display: none;">
-                <h4><i class="fas fa-info-circle"></i> 文件信息</h4>
-                <p><strong>文件名:</strong> <span id="fileName"></span></p>
-                <p><strong>文件大小:</strong> <span id="fileSize"></span></p>
-                <p><strong>文件类型:</strong> <span id="fileType"></span></p>
-            </div>
+        <div class="page-actions">
+            <a class="btn btn-outline" href="{{ url_for('files.browser') }}">文件中心</a>
+            <a class="btn btn-outline" href="{{ url_for('fun.index') }}">返回功能中心</a>
         </div>
     </div>
 
-    <script>
-        document.getElementById('file').addEventListener('change', function(e) {
-            const file = e.target.files[0];
-            if (file) {
-                document.getElementById('fileInfo').style.display = 'block';
-                document.getElementById('fileName').textContent = file.name;
-                document.getElementById('fileSize').textContent = formatFileSize(file.size);
-                document.getElementById('fileType').textContent = file.type || '未知';
-            } else {
-                document.getElementById('fileInfo').style.display = 'none';
-            }
-        });
+    <div class="callout upload-tips">
+        <span>只允许上传到 <code>{{ upload_base or 'static/uploads' }}</code> 下；上传后可在 <a href="{{ url_for('files.browser') }}">文件中心</a> 预览 / 下载（需登录）。请勿上传涉密或违法违规内容。</span>
+    </div>
+
+    <section class="card">
+        <form id="uploadForm" action="{{ url_for('fun.upload') }}" method="post" enctype="multipart/form-data">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <div class="form-group">
+                <label for="upload_path">上传路径（可选）</label>
+                <input class="form-control" type="text" id="upload_path" name="upload_path" value="{{ request.form.upload_path or '' }}" placeholder="例如：docs/ 或 images/；留空则上传到 uploads 根目录" autocomplete="off">
+                <small class="form-hint">相对于 <code>{{ upload_base or 'static/uploads' }}</code> 的子目录，只允许上传到该目录下；不要填写上级目录或绝对路径。</small>
+            </div>
+
+            <div class="form-group">
+                <label for="file">选择文件</label>
+                <input class="form-control" type="file" id="file" name="file" required>
+                <small class="form-hint">单个文件最大 {{ max_upload_mb or 1536 }} MB；上传过程会显示进度与速度。</small>
+            </div>
+
+            <div id="fileInfo" class="file-info" hidden>
+                <h3>文件信息</h3>
+                <div class="file-meta-row">
+                    <span><strong>文件名：</strong><span id="fileName"></span></span>
+                    <span><strong>大小：</strong><span id="fileSize"></span></span>
+                    <span><strong>类型：</strong><span id="fileType"></span></span>
+                </div>
+            </div>
+
+            <div id="progressContainer" class="progress-container" hidden>
+                <div class="progress-bar" role="progressbar" aria-label="上传进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                    <div class="progress-fill" id="progressFill"></div>
+                </div>
+                <div class="progress-info">
+                    <span id="progressStatus">准备上传…</span>
+                    <span id="progressPercent">0%</span>
+                </div>
+                <div class="progress-stats">
+                    <span id="uploadedSize">已上传：0 KB</span>
+                    <span id="uploadSpeed">速度：0 KB/s</span>
+                </div>
+            </div>
+
+            <div class="upload-actions">
+                <button type="submit" class="btn" id="uploadBtn">上传文件</button>
+                <a class="btn btn-outline" href="{{ url_for('fun.index') }}">返回功能中心</a>
+            </div>
+
+            <noscript>
+                <div class="callout callout-warning mt-2">
+                    <span>当前浏览器未启用 JavaScript，上传将使用普通表单提交，无法显示进度；提交后页面会刷新并显示结果。</span>
+                </div>
+            </noscript>
+
+            <div class="callout upload-message" id="uploadMessage" role="status" aria-live="polite" hidden></div>
+            <p class="upload-extra-links" id="uploadResultActions" hidden>
+                <a class="btn btn-sm btn-outline" id="uploadResultLink" target="_blank" rel="noopener" hidden>打开刚上传的文件</a>
+                <a class="btn btn-sm btn-outline" href="{{ url_for('files.browser') }}">前往文件中心</a>
+            </p>
+            <p class="upload-extra-links" id="uploadLoginHint" hidden>
+                <a class="btn btn-sm btn-outline" href="{{ url_for('auth.login') }}">重新登录</a>
+            </p>
+        </form>
+    </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    (function () {
+        'use strict';
+
+        var form = document.getElementById('uploadForm');
+        var fileInput = document.getElementById('file');
+        var uploadBtn = document.getElementById('uploadBtn');
+        var progressContainer = document.getElementById('progressContainer');
+        var progressBar = progressContainer ? progressContainer.querySelector('.progress-bar') : null;
+        var progressFill = document.getElementById('progressFill');
+        var progressPercent = document.getElementById('progressPercent');
+        var progressStatus = document.getElementById('progressStatus');
+        var uploadedSizeEl = document.getElementById('uploadedSize');
+        var uploadSpeedEl = document.getElementById('uploadSpeed');
+        var fileInfo = document.getElementById('fileInfo');
+        var fileNameEl = document.getElementById('fileName');
+        var fileSizeEl = document.getElementById('fileSize');
+        var fileTypeEl = document.getElementById('fileType');
+        var messageEl = document.getElementById('uploadMessage');
+        var loginHint = document.getElementById('uploadLoginHint');
+        var resultActions = document.getElementById('uploadResultActions');
+        var resultLink = document.getElementById('uploadResultLink');
+
+        if (!form || !fileInput || !uploadBtn) { return; }
+
+        var MAX_UPLOAD_MB = {{ (max_upload_mb or 1536)|int }};
+        var MAX_SIZE = MAX_UPLOAD_MB * 1024 * 1024;
+        var uploading = false;
+        var selectedFile = null;
 
         function formatFileSize(bytes) {
-            if (bytes === 0) return '0 Bytes';
-            const k = 1024;
-            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
-            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            if (bytes === 0) { return '0 Bytes'; }
+            if (!bytes || bytes < 0) { return '未知'; }
+            var k = 1024;
+            var sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB'];
+            var i = Math.floor(Math.log(bytes) / Math.log(k));
+            if (i >= sizes.length) { i = sizes.length - 1; }
+            if (i < 0) { i = 0; }
             return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
         }
 
-        document.getElementById('uploadForm').addEventListener('submit', function(e) {
-            e.preventDefault();
-            
-            const file = document.getElementById('file').files[0];
-            const uploadBtn = document.getElementById('uploadBtn');
-            const progressContainer = document.getElementById('progressContainer');
-            const progressFill = document.getElementById('progressFill');
-            const progressPercent = document.getElementById('progressPercent');
-            const progressStatus = document.getElementById('progressStatus');
-            const uploadedSizeElement = document.getElementById('uploadedSize');
-            const uploadSpeedElement = document.getElementById('uploadSpeed');
-            
-            if (!file) {
-                alert('请选择要上传的文件');
+        function isOversize(file) {
+            return !!(file && typeof file.size === 'number' && file.size > MAX_SIZE);
+        }
+
+        function showMessage(text, kind) {
+            if (!messageEl) { return; }
+            messageEl.className = 'callout upload-message ' + (kind === 'success' ? 'callout-success' : (kind === 'warning' ? 'callout-warning' : 'callout-danger'));
+            messageEl.textContent = text;
+            messageEl.hidden = false;
+        }
+
+        function hideMessage() {
+            if (messageEl) {
+                messageEl.hidden = true;
+                messageEl.textContent = '';
+            }
+            if (loginHint) { loginHint.hidden = true; }
+            if (resultActions) { resultActions.hidden = true; }
+            if (resultLink) { resultLink.hidden = true; }
+        }
+
+        function setProgress(percent) {
+            var clamped = Math.max(0, Math.min(100, percent));
+            if (progressFill) { progressFill.style.width = clamped + '%'; }
+            if (progressPercent) { progressPercent.textContent = Math.round(clamped) + '%'; }
+            if (progressBar) { progressBar.setAttribute('aria-valuenow', String(Math.round(clamped))); }
+        }
+
+        function resetProgress() {
+            setProgress(0);
+            if (progressStatus) { progressStatus.textContent = '准备上传…'; }
+            if (uploadedSizeEl) { uploadedSizeEl.textContent = '已上传：0 KB'; }
+            if (uploadSpeedEl) { uploadSpeedEl.textContent = '速度：0 KB/s'; }
+        }
+
+        function setButtonBusy(busy) {
+            uploading = busy;
+            uploadBtn.disabled = busy || isOversize(selectedFile);
+            uploadBtn.textContent = busy ? '上传中…' : '上传文件';
+        }
+
+        function getCsrfToken() {
+            if (window.HB && typeof window.HB.csrfToken === 'function') {
+                return window.HB.csrfToken();
+            }
+            var meta = document.querySelector('meta[name="csrf-token"]');
+            return meta ? meta.content : '';
+        }
+
+        function handleSuccess(data) {
+            setProgress(100);
+            if (progressStatus) { progressStatus.textContent = '上传完成'; }
+
+            var message = (data && data.message) ? String(data.message) : '文件上传成功。';
+            if (data && data.filename) { message += ' 文件名：' + data.filename; }
+            var savedPath = data ? (data.path || data.rel_path || '') : '';
+            if (savedPath) { message += '；保存位置：' + savedPath; }
+            showMessage(message, 'success');
+
+            if (resultActions) {
+                resultActions.hidden = false;
+                if (resultLink) {
+                    var url = data && typeof data.url === 'string' ? data.url : '';
+                    // 只接受站内相对路径，避免异常协议。
+                    if (/^\/(?!\/)/.test(url)) {
+                        resultLink.href = url;
+                        resultLink.hidden = false;
+                    } else {
+                        resultLink.hidden = true;
+                    }
+                }
+            }
+
+            form.reset();
+            selectedFile = null;
+            if (fileInfo) { fileInfo.hidden = true; }
+            setButtonBusy(false);
+        }
+
+        function handleErrorStatus(xhr, data) {
+            if (progressStatus) { progressStatus.textContent = '上传失败'; }
+
+            if (xhr.status === 401) {
+                showMessage('登录状态已失效，请重新登录后再上传。', 'error');
+                if (loginHint) { loginHint.hidden = false; }
+                setButtonBusy(false);
                 return;
             }
-            
-            // 检查文件大小 (1.5GB = 1.5 * 1024 * 1024 * 1024 bytes)
-            const maxSize = 1.5 * 1024 * 1024 * 1024; // 1.5GB in bytes
-            if (file.size > maxSize) {
-                alert('文件大小超过1.5GB限制，请选择较小的文件。');
-                return false;
+
+            if (data !== null) {
+                var message = data.error || data.message || '';
+                if (!message) {
+                    if (xhr.status === 413) { message = '文件过大，超过服务器允许的上传限制。'; }
+                    else if (xhr.status === 429) { message = '操作过于频繁，请稍后再试。'; }
+                    else if (xhr.status === 403) { message = '请求被拒绝（可能是安全校验失效或无权访问），请刷新页面后重试。'; }
+                    else if (xhr.status === 400) { message = '上传请求有误，请检查上传路径与所选文件。'; }
+                    else { message = '上传失败（HTTP ' + xhr.status + '），请稍后重试。'; }
+                }
+                showMessage(String(message), 'error');
+                setButtonBusy(false);
+                return;
             }
-            
-            // 显示进度条
-            progressContainer.style.display = 'block';
-            
-            // 禁用上传按钮并显示加载状态
-            uploadBtn.disabled = true;
-            uploadBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> 上传中...';
-            
-            // 创建FormData对象
-            const formData = new FormData(document.getElementById('uploadForm'));
-            
-            // 创建XMLHttpRequest对象
-            const xhr = new XMLHttpRequest();
-            
-            // 记录开始时间
-            let startTime = new Date().getTime();
-            
-            // 监听上传进度
-            xhr.upload.addEventListener('progress', function(e) {
-                if (e.lengthComputable) {
-                    const percentComplete = (e.loaded / e.total) * 100;
-                    
-                    // 更新进度条
-                    progressFill.style.width = percentComplete + '%';
-                    progressPercent.textContent = Math.round(percentComplete) + '%';
-                    
-                    // 更新已上传大小
-                    uploadedSizeElement.textContent = '已上传: ' + formatFileSize(e.loaded) + ' / ' + formatFileSize(e.total);
-                    
-                    // 计算并更新上传速度
-                    const currentTime = new Date().getTime();
-                    const elapsedTime = (currentTime - startTime) / 1000; // 秒
-                    if (elapsedTime > 0) {
-                        const speed = e.loaded / elapsedTime; // bytes per second
-                        uploadSpeedElement.textContent = '速度: ' + formatFileSize(speed) + '/s';
-                    }
-                    
-                    // 更新状态信息
-                    if (percentComplete < 100) {
-                        progressStatus.textContent = '上传中...';
-                    } else {
-                        progressStatus.textContent = '处理中...';
-                    }
+
+            var fallback = '上传失败（HTTP ' + xhr.status + '），请稍后重试。';
+            if (xhr.status === 413) { fallback = '文件过大，超过服务器允许的上传限制。'; }
+            else if (xhr.status === 429) { fallback = '操作过于频繁，请稍后再试。'; }
+            else if (xhr.status === 403) { fallback = '请求被拒绝（可能是安全校验失效或登录状态问题），请刷新页面后重试。'; }
+            else if (xhr.status === 400) { fallback = '上传请求有误，请检查上传路径与所选文件。'; }
+            showMessage(fallback, 'error');
+            setButtonBusy(false);
+        }
+
+        function startUpload(file) {
+            hideMessage();
+            resetProgress();
+            if (progressContainer) { progressContainer.hidden = false; }
+            setButtonBusy(true);
+            if (progressStatus) { progressStatus.textContent = '准备上传…'; }
+
+            var xhr = new XMLHttpRequest();
+            var startTime = Date.now();
+
+            xhr.open('POST', form.action, true);
+            xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
+            xhr.setRequestHeader('Accept', 'application/json');
+            var token = getCsrfToken();
+            if (token) { xhr.setRequestHeader('X-CSRF-Token', token); }
+
+            xhr.upload.addEventListener('progress', function (event) {
+                if (!event.lengthComputable) { return; }
+                var percent = (event.loaded / event.total) * 100;
+                setProgress(percent);
+                if (uploadedSizeEl) {
+                    uploadedSizeEl.textContent = '已上传：' + formatFileSize(event.loaded) + ' / ' + formatFileSize(event.total);
+                }
+                var elapsed = (Date.now() - startTime) / 1000;
+                if (elapsed > 0 && uploadSpeedEl) {
+                    uploadSpeedEl.textContent = '速度：' + formatFileSize(event.loaded / elapsed) + '/s';
+                }
+                if (progressStatus) {
+                    progressStatus.textContent = percent < 100 ? '上传中…' : '处理中…';
                 }
             });
-            
-            // 监听上传完成
-            xhr.addEventListener('load', function() {
-                if (xhr.status === 200) {
-                    progressFill.style.width = '100%';
-                    progressPercent.textContent = '100%';
-                    progressStatus.textContent = '上传完成!';
-                    
-                    // 解析响应并显示结果
-                    try {
-                        const response = JSON.parse(xhr.responseText);
-                        if (response.success) {
-                            alert('文件上传成功!');
-                            // 可以选择重置表单或跳转到其他页面
-                            // window.location.href = response.redirect_url;
-                        } else {
-                            alert('上传失败: ' + response.message);
-                        }
-                    } catch (e) {
-                        // 如果不是JSON响应，可能是重定向或其他响应
-                        alert('上传完成');
-                        // 重新加载页面以显示flash消息
-                        location.reload();
-                    }
-                } else {
-                    alert('上传失败，服务器错误');
+
+            xhr.addEventListener('load', function () {
+                var data = null;
+                try { data = JSON.parse(xhr.responseText); } catch (error) { data = null; }
+                var ok = xhr.status >= 200 && xhr.status < 300;
+
+                if (ok && data && data.success) {
+                    handleSuccess(data);
+                    return;
                 }
-                
-                // 恢复按钮状态
-                uploadBtn.disabled = false;
-                uploadBtn.innerHTML = '<i class="fas fa-upload"></i> 上传文件';
+
+                if (ok && data === null) {
+                    // 收到非 JSON 的 2xx 响应（例如服务端直接重定向/渲染页面）：
+                    // 以刷新页面的方式查看服务端 flash 结果，避免误报成功。
+                    if (progressStatus) { progressStatus.textContent = '处理中…'; }
+                    showMessage('服务器已响应，正在刷新页面以显示上传结果…', 'warning');
+                    window.setTimeout(function () { window.location.reload(); }, 900);
+                    return;
+                }
+
+                handleErrorStatus(xhr, data);
             });
-            
-            // 监听上传错误
-            xhr.addEventListener('error', function() {
-                alert('上传过程中发生错误');
-                uploadBtn.disabled = false;
-                uploadBtn.innerHTML = '<i class="fas fa-upload"></i> 上传文件';
+
+            xhr.addEventListener('error', function () {
+                if (progressStatus) { progressStatus.textContent = '上传失败'; }
+                showMessage('网络异常，上传失败，请检查网络连接后重试。', 'error');
+                setButtonBusy(false);
             });
-            
-            // 发送请求
-            xhr.open('POST', document.getElementById('uploadForm').action);
-            xhr.send(formData);
+
+            xhr.addEventListener('abort', function () {
+                if (progressStatus) { progressStatus.textContent = '已取消'; }
+                showMessage('上传已取消。', 'warning');
+                setButtonBusy(false);
+            });
+
+            xhr.send(new FormData(form));
+        }
+
+        fileInput.addEventListener('change', function () {
+            selectedFile = (fileInput.files && fileInput.files[0]) ? fileInput.files[0] : null;
+            hideMessage();
+            if (!uploading && progressContainer) { progressContainer.hidden = true; }
+
+            if (!selectedFile) {
+                if (fileInfo) { fileInfo.hidden = true; }
+                uploadBtn.disabled = uploading;
+                return;
+            }
+
+            if (fileInfo) { fileInfo.hidden = false; }
+            if (fileNameEl) { fileNameEl.textContent = selectedFile.name; }
+            if (fileSizeEl) { fileSizeEl.textContent = formatFileSize(selectedFile.size); }
+            if (fileTypeEl) { fileTypeEl.textContent = selectedFile.type || '未知'; }
+
+            if (isOversize(selectedFile)) {
+                showMessage('文件大小超过 ' + MAX_UPLOAD_MB + ' MB 限制，请选择较小的文件。', 'error');
+                uploadBtn.disabled = true;
+                return;
+            }
+
+            uploadBtn.disabled = uploading;
         });
-    </script>
-</body>
-</html>
+
+        form.addEventListener('submit', function (event) {
+            if (uploading) {
+                event.preventDefault();
+                return;
+            }
+
+            var file = (fileInput.files && fileInput.files[0]) ? fileInput.files[0] : null;
+            if (!file) {
+                event.preventDefault();
+                showMessage('请选择要上传的文件。', 'warning');
+                fileInput.focus();
+                return;
+            }
+
+            if (isOversize(file)) {
+                event.preventDefault();
+                showMessage('文件大小超过 ' + MAX_UPLOAD_MB + ' MB 限制，请选择较小的文件。', 'error');
+                return;
+            }
+
+            // 不支持 XHR 的极旧浏览器：放行普通表单提交（后端会 flash + 重定向）。
+            if (typeof XMLHttpRequest === 'undefined') { return; }
+
+            event.preventDefault();
+            selectedFile = file;
+            startUpload(file);
+        });
+    })();
+</script>
+{% endblock %}

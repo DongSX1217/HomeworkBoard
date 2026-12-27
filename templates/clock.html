@@ -1,301 +1,261 @@
-<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>响应式时钟</title>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-        
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: linear-gradient(135deg, #1a2a6c, #b21f1f, #fdbb2d);
-            display: flex;
+{% extends "base.html" %}
+{% block title %}在线时钟 - {{ site_name }}{% endblock %}
+
+{% block head %}
+<style>
+    .clock-page {
+        max-width: 880px;
+        margin: 0 auto;
+    }
+
+    .clock-stage {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 22px;
+        padding: 28px 20px;
+        border-radius: var(--hb-radius);
+        background: linear-gradient(135deg, #1a2a6c 0%, #1a5fb4 55%, #2d7bc9 100%);
+        color: #fff;
+        box-shadow: 0 10px 30px rgba(26, 95, 180, 0.25);
+    }
+
+    .clock-wrapper {
+        position: relative;
+        width: 100%;
+        max-width: 420px;
+        aspect-ratio: 1 / 1;
+    }
+
+    #clockCanvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.06);
+        box-shadow: 0 12px 34px rgba(0, 0, 0, 0.28), inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+    }
+
+    .clock-info {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+        width: 100%;
+    }
+
+    .clock-digital {
+        padding: 10px 26px;
+        border-radius: 14px;
+        background: rgba(0, 0, 0, 0.28);
+        font-size: clamp(1.6rem, 5vw, 2.4rem);
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: 2px;
+        line-height: 1.2;
+        white-space: nowrap;
+    }
+
+    .clock-date {
+        padding: 6px 18px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.14);
+        font-size: clamp(0.95rem, 2.6vw, 1.15rem);
+        text-align: center;
+    }
+
+    @media (min-width: 820px) {
+        .clock-stage {
+            flex-direction: row;
             justify-content: center;
-            align-items: center;
-            min-height: 100vh;
-            padding: 20px;
-            color: white;
+            gap: 38px;
         }
-        
-        .clock-container {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            max-width: 800px;
-            width: 100%;
-            gap: 30px;
-        }
-        
-        .clock-title {
-            font-size: 2.5rem;
-            text-align: center;
-            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
-            margin-bottom: 10px;
-        }
-        
+
         .clock-wrapper {
-            position: relative;
-            width: 100%;
-            max-width: 500px;
-            aspect-ratio: 1;
+            flex: 0 0 400px;
+            max-width: 400px;
         }
-        
-        #clockCanvas {
-            width: 100%;
-            height: 100%;
-            border-radius: 50%;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
-            background-color: rgba(255, 255, 255, 0.1);
-            backdrop-filter: blur(10px);
-            border: 2px solid rgba(255, 255, 255, 0.2);
-        }
-        
-        .digital-clock {
-            font-size: 2.5rem;
-            font-weight: bold;
-            text-align: center;
-            background: rgba(0, 0, 0, 0.3);
-            padding: 15px 30px;
-            border-radius: 15px;
-            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
-            letter-spacing: 2px;
-        }
-        
-        .date-display {
-            font-size: 1.5rem;
-            text-align: center;
-            background: rgba(0, 0, 0, 0.2);
-            padding: 10px 20px;
-            border-radius: 10px;
-        }
-        
-        /* 响应式调整 */
-        @media (max-width: 600px) {
-            .clock-title {
-                font-size: 2rem;
-            }
-            
-            .digital-clock {
-                font-size: 1.8rem;
-            }
-            
-            .date-display {
-                font-size: 1.2rem;
-            }
-        }
-        
-        @media (max-width: 400px) {
-            .clock-title {
-                font-size: 1.8rem;
-            }
-            
-            .digital-clock {
-                font-size: 1.5rem;
-            }
-            
-            .date-display {
-                font-size: 1rem;
-            }
-        }
-        
-        /* 横屏优化 */
-        @media (orientation: landscape) and (max-height: 500px) {
-            .clock-container {
-                flex-direction: row;
-                justify-content: space-around;
-                align-items: center;
-                max-width: 100%;
-            }
-            
-            .clock-wrapper {
-                max-width: 40vh;
-            }
-            
-            .clock-info {
-                display: flex;
-                flex-direction: column;
-                gap: 20px;
-            }
-            
-            .clock-title {
-                margin-bottom: 0;
-            }
-        }
-    </style>
-</head>
-<body>
-    <div class="clock-container">
-        <div class="clock-wrapper">
-            <canvas id="clockCanvas"></canvas>
-        </div>
-        <div class="clock-info">
-            <div class="digital-clock" id="digitalClock">00:00:00</div>
-            <div class="date-display" id="dateDisplay">2023年1月1日 星期日</div>
+
+        .clock-info { width: auto; }
+    }
+
+    @media (max-width: 420px) {
+        .clock-stage { padding: 20px 12px; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="clock-page">
+    <div class="page-header">
+        <div>
+            <h1>在线时钟</h1>
+            <p>跟随设备本地时间实时更新</p>
         </div>
     </div>
 
-    <script>
-        // 获取Canvas元素和上下文
-        const canvas = document.getElementById('clockCanvas');
-        const ctx = canvas.getContext('2d');
-        
-        // 获取数字时钟和日期显示元素
-        const digitalClock = document.getElementById('digitalClock');
-        const dateDisplay = document.getElementById('dateDisplay');
-        
-        // 设置Canvas尺寸
+    <section class="card">
+        <div class="clock-stage">
+            <div class="clock-wrapper">
+                <canvas id="clockCanvas" role="img" aria-label="模拟时钟表盘"></canvas>
+            </div>
+            <div class="clock-info">
+                <div class="clock-digital" id="digitalClock">00:00:00</div>
+                <div class="clock-date" id="dateDisplay">正在获取日期…</div>
+            </div>
+        </div>
+    </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    (function () {
+        'use strict';
+
+        var canvas = document.getElementById('clockCanvas');
+        var digitalClock = document.getElementById('digitalClock');
+        var dateDisplay = document.getElementById('dateDisplay');
+        if (!canvas || !digitalClock || !dateDisplay) { return; }
+
+        var ctx = canvas.getContext('2d');
+        if (!ctx) { return; }
+
+        var WEEK_DAYS = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
+        var resizeTimer = null;
+
         function setCanvasSize() {
-            const size = Math.min(canvas.parentElement.offsetWidth, canvas.parentElement.offsetHeight);
-            canvas.width = size;
-            canvas.height = size;
+            var parent = canvas.parentElement;
+            if (!parent) { return; }
+            var rect = parent.getBoundingClientRect();
+            var size = Math.max(1, Math.floor(Math.min(rect.width, rect.height)));
+            if (canvas.width !== size || canvas.height !== size) {
+                canvas.width = size;
+                canvas.height = size;
+            }
         }
-        
-        // 绘制时钟
+
+        function updateDigitalClock(now) {
+            var hours = String(now.getHours()).padStart(2, '0');
+            var minutes = String(now.getMinutes()).padStart(2, '0');
+            var seconds = String(now.getSeconds()).padStart(2, '0');
+            digitalClock.textContent = hours + ':' + minutes + ':' + seconds;
+            dateDisplay.textContent = now.getFullYear() + '年' + (now.getMonth() + 1) + '月' +
+                now.getDate() + '日 ' + WEEK_DAYS[now.getDay()];
+        }
+
         function drawClock() {
-            const now = new Date();
-            const hours = now.getHours();
-            const minutes = now.getMinutes();
-            const seconds = now.getSeconds();
-            const milliseconds = now.getMilliseconds();
-            
-            // 清除Canvas
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-            
-            // 计算半径和中心点
-            const radius = canvas.width / 2;
-            const centerX = canvas.width / 2;
-            const centerY = canvas.height / 2;
-            
-            // 绘制表盘
+            var now = new Date();
+            var hours = now.getHours();
+            var minutes = now.getMinutes();
+            var seconds = now.getSeconds();
+            var milliseconds = now.getMilliseconds();
+
+            var size = canvas.width;
+            var radius = size / 2;
+            var centerX = size / 2;
+            var centerY = size / 2;
+
+            ctx.clearRect(0, 0, size, size);
+
+            // 表盘
             ctx.beginPath();
-            ctx.arc(centerX, centerY, radius * 0.9, 0, 2 * Math.PI);
-            const gradient = ctx.createRadialGradient(centerX, centerY, radius * 0.5, centerX, centerY, radius * 0.9);
-            gradient.addColorStop(0, 'rgba(255, 255, 255, 0.2)');
-            gradient.addColorStop(1, 'rgba(255, 255, 255, 0.05)');
+            ctx.arc(centerX, centerY, radius * 0.92, 0, 2 * Math.PI);
+            var gradient = ctx.createRadialGradient(centerX, centerY, radius * 0.35, centerX, centerY, radius * 0.92);
+            gradient.addColorStop(0, 'rgba(255, 255, 255, 0.16)');
+            gradient.addColorStop(1, 'rgba(255, 255, 255, 0.04)');
             ctx.fillStyle = gradient;
             ctx.fill();
             ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
-            ctx.lineWidth = 2;
+            ctx.lineWidth = Math.max(1, radius * 0.012);
             ctx.stroke();
-            
-            // 绘制刻度
-            for (let i = 0; i < 60; i++) {
-                const angle = (i * 6) * Math.PI / 180;
-                const startRadius = i % 5 === 0 ? radius * 0.75 : radius * 0.8;
-                const endRadius = i % 5 === 0 ? radius * 0.85 : radius * 0.83;
-                
-                const x1 = centerX + startRadius * Math.sin(angle);
-                const y1 = centerY - startRadius * Math.cos(angle);
-                const x2 = centerX + endRadius * Math.sin(angle);
-                const y2 = centerY - endRadius * Math.cos(angle);
-                
+
+            // 刻度
+            for (var i = 0; i < 60; i++) {
+                var angle = (i * 6) * Math.PI / 180;
+                var isHourMark = i % 5 === 0;
+                var startRadius = isHourMark ? radius * 0.76 : radius * 0.81;
+                var endRadius = isHourMark ? radius * 0.86 : radius * 0.84;
                 ctx.beginPath();
-                ctx.moveTo(x1, y1);
-                ctx.lineTo(x2, y2);
-                ctx.strokeStyle = i % 5 === 0 ? 'white' : 'rgba(255, 255, 255, 0.7)';
-                ctx.lineWidth = i % 5 === 0 ? 3 : 1;
+                ctx.moveTo(centerX + startRadius * Math.sin(angle), centerY - startRadius * Math.cos(angle));
+                ctx.lineTo(centerX + endRadius * Math.sin(angle), centerY - endRadius * Math.cos(angle));
+                ctx.strokeStyle = isHourMark ? 'rgba(255, 255, 255, 0.95)' : 'rgba(255, 255, 255, 0.5)';
+                ctx.lineWidth = isHourMark ? Math.max(2, radius * 0.022) : Math.max(1, radius * 0.008);
+                ctx.lineCap = 'round';
                 ctx.stroke();
             }
-            
-            // 绘制数字
-            ctx.font = `bold ${radius * 0.1}px Arial`;
-            ctx.fillStyle = 'white';
+
+            // 数字
+            ctx.font = 'bold ' + Math.round(radius * 0.12) + 'px "Segoe UI", Arial, sans-serif';
+            ctx.fillStyle = '#fff';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
-            for (let i = 1; i <= 12; i++) {
-                const angle = (i * 30) * Math.PI / 180;
-                const x = centerX + radius * 0.7 * Math.sin(angle);
-                const y = centerY - radius * 0.7 * Math.cos(angle);
-                ctx.fillText(i.toString(), x, y);
+            for (var n = 1; n <= 12; n++) {
+                var numberAngle = (n * 30) * Math.PI / 180;
+                ctx.fillText(
+                    String(n),
+                    centerX + radius * 0.67 * Math.sin(numberAngle),
+                    centerY - radius * 0.67 * Math.cos(numberAngle)
+                );
             }
-            
-            // 计算指针角度
-            const secondAngle = (seconds + milliseconds / 1000) * 6 * Math.PI / 180;
-            const minuteAngle = (minutes + seconds / 60) * 6 * Math.PI / 180;
-            const hourAngle = (hours % 12 + minutes / 60) * 30 * Math.PI / 180;
-            
-            // 绘制时针
+
+            // 指针角度
+            var secondAngle = (seconds + milliseconds / 1000) * 6 * Math.PI / 180;
+            var minuteAngle = (minutes + seconds / 60) * 6 * Math.PI / 180;
+            var hourAngle = ((hours % 12) + minutes / 60 + seconds / 3600) * 30 * Math.PI / 180;
+
+            // 时针
             ctx.beginPath();
-            ctx.moveTo(centerX, centerY);
-            ctx.lineTo(
-                centerX + radius * 0.5 * Math.sin(hourAngle),
-                centerY - radius * 0.5 * Math.cos(hourAngle)
-            );
-            ctx.strokeStyle = 'white';
-            ctx.lineWidth = radius * 0.03;
+            ctx.moveTo(centerX - radius * 0.05 * Math.sin(hourAngle), centerY + radius * 0.05 * Math.cos(hourAngle));
+            ctx.lineTo(centerX + radius * 0.5 * Math.sin(hourAngle), centerY - radius * 0.5 * Math.cos(hourAngle));
+            ctx.strokeStyle = '#fff';
+            ctx.lineWidth = Math.max(4, radius * 0.036);
             ctx.lineCap = 'round';
             ctx.stroke();
-            
-            // 绘制分针
+
+            // 分针
             ctx.beginPath();
-            ctx.moveTo(centerX, centerY);
-            ctx.lineTo(
-                centerX + radius * 0.65 * Math.sin(minuteAngle),
-                centerY - radius * 0.65 * Math.cos(minuteAngle)
-            );
-            ctx.strokeStyle = 'white';
-            ctx.lineWidth = radius * 0.02;
+            ctx.moveTo(centerX - radius * 0.06 * Math.sin(minuteAngle), centerY + radius * 0.06 * Math.cos(minuteAngle));
+            ctx.lineTo(centerX + radius * 0.68 * Math.sin(minuteAngle), centerY - radius * 0.68 * Math.cos(minuteAngle));
+            ctx.strokeStyle = '#fff';
+            ctx.lineWidth = Math.max(3, radius * 0.024);
             ctx.lineCap = 'round';
             ctx.stroke();
-            
-            // 绘制秒针
+
+            // 秒针
             ctx.beginPath();
-            ctx.moveTo(centerX, centerY);
-            ctx.lineTo(
-                centerX + radius * 0.75 * Math.sin(secondAngle),
-                centerY - radius * 0.75 * Math.cos(secondAngle)
-            );
-            ctx.strokeStyle = '#ff4444';
-            ctx.lineWidth = radius * 0.01;
+            ctx.moveTo(centerX - radius * 0.12 * Math.sin(secondAngle), centerY + radius * 0.12 * Math.cos(secondAngle));
+            ctx.lineTo(centerX + radius * 0.82 * Math.sin(secondAngle), centerY - radius * 0.82 * Math.cos(secondAngle));
+            ctx.strokeStyle = '#ff6b6b';
+            ctx.lineWidth = Math.max(1.5, radius * 0.012);
             ctx.lineCap = 'round';
             ctx.stroke();
-            
-            // 绘制中心点
+
+            // 中心点
             ctx.beginPath();
-            ctx.arc(centerX, centerY, radius * 0.03, 0, 2 * Math.PI);
-            ctx.fillStyle = '#ff4444';
+            ctx.arc(centerX, centerY, Math.max(5, radius * 0.045), 0, 2 * Math.PI);
+            ctx.fillStyle = '#ff6b6b';
             ctx.fill();
-            
-            // 更新数字时钟
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, Math.max(2, radius * 0.018), 0, 2 * Math.PI);
+            ctx.fillStyle = '#fff';
+            ctx.fill();
+
             updateDigitalClock(now);
         }
-        
-        // 更新数字时钟和日期显示
-        function updateDigitalClock(now) {
-            const hours = String(now.getHours()).padStart(2, '0');
-            const minutes = String(now.getMinutes()).padStart(2, '0');
-            const seconds = String(now.getSeconds()).padStart(2, '0');
-            
-            digitalClock.textContent = `${hours}:${minutes}:${seconds}`;
-            
-            const year = now.getFullYear();
-            const month = now.getMonth() + 1;
-            const date = now.getDate();
-            const day = now.getDay();
-            const weekDays = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
-            
-            dateDisplay.textContent = `${year}年${month}月${date}日 ${weekDays[day]}`;
-        }
-        
-        // 初始化
-        function init() {
+
+        function redraw() {
             setCanvasSize();
             drawClock();
-            
-            // 每秒更新时钟
-            setInterval(drawClock, 100);
-            
-            // 窗口大小改变时调整Canvas尺寸
-            window.addEventListener('resize', setCanvasSize);
         }
-        
-        // 启动时钟
-        init();
-    </script>
-</body>
-</html>
+
+        redraw();
+        window.setInterval(drawClock, 100);
+
+        window.addEventListener('resize', function () {
+            window.clearTimeout(resizeTimer);
+            resizeTimer = window.setTimeout(redraw, 120);
+        });
+    })();
+</script>
+{% endblock %}

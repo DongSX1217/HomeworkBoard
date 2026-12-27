@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}作业公告板暂停维护 - {{ site_name }}{% endblock %}
+
+{% block head %}
+<style>
+    .maintenance-hero {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+        text-align: center;
+    }
+
+    .maintenance-icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 64px;
+        height: 64px;
+        border-radius: 50%;
+        background: #eef5ff;
+        color: var(--hb-primary);
+        font-size: 1.8em;
+    }
+
+    .maintenance-hero h2 {
+        margin: 0;
+        color: var(--hb-primary);
+        font-size: 1.35em;
+    }
+
+    .maintenance-hero p {
+        max-width: 640px;
+        margin: 0;
+        color: var(--hb-muted);
+    }
+
+    .maintenance-body {
+        max-width: 720px;
+        margin: 20px auto 0;
+    }
+
+    .maintenance-body .form-actions { justify-content: center; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>作业公告板暂停维护</h1>
+        <p>暂停期间无法查看、发布或修改作业。</p>
+    </div>
+</div>
+
+<section class="card">
+    <div class="maintenance-hero">
+        <div class="maintenance-icon" aria-hidden="true">🛠️</div>
+        <h2>历史作业数据已保留</h2>
+        <p>作业公告板目前处于暂停维护状态。暂停期间不可查看、发布或修改作业；历史作业数据已保留，不会丢失，恢复访问后即可继续使用。</p>
+    </div>
+
+    <div class="maintenance-body">
+        {% if homework_maintenance_until %}
+        <div class="callout callout-warning">
+            <span><strong>预计恢复时间：</strong>{{ homework_maintenance_until }}</span>
+        </div>
+        {% else %}
+        <div class="callout">
+            <span>恢复时间尚未确定，请留意网站后续通知。</span>
+        </div>
+        {% endif %}
+
+        <div class="callout mt-2">
+            <span>暂停期间，<a href="{{ url_for('notice.page') }}">公告</a>、课表与在线工具仍可正常使用；文件资料需登录后访问。</span>
+        </div>
+
+        <div class="form-actions">
+            <a class="btn" href="{{ url_for('main.homepage') }}">返回首页</a>
+            <a class="btn btn-outline" href="{{ url_for('notice.page') }}">查看公告</a>
+            <a class="btn btn-outline" href="{{ url_for('files.browser') }}">文件中心{% if not current_user %}（需登录）{% endif %}</a>
+        </div>
+    </div>
+</section>
+{% endblock %}

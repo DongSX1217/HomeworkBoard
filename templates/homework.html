@@ -1,95 +1,661 @@
-<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>作业公告板</title>
-    <link rel="stylesheet" href="/static/css/homework.css">
-    <!-- Font Awesome 图标 -->
-    <link rel="stylesheet" href="/static/fontawesome-free-6.4.0-web/css/all.min.css">
-    <script src="/static/js/homework.js"></script>
-</head>
-<body>
-    <div class="container">
-        <button class="home-button" onclick="location.href='/'">主页</button>
-        
-        <h1>人大附中三亚学校高二年级作业公告板</h1>
+{% extends "base.html" %}
+{% block title %}作业公告板 - {{ site_name }}{% endblock %}
 
-        <!-- 显示flash消息 -->
-        {% with messages = get_flashed_messages(with_categories=true) %}
-            {% if messages %}
-                <div class="flash-messages">
-                    {% for category, message in messages %}
-                        <div class="flash-message flash-{{ category }}">{{ message }}</div>
-                    {% endfor %}
-                </div>
-            {% endif %}
-        {% endwith %}
-        
-        <div class="top-buttons">
-            <button onclick="window.open('/homework/publish', '_blank')">添加作业</button>
-            <button onclick="clearAllHomework()">  清空所有作业</button>
-            <button onclick="openSettings()">设置</button>
-            <button onclick="toggleFullscreen()">全屏</button>
+{% block head %}
+<style>
+    /* ===== 作业公告板页面专属样式（仅作用于 #homeworkBoard 内，避免污染 base/app.css） ===== */
+    #homeworkBoard {
+        font-size: 20px;
+        line-height: 1.55;
+    }
+    #homeworkBoard .page-header {
+        align-items: center;
+        margin-bottom: 14px;
+    }
+    #homeworkBoard .page-header h1 {
+        font-size: 1.55em;
+        margin-bottom: 4px;
+    }
+    #homeworkBoard .hw-subtitle {
+        color: #667085;
+        font-size: 0.76em;
+        margin: 0;
+    }
+    #homeworkBoard .hw-actions {
+        gap: 8px;
+    }
+    #homeworkBoard .hw-actions .btn {
+        font-size: 0.78em;
+        padding: 7px 14px;
+    }
+
+    /* 多列布局（列数由 homework.js 根据窗口宽度创建） */
+    #homeworkBoard .columns {
+        display: flex;
+        align-items: flex-start;
+        gap: 14px;
+    }
+    #homeworkBoard .column {
+        flex: 1 1 0;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+    }
+
+    /* 学科卡片 */
+    #homeworkBoard .subject-section {
+        background: #f8fbff;
+        border: 1px solid #e2ecf8;
+        border-radius: 10px;
+        overflow: hidden;
+        margin-bottom: 10px;
+        box-shadow: 0 2px 6px rgba(26, 95, 180, 0.06);
+    }
+    #homeworkBoard .subject-title {
+        background: linear-gradient(135deg, #1a5fb4, #2d7bc9);
+        color: #fff;
+        font-size: 0.92em;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+        padding: 8px 12px;
+    }
+    #homeworkBoard .subject-continued .subject-title {
+        background: linear-gradient(135deg, #2d7bc9, #60a5e8);
+    }
+    #homeworkBoard .homework-list {
+        list-style: none;
+        margin: 0;
+        padding: 4px 10px 8px;
+    }
+    #homeworkBoard .homework-item {
+        padding: 7px 2px;
+        border-bottom: 1px dashed #e3ecf6;
+        break-inside: avoid;
+        page-break-inside: avoid;
+    }
+    #homeworkBoard .homework-item:last-child {
+        border-bottom: 0;
+    }
+    #homeworkBoard .content-wrapper {
+        line-height: 1.55;
+    }
+    #homeworkBoard .content {
+        word-break: break-word;
+        overflow-wrap: anywhere;
+    }
+    #homeworkBoard .content ul,
+    #homeworkBoard .content ol {
+        padding-left: 1.4em;
+        margin: 0.35em 0;
+    }
+    #homeworkBoard .content li {
+        margin: 0.15em 0;
+    }
+    #homeworkBoard .content ul { list-style: disc; }
+    #homeworkBoard .content ol { list-style: decimal; }
+    #homeworkBoard .content ul ul { list-style: circle; }
+    #homeworkBoard .content a {
+        color: #1a5fb4;
+        text-decoration: underline;
+    }
+    #homeworkBoard .labels {
+        display: inline;
+    }
+    #homeworkBoard .label-tag {
+        display: inline-block;
+        margin: 2px 2px 2px 4px;
+        padding: 1px 8px;
+        border-radius: 999px;
+        background: #2d7bc9;
+        color: #fff;
+        font-size: 0.7em;
+        font-weight: 600;
+        line-height: 1.65;
+        vertical-align: middle;
+    }
+    #homeworkBoard .dates-container {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 4px 10px;
+        margin-top: 4px;
+    }
+    #homeworkBoard .deadline {
+        font-size: 0.68em;
+        font-weight: 600;
+        line-height: 1.5;
+    }
+    #homeworkBoard .deadline-overdue { color: #667085; }
+    #homeworkBoard .deadline-today { color: #c0392b; }
+    #homeworkBoard .deadline-future { color: #b9770e; }
+    #homeworkBoard .deadline-unset { color: #1e8e4e; }
+    #homeworkBoard .timestamp {
+        color: #7b8794;
+        font-size: 0.62em;
+        line-height: 1.5;
+    }
+    #homeworkBoard .no-submissions {
+        flex: 1 1 100%;
+        text-align: center;
+        padding: 48px 16px;
+        color: #667085;
+        font-size: 0.9em;
+    }
+
+    /* 编辑 / 删除入口按钮（由 homework.js 动态插入） */
+    #homeworkBoard .edit-button,
+    #homeworkBoard .delete-button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        margin-right: 5px;
+        padding: 0 8px;
+        border-radius: 999px;
+        font: inherit;
+        font-size: 0.95em;
+        font-weight: 600;
+        line-height: 1.7;
+        cursor: pointer;
+        vertical-align: middle;
+        transition: background 0.15s ease, color 0.15s ease;
+    }
+    #homeworkBoard .edit-button {
+        color: #1a5fb4;
+        background: #eaf3ff;
+        border: 1px solid #c7dcf5;
+    }
+    #homeworkBoard .edit-button:hover { background: #d8e9fd; }
+    #homeworkBoard .delete-button {
+        color: #c0392b;
+        background: #fdecea;
+        border: 1px solid #f3c8c3;
+    }
+    #homeworkBoard .delete-button:hover { background: #f9d9d5; }
+
+    /* 全屏模式：以作业板区域作为全屏元素，保留站点头部/导航在普通模式下 */
+    #homeworkBoard.fullscreen,
+    #homeworkBoard:fullscreen,
+    #homeworkBoard:-webkit-full-screen {
+        position: fixed;
+        inset: 0;
+        z-index: 9500;
+        width: 100vw;
+        height: 100vh;
+        max-width: none;
+        margin: 0;
+        border-radius: 0;
+        overflow-y: auto;
+        padding: 16px 20px 28px;
+        background: #f1f5f9;
+        box-shadow: none;
+    }
+    #homeworkBoard.fullscreen .subject-section,
+    #homeworkBoard:fullscreen .subject-section {
+        background: #fff;
+    }
+
+    /* 弹窗（设置 / 快捷布置） */
+    #homeworkBoard .modal {
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 10000;
+        background: rgba(15, 23, 42, 0.45);
+        overflow-y: auto;
+        padding: 18px;
+    }
+    #homeworkBoard .modal-content {
+        position: relative;
+        width: min(100%, 520px);
+        margin: 6vh auto;
+        padding: 24px;
+        background: #fff;
+        border-radius: 16px;
+        box-shadow: 0 24px 60px rgba(15, 23, 42, 0.3);
+        font-size: 16px;
+        line-height: 1.6;
+    }
+    #homeworkBoard .modal-content h2 {
+        color: #1a5fb4;
+        font-size: 1.35em;
+        margin: 0 0 4px;
+        padding-right: 30px;
+    }
+    #homeworkBoard .hw-panel-hint {
+        color: #667085;
+        font-size: 0.86em;
+        margin: 0 0 16px;
+    }
+    #homeworkBoard .modal-content .form-group {
+        margin-bottom: 14px;
+    }
+    #homeworkBoard .modal-content label {
+        display: block;
+        margin-bottom: 6px;
+        color: #344054;
+        font-size: 0.9em;
+        font-weight: 600;
+    }
+    #homeworkBoard .modal-content .form-control {
+        width: 100%;
+        padding: 9px 12px;
+        border: 1px solid #d5dde8;
+        border-radius: 8px;
+        background: #fff;
+        color: #333;
+        font: inherit;
+        font-size: 1em;
+        line-height: 1.5;
+    }
+    #homeworkBoard .modal-content .form-control:focus {
+        outline: none;
+        border-color: #2d7bc9;
+        box-shadow: 0 0 0 3px rgba(45, 123, 201, 0.16);
+    }
+    #homeworkBoard .modal-content textarea.form-control {
+        resize: vertical;
+        min-height: 88px;
+    }
+    #homeworkBoard .close {
+        position: absolute;
+        top: 10px;
+        right: 12px;
+        width: 34px;
+        height: 34px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border: none;
+        border-radius: 50%;
+        background: #f1f5f9;
+        color: #475467;
+        font-size: 24px;
+        line-height: 1;
+        cursor: pointer;
+        z-index: 2;
+    }
+    #homeworkBoard .close:hover {
+        background: #e2e8f0;
+        color: #1f2937;
+    }
+    #homeworkBoard .setting-group {
+        margin-bottom: 14px;
+    }
+    #homeworkBoard .setting-group > label {
+        margin-bottom: 6px;
+    }
+    #homeworkBoard .font-size-control {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    #homeworkBoard .font-size-control .form-control {
+        flex: 1 1 auto;
+        text-align: center;
+    }
+    #homeworkBoard .font-size-btn {
+        flex: 0 0 38px;
+        width: 38px;
+        height: 38px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid #c7dcf5;
+        border-radius: 50%;
+        background: #f4f9ff;
+        color: #1a5fb4;
+        font-size: 1.2em;
+        font-weight: 700;
+        cursor: pointer;
+    }
+    #homeworkBoard .font-size-btn:hover { background: #e3f0ff; }
+    #homeworkBoard .hw-field-hint {
+        margin-top: 5px;
+        color: #667085;
+        font-size: 0.8em;
+    }
+    #homeworkBoard .checkbox-group {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    #homeworkBoard .setting-group .checkbox-group {
+        margin-bottom: 0;
+    }
+    #homeworkBoard .checkbox-group input[type="checkbox"] {
+        width: 18px;
+        height: 18px;
+        margin: 0;
+        accent-color: #1a5fb4;
+        flex: 0 0 auto;
+    }
+    #homeworkBoard .checkbox-group label {
+        margin: 0;
+        font-size: 0.92em;
+        font-weight: 500;
+    }
+    #homeworkBoard .save-settings {
+        width: 100%;
+        margin-top: 4px;
+    }
+
+    /* 快捷布置弹窗 */
+    #homeworkBoard .quick-form .form-group {
+        margin-bottom: 12px;
+    }
+    #homeworkBoard .quick-form .form-control {
+        width: 100%;
+    }
+    #homeworkBoard .common-words-container {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+    #homeworkBoard .words-section {
+        border: 1px solid #e2ecf8;
+        border-radius: 8px;
+        background: #f8fbff;
+        padding: 8px 10px;
+    }
+    #homeworkBoard .words-section .section-title {
+        font-size: 11px;
+        font-weight: 700;
+        color: #475467;
+        margin: 0 0 6px;
+        padding: 0 0 4px;
+        border-bottom: 1px dashed #dbe6f3;
+        line-height: 1.4;
+    }
+    #homeworkBoard .subject-words-section .section-title { color: #1a5fb4; }
+    #homeworkBoard .words-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 5px;
+    }
+    #homeworkBoard .word-grid-btn {
+        min-height: 28px;
+        padding: 3px 4px;
+        border: 1px solid #cfe0f3;
+        border-radius: 6px;
+        background: #fff;
+        color: #1a5fb4;
+        font: inherit;
+        font-size: 11px;
+        line-height: 1.3;
+        text-align: center;
+        word-break: break-word;
+        white-space: normal;
+        overflow: hidden;
+        cursor: pointer;
+    }
+    #homeworkBoard .global-word {
+        border-color: #dbe3ec;
+        color: #475467;
+    }
+    #homeworkBoard .word-grid-btn:hover {
+        background: #eef5ff;
+        border-color: #9fc2ea;
+    }
+    #homeworkBoard .word-grid-btn:active {
+        background: #1a5fb4;
+        color: #fff;
+    }
+    #homeworkBoard .no-words-hint {
+        grid-column: 1 / -1;
+        padding: 8px;
+        color: #7b8794;
+        font-size: 11px;
+        font-style: italic;
+        text-align: center;
+    }
+    #homeworkBoard .labels-checkbox-container {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+        gap: 6px;
+        max-height: 132px;
+        overflow-y: auto;
+        padding: 8px;
+        border: 1px solid #e2ecf8;
+        border-radius: 8px;
+        background: #f8fbff;
+    }
+    #homeworkBoard .label-checkbox-item {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        margin: 0;
+        padding: 2px;
+        font-size: 12px;
+        cursor: pointer;
+    }
+    #homeworkBoard .label-checkbox-item input {
+        accent-color: #1a5fb4;
+        flex: 0 0 auto;
+    }
+    #homeworkBoard .label-preview {
+        display: inline-block;
+        max-width: 100%;
+        padding: 2px 7px;
+        border-radius: 999px;
+        color: #fff;
+        font-size: 11px;
+        font-weight: 600;
+        line-height: 1.5;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    #homeworkBoard .date-quick-buttons {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 6px;
+        margin-bottom: 8px;
+    }
+    #homeworkBoard .date-quick-buttons .btn {
+        padding: 5px 6px;
+        font-size: 0.82em;
+    }
+    #homeworkBoard .date-btn.clear {
+        color: #c0392b;
+        border-color: #f0c9c4;
+        background: #fff;
+    }
+    #homeworkBoard .date-input {
+        display: block;
+    }
+    #homeworkBoard .form-buttons {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: 8px;
+        margin-top: 14px;
+    }
+    #homeworkBoard .form-buttons .btn {
+        font-size: 0.86em;
+        padding: 8px 14px;
+    }
+
+    /* 宽屏下两个快捷布置窗口左右并排（与旧版行为一致） */
+    @media (min-width: 1024px) {
+        #homeworkBoard #quickPublishModal .quick-publish-left {
+            margin-left: 4vw;
+            margin-right: auto;
+            width: min(44vw, 440px);
+        }
+        #homeworkBoard #quickPublishModal2 .quick-publish-right {
+            margin-left: auto;
+            margin-right: 4vw;
+            width: min(44vw, 440px);
+        }
+    }
+
+    /* 快捷布置悬浮按钮（由 homework.js 动态创建） */
+    #homeworkBoard .quick-publish-float-button {
+        position: fixed;
+        right: 26px;
+        bottom: 26px;
+        z-index: 9000;
+        width: 56px;
+        height: 56px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: none;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #1a5fb4, #2d7bc9);
+        color: #fff;
+        font-size: 30px;
+        font-weight: 500;
+        line-height: 1;
+        cursor: pointer;
+        box-shadow: 0 8px 22px rgba(26, 95, 180, 0.4);
+        touch-action: manipulation;
+    }
+    #homeworkBoard .quick-publish-float-button:hover {
+        transform: scale(1.06);
+        background: linear-gradient(135deg, #124a8f, #1a5fb4);
+    }
+
+    /* 动态消息提示（清空作业结果等），不重复渲染 base 的 flash */
+    #homeworkBoard .hw-toast-stack {
+        position: fixed;
+        top: 16px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 10050;
+        width: min(92vw, 460px);
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        pointer-events: none;
+    }
+    #homeworkBoard .hw-toast-stack .flash {
+        box-shadow: 0 10px 30px rgba(15, 23, 42, 0.16);
+        pointer-events: auto;
+    }
+
+    @media (max-width: 600px) {
+        #homeworkBoard {
+            padding: 18px;
+        }
+        #homeworkBoard .page-header {
+            align-items: flex-start;
+        }
+        #homeworkBoard .hw-actions {
+            width: 100%;
+        }
+        #homeworkBoard .hw-actions .btn {
+            flex: 1 1 auto;
+        }
+        #homeworkBoard .columns {
+            flex-direction: column;
+        }
+        #homeworkBoard .column {
+            width: 100%;
+            flex: 1 1 auto;
+        }
+        #homeworkBoard .modal-content {
+            margin: 2vh auto;
+            padding: 18px;
+        }
+        #homeworkBoard .words-grid {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+        #homeworkBoard .quick-publish-float-button {
+            right: 16px;
+            bottom: 16px;
+            width: 50px;
+            height: 50px;
+            font-size: 26px;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+{% set subject_list = subjects if subjects is defined and subjects else [] %}
+{% set label_list = labels if labels is defined and labels else [] %}
+<section class="hw-board card" id="homeworkBoard" aria-label="作业公告板">
+    <div class="page-header hw-header">
+        <div>
+            <h1>作业公告板</h1>
+            <p class="hw-subtitle">人大附中三亚学校高二年级 · 页面会自动刷新，最近更新的作业排在最前</p>
         </div>
-        <div class="columns" id="homeworkContainer">
-            {% if submissions %}
-                {% for subject, subject_submissions in submissions.items() %}
-                <div class="subject-section">
-                    <div class="subject-title">{{ subject }}</div>
-                    <ul class="homework-list">
-                        {% for submission in subject_submissions %}
-                        <li class="homework-item" data-deadline="{{ submission.deadline }}">
-                            <div class="content-wrapper">
-                                <span class="content">{{ submission.content | replace('\r\n', '<br>') | replace('\n', '<br>') | replace('\r', '<br>') | safe }}</span>
-                                <span class="labels">
-                                    {% set submission_label_ids = submission.label_ids if submission.label_ids is defined else [] %}
-                                    {% if submission_label_ids %}
-                                        {% for label_id in submission_label_ids %}
-                                            {% set label_obj = (labels | selectattr('id', 'equalto', label_id) | first) %}
-                                            <span class="label-tag" {% if label_obj %}style="background-color: {{ label_obj.color }}"{% endif %}>
-                                                {% if label_obj %}{{ label_obj.name }}{% else %}未知标签{% endif %}
-                                            </span>
-                                        {% endfor %}
-                                    {% else %}
-                                        {% for label_name in submission.labels %}
-                                            {% set label_obj = (labels | selectattr('name', 'equalto', label_name) | first) %}
-                                            <span class="label-tag" {% if label_obj %}style="background-color: {{ label_obj.color }}"{% endif %}>{{ label_name }}</span>
-                                        {% endfor %}
-                                    {% endif %}
-                                </span>
-                            </div>
-                            <div class="dates-container">
-                                <div class="deadline">截止日期: {{ submission.deadline[5:] }}</div>
-                                <div class="timestamp">发布时间: {{ submission.timestamp[5:-3] }}</div>
-                            </div>
-                        </li>
-                        {% endfor %}
-                    </ul>
-                </div>
-                {% endfor %}
-            {% else %}
-                <div class="no-submissions">暂无作业信息</div>
-            {% endif %}
+        <div class="page-actions hw-actions">
+            <button type="button" class="btn btn-sm btn-primary" onclick="window.open('{{ url_for('homework.publish') }}', '_blank')">添加作业</button>
+            <button type="button" class="btn btn-sm btn-outline" onclick="openSettings()">设置</button>
+            <button type="button" class="btn btn-sm btn-outline" id="fullscreenToggleBtn" onclick="toggleFullscreen()">全屏</button>
+            <button type="button" class="btn btn-sm btn-danger" onclick="clearAllHomework()">清空所有作业</button>
         </div>
     </div>
 
+    <div class="columns" id="homeworkContainer">
+        {% if submissions %}
+        <div class="column">
+            {% for subject, subject_submissions in submissions.items() %}
+            <div class="subject-section">
+                <div class="subject-title">{{ subject }}</div>
+                <ul class="homework-list">
+                    {% for submission in subject_submissions %}
+                    {% set submission_content = submission.content if submission.content is defined and submission.content else '' %}
+                    {% set submission_deadline = submission.deadline if submission.deadline is defined and submission.deadline else '' %}
+                    {% set submission_timestamp = submission.timestamp if submission.timestamp is defined and submission.timestamp else '' %}
+                    {% set submission_label_ids = submission.label_ids if submission.label_ids is defined and submission.label_ids else [] %}
+                    {% set submission_labels = submission.labels if submission.labels is defined and submission.labels else [] %}
+                    <li class="homework-item" data-deadline="{{ submission_deadline }}">
+                        <div class="content-wrapper">
+                            <span class="content">{{ submission_content | replace('\r\n', '<br>') | replace('\n', '<br>') | replace('\r', '<br>') | safe }}</span>
+                            <span class="labels">
+                                {% if submission_label_ids %}
+                                    {% for label_id in submission_label_ids %}
+                                        {% set label_obj = (label_list | selectattr('id', 'equalto', label_id) | first) %}
+                                        <span class="label-tag" {% if label_obj %}style="background-color: {{ label_obj.color }}"{% endif %}>
+                                            {% if label_obj %}{{ label_obj.name }}{% else %}未知标签{% endif %}
+                                        </span>
+                                    {% endfor %}
+                                {% else %}
+                                    {% for label_name in submission_labels %}
+                                        {% set label_obj = (label_list | selectattr('name', 'equalto', label_name) | first) %}
+                                        <span class="label-tag" {% if label_obj %}style="background-color: {{ label_obj.color }}"{% endif %}>{{ label_name }}</span>
+                                    {% endfor %}
+                                {% endif %}
+                            </span>
+                        </div>
+                        <div class="dates-container">
+                            <div class="deadline">截止日期: {{ submission_deadline[5:] if submission_deadline else '未设置' }}</div>
+                            <div class="timestamp">发布时间: {{ submission_timestamp[5:-3] if submission_timestamp else '' }}</div>
+                        </div>
+                    </li>
+                    {% endfor %}
+                </ul>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="no-submissions">暂无作业信息</div>
+        {% endif %}
+    </div>
+
     <!-- 设置弹窗 -->
-    <div id="settingsModal" class="modal">
+    <div id="settingsModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
         <div class="modal-content">
-            <span class="close" onclick="closeSettings()">&times;</span>
-            <h2>设置</h2>
+            <button type="button" class="close" onclick="closeSettings()" aria-label="关闭设置">&times;</button>
+            <h2 id="settingsModalTitle">设置</h2>
+            <p class="hw-panel-hint">设置保存在本机浏览器中，仅影响当前设备。</p>
             <div class="setting-group">
-                <label for="refreshInterval">刷新间隔（秒）：</label>
-                <input type="number" id="refreshInterval" min="10" max="3600" value="60">
+                <label for="refreshInterval">刷新间隔（秒）</label>
+                <input type="number" id="refreshInterval" class="form-control" min="20" max="3600" step="1" value="600">
+                <div class="hw-field-hint">自动刷新间隔，可设置 20–3600 秒。</div>
             </div>
             <div class="setting-group">
-                <label for="fontSize">字体大小（px）：</label>
+                <label for="fontSize">字体大小（px）</label>
                 <div class="font-size-control">
-                    <button type="button" class="font-size-btn" onclick="adjustFontSize(-1)">-</button>
-                    <input type="number" id="fontSize" min="10" max="50" value="20">
-                    <button type="button" class="font-size-btn" onclick="adjustFontSize(1)">+</button>
+                    <button type="button" class="font-size-btn" onclick="adjustFontSize(-1)" aria-label="减小字体">&minus;</button>
+                    <input type="number" id="fontSize" class="form-control" min="5" max="50" step="1" value="20">
+                    <button type="button" class="font-size-btn" onclick="adjustFontSize(1)" aria-label="增大字体">+</button>
                 </div>
+                <div class="hw-field-hint">仅调整作业公告板区域字体，范围 5–50 像素。</div>
             </div>
             <div class="setting-group">
                 <div class="checkbox-group">
@@ -112,36 +678,36 @@
             <div class="setting-group">
                 <div class="checkbox-group">
                     <input type="checkbox" id="quickPublishButton">
-                    <label for="quickPublishButton"><s>显示快捷布置作业按钮</s>（未完工，尚不可用）</label>
+                    <label for="quickPublishButton">显示快捷布置按钮（右下角悬浮按钮）</label>
                 </div>
             </div>
-            <button class="save-settings" onclick="saveSettings()">保存设置</button>
+            <button type="button" class="btn btn-primary btn-block save-settings" onclick="saveSettings()">保存设置</button>
         </div>
     </div>
 
     <!-- 第一个快捷布置弹窗 -->
-    <div id="quickPublishModal" class="modal">
+    <div id="quickPublishModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="quickPublishTitle">
         <div class="modal-content quick-publish-modal quick-publish-left">
-            <span class="close" onclick="closeQuickPublishModal()">&times;</span>
-            <h2>快捷布置作业 1</h2>
-            
-            <form id="quickPublishForm" class="quick-form">
+            <button type="button" class="close" onclick="closeQuickPublishModal()" aria-label="关闭快捷布置">&times;</button>
+            <h2 id="quickPublishTitle">快捷布置作业 1</h2>
+            <form id="quickPublishForm" class="quick-form" onsubmit="return false;">
                 <!-- 学科选择 -->
                 <div class="form-group">
                     <label for="quickSubject">学科：</label>
                     <select id="quickSubject" class="form-control subject-select">
-                        {% for subject in subjects %}
-                        <option value="{{ subject.name }}">{{ subject.name }}</option>
+                        {% for subject in subject_list %}
+                        {% set subject_name = subject.name if subject.name is defined else subject %}
+                        <option value="{{ subject_name }}">{{ subject_name }}</option>
                         {% endfor %}
                     </select>
                 </div>
-                
+
                 <!-- 作业内容 -->
                 <div class="form-group">
                     <label for="quickContent">作业内容：</label>
                     <textarea id="quickContent" class="form-control" rows="3" placeholder="请输入作业内容..."></textarea>
                 </div>
-                
+
                 <!-- 常用词宫格 -->
                 <div class="form-group">
                     <label>常用词：</label>
@@ -149,12 +715,12 @@
                         <!-- 常用词将通过JavaScript动态生成 -->
                     </div>
                 </div>
-                
+
                 <!-- 标签选择 -->
                 <div class="form-group">
-                    <label for="quickLabels">标签：</label>
+                    <label>标签：</label>
                     <div class="labels-checkbox-container" id="quickLabelsContainer">
-                        {% for label in labels %}
+                        {% for label in label_list %}
                         <label class="label-checkbox-item">
                             <input type="checkbox" value="{{ label.id }}" class="label-checkbox">
                             <span class="label-preview" style="background-color: {{ label.color }}">{{ label.name }}</span>
@@ -162,52 +728,52 @@
                         {% endfor %}
                     </div>
                 </div>
-                
+
                 <!-- 截止日期快捷选择 -->
                 <div class="form-group">
                     <label for="quickDeadline">截止日期：</label>
                     <div class="date-quick-buttons">
-                        <button type="button" class="date-btn" onclick="setQuickDate('today')">今日</button>
-                        <button type="button" class="date-btn" onclick="setQuickDate('tomorrow')">明日</button>
-                        <button type="button" class="date-btn" onclick="setQuickDate('custom')">其他</button>
-                        <button type="button" class="date-btn clear" onclick="clearQuickDate()">清空</button>
+                        <button type="button" class="btn btn-sm btn-outline date-btn" onclick="setQuickDate('today')">今日</button>
+                        <button type="button" class="btn btn-sm btn-outline date-btn" onclick="setQuickDate('tomorrow')">明日</button>
+                        <button type="button" class="btn btn-sm btn-outline date-btn" onclick="setQuickDate('custom')">其他</button>
+                        <button type="button" class="btn btn-sm btn-outline date-btn clear" onclick="clearQuickDate()">清空</button>
                     </div>
                     <input type="date" id="quickDeadline" class="form-control date-input">
                 </div>
-                
+
                 <!-- 提交按钮 -->
                 <div class="form-buttons">
-                    <button type="button" class="btn-cancel" onclick="closeQuickPublishModal()">取消</button>
-                    <button type="button" class="btn-open-second" onclick="openSecondModalFromFirst()">打开第二个窗口</button>
-                    <button type="button" class="btn-submit" onclick="submitQuickPublish()">发布</button>
+                    <button type="button" class="btn btn-sm btn-secondary" onclick="closeQuickPublishModal()">取消</button>
+                    <button type="button" class="btn btn-sm btn-outline" onclick="openSecondModalFromFirst()">打开第二个窗口</button>
+                    <button type="button" class="btn btn-sm btn-primary" onclick="submitQuickPublish()">发布</button>
                 </div>
             </form>
         </div>
     </div>
 
     <!-- 第二个快捷布置弹窗 -->
-    <div id="quickPublishModal2" class="modal">
+    <div id="quickPublishModal2" class="modal" role="dialog" aria-modal="true" aria-labelledby="quickPublishTitle2">
         <div class="modal-content quick-publish-modal quick-publish-right">
-            <span class="close" onclick="closeQuickPublishModal2()">&times;</span>
-            <h2>快捷布置作业 2</h2>
-            
-            <form id="quickPublishForm2" class="quick-form">
+            <button type="button" class="close" onclick="closeQuickPublishModal2()" aria-label="关闭快捷布置">&times;</button>
+            <h2 id="quickPublishTitle2">快捷布置作业 2</h2>
+            <form id="quickPublishForm2" class="quick-form" onsubmit="return false;">
                 <!-- 学科选择 -->
                 <div class="form-group">
                     <label for="quickSubject2">学科：</label>
                     <select id="quickSubject2" class="form-control subject-select">
-                        {% for subject in subjects %}
-                        <option value="{{ subject.name }}">{{ subject.name }}</option>
+                        {% for subject in subject_list %}
+                        {% set subject_name = subject.name if subject.name is defined else subject %}
+                        <option value="{{ subject_name }}">{{ subject_name }}</option>
                         {% endfor %}
                     </select>
                 </div>
-                
+
                 <!-- 作业内容 -->
                 <div class="form-group">
                     <label for="quickContent2">作业内容：</label>
                     <textarea id="quickContent2" class="form-control" rows="3" placeholder="请输入作业内容..."></textarea>
                 </div>
-                
+
                 <!-- 常用词宫格 -->
                 <div class="form-group">
                     <label>常用词：</label>
@@ -215,12 +781,12 @@
                         <!-- 常用词将通过JavaScript动态生成 -->
                     </div>
                 </div>
-                
+
                 <!-- 标签选择 -->
                 <div class="form-group">
-                    <label for="quickLabels2">标签：</label>
+                    <label>标签：</label>
                     <div class="labels-checkbox-container" id="quickLabelsContainer2">
-                        {% for label in labels %}
+                        {% for label in label_list %}
                         <label class="label-checkbox-item">
                             <input type="checkbox" value="{{ label.id }}" class="label-checkbox">
                             <span class="label-preview" style="background-color: {{ label.color }}">{{ label.name }}</span>
@@ -228,27 +794,34 @@
                         {% endfor %}
                     </div>
                 </div>
-                
+
                 <!-- 截止日期快捷选择 -->
                 <div class="form-group">
                     <label for="quickDeadline2">截止日期：</label>
                     <div class="date-quick-buttons">
-                        <button type="button" class="date-btn" onclick="setQuickDate2('today')">今日</button>
-                        <button type="button" class="date-btn" onclick="setQuickDate2('tomorrow')">明日</button>
-                        <button type="button" class="date-btn" onclick="setQuickDate2('custom')">其他</button>
-                        <button type="button" class="date-btn clear" onclick="clearQuickDate2()">清空</button>
+                        <button type="button" class="btn btn-sm btn-outline date-btn" onclick="setQuickDate2('today')">今日</button>
+                        <button type="button" class="btn btn-sm btn-outline date-btn" onclick="setQuickDate2('tomorrow')">明日</button>
+                        <button type="button" class="btn btn-sm btn-outline date-btn" onclick="setQuickDate2('custom')">其他</button>
+                        <button type="button" class="btn btn-sm btn-outline date-btn clear" onclick="clearQuickDate2()">清空</button>
                     </div>
                     <input type="date" id="quickDeadline2" class="form-control date-input">
                 </div>
-                
+
                 <!-- 提交按钮 -->
                 <div class="form-buttons">
-                    <button type="button" class="btn-cancel" onclick="closeQuickPublishModal2()">取消</button>
-                    <button type="button" class="btn-open-first" onclick="openFirstModalFromSecond()">打开第一个窗口</button>
-                    <button type="button" class="btn-submit" onclick="submitQuickPublish2()">发布</button>
+                    <button type="button" class="btn btn-sm btn-secondary" onclick="closeQuickPublishModal2()">取消</button>
+                    <button type="button" class="btn btn-sm btn-outline" onclick="openFirstModalFromSecond()">打开第一个窗口</button>
+                    <button type="button" class="btn btn-sm btn-primary" onclick="submitQuickPublish2()">发布</button>
                 </div>
             </form>
         </div>
     </div>
-</body>
-</html>
+
+    <!-- 动态消息容器（由 homework.js 写入，区别于 base 渲染的 flash） -->
+    <div id="hwFlash" class="hw-toast-stack" aria-live="polite"></div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/homework.js') }}"></script>
+{% endblock %}

@@ -1,143 +1,166 @@
-<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>删除作业确认</title>
-    <link href="/static/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="/static/fontawesome-free-6.4.0-web/css/all.min.css">
-    <style>
-        body {
-            background-color: #f8f9fa;
-            padding-top: 20px;
+{% extends "base.html" %}
+{% block title %}确认删除作业 - {{ site_name }}{% endblock %}
+
+{% block head %}
+<style>
+    .hw-form-page {
+        max-width: 900px;
+        margin: 0 auto;
+    }
+    .hw-detail-list {
+        display: flex;
+        flex-direction: column;
+        margin-bottom: 6px;
+    }
+    .hw-detail-row {
+        display: grid;
+        grid-template-columns: 110px minmax(0, 1fr);
+        gap: 12px;
+        padding: 11px 0;
+        border-bottom: 1px dashed #e6edf6;
+    }
+    .hw-detail-row:last-child { border-bottom: 0; }
+    .hw-detail-label {
+        color: #667085;
+        font-size: 0.9em;
+        font-weight: 600;
+        line-height: 1.6;
+    }
+    .hw-detail-value {
+        min-width: 0;
+        line-height: 1.65;
+        overflow-wrap: anywhere;
+    }
+    .hw-detail-value .badge {
+        margin: 2px 4px 2px 0;
+    }
+    .hw-content-text {
+        white-space: pre-wrap;
+    }
+    @media (max-width: 560px) {
+        .hw-detail-row {
+            grid-template-columns: 1fr;
+            gap: 2px;
         }
-        .card {
-            margin-bottom: 20px;
-            border-radius: 10px;
-            box-shadow: 0 0 10px rgba(0,0,0,0.05);
-        }
-        .badge {
-            margin-right: 5px;
-        }
-        .back-btn {
-            margin-bottom: 20px;
-        }
-    </style>
-</head>
-<body>
-    <div class="container">
-        <div class="back-btn">
-            <a href="{{ url_for('view_submissions') }}" class="btn btn-outline-primary"><i class="fas fa-arrow-left me-1"></i>返回列表</a>
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+{% set label_list = labels if labels is defined and labels else [] %}
+{% set homework_labels = homework.labels if homework.labels is defined and homework.labels else [] %}
+<div class="hw-form-page">
+    <div class="page-header">
+        <div>
+            <h1>确认删除作业</h1>
+            <p>删除后无法恢复，请谨慎操作。</p>
         </div>
-        
-        <div class="row justify-content-center">
-            <div class="col-lg-8">
-                <div class="form-container">
-                    <h2 class="text-center mb-4">确认删除作业</h2>
-                    <div class="alert alert-danger" role="alert">
-                        <h4 class="alert-heading">您确定要删除这个作业吗？</h4>
-                        <p>删除后将无法恢复，请谨慎操作。</p>
-                    </div>
-                    
-                    <div class="card mb-3">
-                        <div class="card-header">
-                            <strong>学科</strong>
-                        </div>
-                        <div class="card-body">
-                            {{ homework.subject }}
-                        </div>
-                    </div>
-                    
-                    <div class="card mb-3">
-                        <div class="card-header">
-                            <strong>作业内容</strong>
-                        </div>
-                        <div class="card-body">
-                            {{ homework.content }}
-                        </div>
-                    </div>
-                    
-                    <div class="card mb-3">
-                        <div class="card-header">
-                            <strong>标签</strong>
-                        </div>
-                        <div class="card-body">
-                            {% if homework.labels %}
-                                {% for label in homework.labels %}
-                                    <span class="badge bg-primary me-1">{{ label }}</span>
-                                {% endfor %}
-                            {% else %}
-                                <span class="text-muted">无标签</span>
-                            {% endif %}
-                        </div>
-                    </div>
-                    
-                    <div class="card mb-3">
-                        <div class="card-header">
-                            <strong>截止日期</strong>
-                        </div>
-                        <div class="card-body">
-                            {{ homework.deadline if homework.deadline else '无截止日期' }}
-                        </div>
-                    </div>
-                    
-                    <form method="POST" action="{{ url_for('delete_homework', homework_id=homework.id) }}" id="deleteForm">
-                        <input type="hidden" name="confirm" value="1">
-                        
-                        <div class="d-grid gap-2 d-md-flex justify-content-md-end">
-                            <a href="{{ url_for('view_submissions') }}" class="btn btn-outline-secondary me-md-2"><i class="fas fa-times me-1"></i>取消</a>
-                            <button type="submit" class="btn btn-danger"><i class="fas fa-trash me-1"></i>确认删除</button>
-                        </div>
-                    </form>
-                </div>
-            </div>
+        <div class="page-actions">
+            <a class="btn btn-sm btn-outline" href="{{ url_for('homework.submissions') }}">返回提交记录</a>
+            <a class="btn btn-sm btn-outline" href="{{ url_for('homework.board') }}">作业公告板</a>
         </div>
     </div>
 
-    <div class="modal fade" id="successModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title">删除成功</h5>
-                </div>
-                <div class="modal-body">
-                    <p>作业已成功删除！</p>
-                    <p>此窗口将在 <span id="countdown">5</span> 秒后自动关闭。</p>
-                </div>
+    <div class="card">
+        <div class="callout callout-danger mb-2">
+            <div>
+                <strong>您确定要删除这个作业吗？</strong>
+                <div>删除后将无法恢复。确认删除会立即从作业公告板移除该作业。</div>
             </div>
         </div>
-    </div>
 
-    <script>
-        document.getElementById('deleteForm').addEventListener('submit', function(e) {
-            e.preventDefault();
-            
-            // 提交删除请求
-            fetch(this.action, {
-                method: 'POST',
-                body: new FormData(this),
-                headers: {
-                    'X-Requested-With': 'XMLHttpRequest'
+        <div class="hw-detail-list">
+            <div class="hw-detail-row">
+                <div class="hw-detail-label">学科</div>
+                <div class="hw-detail-value">{{ homework.subject if homework.subject is defined else '' }}</div>
+            </div>
+            <div class="hw-detail-row">
+                <div class="hw-detail-label">作业内容</div>
+                <div class="hw-detail-value hw-content-text">{{ homework.content if homework.content is defined else '' }}</div>
+            </div>
+            <div class="hw-detail-row">
+                <div class="hw-detail-label">标签</div>
+                <div class="hw-detail-value">
+                    {% if homework_labels %}
+                        {% for label_name in homework_labels %}
+                        {% set label_obj = (label_list | selectattr('name', 'equalto', label_name) | first) %}
+                        <span class="badge" {% if label_obj %}style="background-color: {{ label_obj.color }};color:#fff"{% endif %}>{{ label_name }}</span>
+                        {% endfor %}
+                    {% else %}
+                        <span class="muted">无标签</span>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="hw-detail-row">
+                <div class="hw-detail-label">截止日期</div>
+                <div class="hw-detail-value">{{ homework.deadline if homework.deadline is defined and homework.deadline else '无截止日期' }}</div>
+            </div>
+        </div>
+
+        <form method="POST" action="{{ url_for('homework.delete', homework_id=homework.id) }}" id="deleteForm">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="confirm" value="1">
+
+            <div class="form-actions">
+                <a href="{{ url_for('homework.submissions') }}" class="btn btn-outline">取消</a>
+                <button type="submit" class="btn btn-danger">确认删除</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+    'use strict';
+
+    function getCsrfToken() {
+        if (window.HB && typeof window.HB.csrfToken === 'function') {
+            return window.HB.csrfToken();
+        }
+        const meta = document.querySelector('meta[name="csrf-token"]');
+        return meta ? meta.content : '';
+    }
+
+    const deleteForm = document.getElementById('deleteForm');
+    if (!deleteForm) return;
+
+    deleteForm.addEventListener('submit', function (event) {
+        event.preventDefault();
+
+        const submitButton = deleteForm.querySelector('button[type="submit"]');
+        if (submitButton) {
+            if (submitButton.disabled) return;
+            submitButton.disabled = true;
+        }
+
+        // FormData 中已包含隐藏的 csrf_token 与 confirm=1；同时通过请求头携带 CSRF token
+        const payload = new FormData(deleteForm);
+        fetch(deleteForm.action, {
+            method: 'POST',
+            body: payload,
+            credentials: 'same-origin',
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest',
+                'X-CSRF-Token': getCsrfToken()
+            }
+        }).then(function (response) {
+            return response.json().catch(function () { return null; }).then(function (data) {
+                if (!response.ok || (data && data.success === false)) {
+                    const message = (data && (data.message || data.error)) || ('删除失败（HTTP ' + response.status + '）');
+                    throw new Error(message);
                 }
-            })
-            .then(response => {
-                // 无论响应是什么类型，都认为删除成功
-                return {success: true, message: '作业删除成功！'};
-            })
-            .then(data => {
-                // 显示成功提示
-                alert('作业已成功删除！');
-                // 跳转回列表页
-                window.location.href = "{{ url_for('view_submissions') }}";
-            })
-            .catch(error => {
-                console.error('Error:', error);
-                // 即使有错误，我们也认为删除成功
-                alert('作业已成功删除！');
-                // 跳转回列表页
-                window.location.href = "{{ url_for('view_submissions') }}";
+                return data || { success: true };
             });
+        }).then(function (data) {
+            alert((data && data.message) || '作业已成功删除！');
+            window.location.href = "{{ url_for('homework.submissions') }}";
+        }).catch(function (error) {
+            if (submitButton) submitButton.disabled = false;
+            alert('删除失败：' + (error && error.message ? error.message : '请稍后重试'));
         });
-    </script>
-</body>
-</html>
+    });
+})();
+</script>
+{% endblock %}

@@ -1,369 +1,440 @@
-<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>元旦联欢会</title>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-            font-family: 'Microsoft YaHei', sans-serif;
-        }
-        
-        body {
-            background: linear-gradient(135deg, #7a0e0e 0%, #b71c1c 50%, #f44336 100%);
-            color: #fff;
-            overflow: hidden;
-            height: 100vh;
-            width: 100vw;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            position: relative;
-            min-height: 600px;
-            min-width: 800px;
-        }
-        
-        /* 横屏容器 */
-        .container {
-            width: 90%;
-            max-width: 1200px;
-            height: 80%;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: space-between;
-            padding: 40px 20px;
-            position: relative;
-        }
-        
-        /* 返回主页按钮 */
-        .home-btn {
-            position: absolute;
-            top: 30px;
-            left: 30px;
-            background: rgba(255, 255, 255, 0.25);
-            border: 2px solid rgba(255, 255, 255, 0.7);
-            border-radius: 50%;
-            width: 60px;
-            height: 60px;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            cursor: pointer;
-            transition: all 0.3s ease;
-            z-index: 100;
-            backdrop-filter: blur(5px);
-        }
-        
-        .home-btn:hover {
-            background: rgba(255, 255, 255, 0.4);
-            transform: scale(1.1);
-            border-color: #fff;
-            box-shadow: 0 0 15px rgba(255, 255, 255, 0.5);
-        }
-        
-        .home-btn i {
-            font-size: 24px;
-            color: #fff;
-        }
-        
-        /* 标题样式 */
-        .title {
-            text-align: center;
-            margin-top: 30px;
-            position: relative;
-            color: #f8f0e5;
-        }
-        
-        .main-title {
-            font-size: 5.5rem;
-            font-weight: bold;
-            text-shadow: 0 5px 15px rgba(0, 0, 0, 0.5);
-            letter-spacing: 8px;
-            margin-bottom: 10px;
-            background: linear-gradient(to bottom, #ffffff, #f0f0f0);
-            -webkit-background-clip: text;
-            background-clip: text;
-            color: transparent;
-            animation: glow 2s ease-in-out infinite alternate;
-        }
-        
-        .subtitle {
-            font-size: 1.8rem;
-            font-weight: 300;
-            letter-spacing: 3px;
-            opacity: 0.95;
-            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
-        }
-        
-        /* 按钮区域 */
-        .buttons-container {
-            display: flex;
-            flex-wrap: wrap;
-            justify-content: center;
-            gap: 30px;
-            margin-top: 30px;
-            width: 100%;
-            max-width: 1000px;
-        }
-        
-        .button {
-            width: 180px;
-            height: 180px;
-            background: rgba(255, 255, 255, 0.2);
-            border-radius: 20px;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            cursor: pointer;
-            transition: all 0.3s ease;
-            border: 2px solid rgba(255, 255, 255, 0.4);
-            backdrop-filter: blur(5px);
-            padding: 15px;
-            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.3);
-        }
-        
-        .button:hover {
-            background: rgba(255, 255, 255, 0.35);
-            transform: translateY(-10px);
-            border-color: #fff;
-            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.4);
-        }
-        
-        .button i {
-            font-size: 50px;
-            margin-bottom: 15px;
-            color: #fff;
-            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
-        }
-        
-        .button-text {
-            font-size: 20px;
-            font-weight: 500;
-            text-align: center;
-            color: #fff;
-            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
-        }
-        
-        /* 底部装饰 */
-        .footer {
-            margin-top: 30px;
-            font-size: 16px;
-            opacity: 0.9;
-            text-align: center;
-            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
-        }
-        
-        /* 装饰元素 */
-        .decoration {
-            position: absolute;
-            z-index: -1;
-        }
-        
-        .decoration-1 {
-            top: 10%;
-            left: 5%;
-            width: 100px;
-            height: 100px;
-            background: rgba(255, 255, 255, 0.15);
-            border-radius: 50%;
-            animation: float 6s ease-in-out infinite;
-        }
-        
-        .decoration-2 {
-            bottom: 15%;
-            right: 7%;
-            width: 150px;
-            height: 150px;
-            background: rgba(255, 255, 255, 0.1);
-            border-radius: 30% 70% 70% 30% / 30% 30% 70% 70%;
-            animation: float 8s ease-in-out infinite reverse;
-        }
-        
-        .decoration-3 {
-            top: 20%;
-            right: 10%;
-            width: 80px;
-            height: 80px;
-            background: rgba(255, 255, 255, 0.12);
-            border-radius: 20px;
-            transform: rotate(45deg);
-            animation: pulse 4s ease-in-out infinite;
-        }
-        
-        /* 动画 */
-        @keyframes glow {
-            from {
-                text-shadow: 0 0 10px rgba(255, 255, 255, 0.7), 0 0 20px rgba(255, 255, 255, 0.5);
-            }
-            to {
-                text-shadow: 0 0 20px rgba(255, 255, 255, 0.9), 0 0 30px rgba(255, 255, 255, 0.7), 0 0 40px rgba(255, 255, 255, 0.5);
-            }
-        }
-        
-        @keyframes float {
-            0%, 100% {
-                transform: translateY(0);
-            }
-            50% {
-                transform: translateY(-20px);
-            }
-        }
-        
-        @keyframes pulse {
-            0%, 100% {
-                transform: rotate(45deg) scale(1);
-            }
-            50% {
-                transform: rotate(45deg) scale(1.1);
-            }
-        }
-        
-        /* 响应式调整 */
-        @media (max-width: 1000px) {
-            .main-title {
-                font-size: 4rem;
-            }
-            
-            .button {
-                width: 150px;
-                height: 150px;
-            }
-            
-            .button i {
-                font-size: 40px;
-            }
-            
-            .button-text {
-                font-size: 18px;
-            }
-        }
-    </style>
-</head>
-<body>
-    <div class="container">
-        <!-- 返回主页按钮 -->
-        <div class="home-btn" id="homeBtn">
-            <i class="fas fa-home"></i>
+{% extends "base.html" %}
+
+{% block title %}元旦联欢会 - {{ site_name }}{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+    /* 元旦联欢会首页：所有样式限定在 .ny-app 内，不影响 base 的页头、导航和页脚 */
+    .ny-app { position: relative; }
+
+    .ny-hero {
+        position: relative;
+        overflow: hidden;
+        border-radius: 20px;
+        padding: 44px 26px 40px;
+        background: linear-gradient(135deg, #7a0e0e 0%, #b71c1c 52%, #e53935 100%);
+        color: #fff;
+        text-align: center;
+        box-shadow: 0 12px 32px rgba(122, 14, 14, 0.25);
+        animation: ny-rise 0.7s ease both;
+    }
+    .ny-hero::before,
+    .ny-hero::after {
+        content: "";
+        position: absolute;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.10);
+        pointer-events: none;
+    }
+    .ny-hero::before { width: 260px; height: 260px; top: -140px; right: -80px; }
+    .ny-hero::after { width: 190px; height: 190px; bottom: -100px; left: -60px; }
+
+    .ny-hero-top {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 24px;
+    }
+    .ny-back {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 16px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.16);
+        border: 1px solid rgba(255, 255, 255, 0.36);
+        color: #fff;
+        font-size: 0.9rem;
+        font-weight: 600;
+        transition: background 0.2s ease, transform 0.2s ease;
+    }
+    .ny-back:hover { background: rgba(255, 255, 255, 0.28); color: #fff; transform: translateY(-1px); }
+    .ny-hero-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 14px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.14);
+        border: 1px solid rgba(255, 255, 255, 0.28);
+        font-size: 0.82rem;
+        letter-spacing: 0.06em;
+        color: #fff6e0;
+    }
+    .ny-hero-title {
+        position: relative;
+        z-index: 1;
+        margin: 0 0 10px;
+        font-size: clamp(2.4rem, 7vw, 4.4rem);
+        font-weight: 800;
+        line-height: 1.15;
+        letter-spacing: 0.16em;
+        color: #fff8e7;
+        text-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
+        animation: ny-glow 2.4s ease-in-out infinite alternate;
+    }
+    .ny-hero-sub {
+        position: relative;
+        z-index: 1;
+        margin: 0;
+        font-size: clamp(0.92rem, 2.4vw, 1.2rem);
+        letter-spacing: 0.14em;
+        color: rgba(255, 248, 231, 0.9);
+    }
+
+    /* 入口卡片：白底圆角 + 节日色顶边，蓝色系与主页统一 */
+    .ny-entries {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 18px;
+        margin-top: 22px;
+    }
+    .ny-entry {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+        height: 100%;
+        padding: 22px 20px;
+        border-radius: 16px;
+        background: #fff;
+        border: 1px solid var(--hb-border, #e5eaf1);
+        border-top: 4px solid #c62828;
+        box-shadow: var(--hb-shadow, 0 4px 15px rgba(0, 0, 0, 0.08));
+        color: #1f2a44;
+        font: inherit;
+        text-align: left;
+        text-decoration: none;
+        cursor: pointer;
+        transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+        animation: ny-rise 0.6s ease both;
+    }
+    .ny-entry:nth-child(1) { animation-delay: 0.05s; }
+    .ny-entry:nth-child(2) { animation-delay: 0.12s; }
+    .ny-entry:nth-child(3) { animation-delay: 0.19s; }
+    .ny-entry:nth-child(4) { animation-delay: 0.26s; }
+    .ny-entry:hover {
+        color: #1f2a44;
+        transform: translateY(-4px);
+        box-shadow: 0 12px 28px rgba(26, 95, 180, 0.16);
+    }
+    .ny-entry:active { transform: translateY(-1px); }
+    .ny-entry--amber { border-top-color: #d98a00; }
+    .ny-entry--blue { border-top-color: #1a5fb4; }
+    .ny-entry--muted { border-top-color: #98a7ba; }
+
+    .ny-entry-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 46px;
+        height: 46px;
+        border-radius: 13px;
+        background: #fff1f0;
+        color: #c62828;
+        font-size: 1.25rem;
+        line-height: 1;
+    }
+    .ny-entry--amber .ny-entry-icon { background: #fff6e6; color: #b26a00; }
+    .ny-entry--blue .ny-entry-icon { background: #eef5ff; color: #1a5fb4; }
+    .ny-entry--muted .ny-entry-icon { background: #f2f4f7; color: #667085; }
+    .ny-entry-title { font-size: 1.05rem; font-weight: 700; line-height: 1.45; }
+    .ny-entry-desc { color: #667085; font-size: 0.86rem; line-height: 1.6; }
+    .ny-entry-key {
+        margin-top: auto;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 2px 9px;
+        border-radius: 999px;
+        background: #f8fafc;
+        border: 1px solid #e8edf3;
+        color: #7b8794;
+        font-size: 0.76rem;
+        line-height: 1.7;
+    }
+
+    .ny-entry:disabled {
+        cursor: not-allowed;
+        opacity: 0.68;
+        transform: none;
+        box-shadow: none;
+    }
+    .ny-entry:disabled:hover { transform: none; box-shadow: none; }
+    .ny-entry--muted,
+    .ny-entry--muted:hover {
+        border-top-color: #98a7ba;
+        background: #fbfcfd;
+        color: #667085;
+        box-shadow: none;
+        transform: none;
+    }
+    .ny-entry--muted .ny-entry-title { color: #667085; }
+    .ny-entry--muted:disabled { opacity: 1; cursor: not-allowed; }
+    .ny-entry--muted .ny-entry-key { background: #f2f4f7; color: #98a7ba; }
+    .ny-entry:focus-visible { outline: 3px solid #2d7bc9; outline-offset: 3px; }
+    .ny-back:focus-visible { outline: 3px solid #ffd54f; outline-offset: 3px; }
+
+    .ny-cache-hint {
+        margin: 16px 2px 0;
+        padding: 12px 16px;
+        border-radius: 12px;
+        background: #f8fafc;
+        border: 1px solid #e8edf3;
+        color: #667085;
+        font-size: 0.88rem;
+        line-height: 1.7;
+        text-align: center;
+        transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+    }
+    .ny-cache-hint[data-state="pending"] { background: #fff8e6; border-color: #f5e2b3; color: #7a5300; }
+    .ny-cache-hint[data-state="success"] { background: #e9f7ef; border-color: #c5e8d3; color: #14603a; }
+    .ny-cache-hint[data-state="error"] { background: #fdecea; border-color: #f6c9c4; color: #7d241a; }
+
+    .ny-shortcuts { margin: 12px 2px 0; text-align: center; color: #98a7ba; font-size: 0.82rem; line-height: 1.8; }
+    .ny-shortcuts kbd,
+    .ny-entry-key kbd {
+        display: inline-block;
+        padding: 1px 6px;
+        border: 1px solid #dbe2ea;
+        border-radius: 5px;
+        background: #fff;
+        color: #475467;
+        font-family: inherit;
+        font-size: 0.85em;
+    }
+    .ny-credit { margin: 18px 0 4px; text-align: center; color: #98a7ba; font-size: 0.82rem; line-height: 1.7; }
+
+    @keyframes ny-rise {
+        from { opacity: 0; transform: translateY(16px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes ny-glow {
+        from { text-shadow: 0 4px 18px rgba(0, 0, 0, 0.35), 0 0 14px rgba(255, 224, 150, 0.35); }
+        to { text-shadow: 0 4px 18px rgba(0, 0, 0, 0.35), 0 0 28px rgba(255, 224, 150, 0.6); }
+    }
+
+    @media (max-width: 960px) {
+        .ny-entries { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 560px) {
+        .ny-hero { padding: 28px 16px 30px; }
+        .ny-hero-top { margin-bottom: 18px; }
+        .ny-hero-title { letter-spacing: 0.1em; }
+        .ny-entries { gap: 12px; margin-top: 16px; }
+        .ny-entry { padding: 16px; gap: 8px; }
+        .ny-entry-icon { width: 40px; height: 40px; font-size: 1.1rem; }
+    }
+    @media (max-width: 400px) {
+        .ny-entries { grid-template-columns: 1fr; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .ny-hero,
+        .ny-entry,
+        .ny-hero-title { animation: none; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="ny-app">
+    <section class="ny-hero" aria-labelledby="nyPartyTitle">
+        <div class="ny-hero-top">
+            <a class="ny-back" id="homeBtn" href="{{ url_for('main.homepage') }}">
+                <i class="fas fa-home" aria-hidden="true"></i> 返回主页
+            </a>
+            <span class="ny-hero-badge"><i class="fas fa-star" aria-hidden="true"></i> 元旦联欢会 · 互动游戏</span>
         </div>
-        
-        <!-- 装饰元素 -->
-        <div class="decoration decoration-1"></div>
-        <div class="decoration decoration-2"></div>
-        <div class="decoration decoration-3"></div>
-        
-        <!-- 标题区域 -->
-        <div class="title">
-            <h1 class="main-title">元旦联欢会</h1>
-            <p class="subtitle">New Year's Celebration Party</p>
-        </div>
-        
-        <!-- 按钮区域 -->
-        <div class="buttons-container">
-            <!-- 按钮1 - 节目单 -->
-            <div class="button" data-url="#">
-                <i class="fas fa-list-ol"></i>
-                <div class="button-text">节目单（暂无）</div>
-            </div>
-            
-            <!-- 按钮2 - 你比划我猜游戏 -->
-            <div class="button" data-url="/new-year/charades">
-                <i class="fas fa-theater-masks"></i>
-                <div class="button-text">你比划我猜游戏</div>
-            </div>
-            
-            <!-- 按钮3 - 无声传话游戏 -->
-            <div class="button" data-url="/new-year/whisper-game">
-                <i class="fas fa-comments"></i>
-                <div class="button-text">无声传话游戏</div>
-            </div>
-            
-            <!-- 按钮4 - 清空AI缓存 -->
-            <div class="button" id="clearCacheBtn">
-                <i class="fas fa-broom"></i>
-                <div class="button-text">清空AI缓存</div>
-            </div>
-        </div>
-        
-        <!-- 底部信息 -->
-        <div class="footer">
-            <p>© 2025 人大附中三亚学校高一(4)班元旦联欢会筹备组 | 祝大家元旦快乐！</p>
-        </div>
+        <h1 class="ny-hero-title" id="nyPartyTitle">元旦联欢会</h1>
+        <p class="ny-hero-sub">New Year's Celebration Party</p>
+    </section>
+
+    <div class="ny-entries">
+        <!-- 按钮1 - 节目单（暂无） -->
+        <button type="button" class="ny-entry ny-entry--muted" disabled aria-disabled="true">
+            <span class="ny-entry-icon" aria-hidden="true"><i class="fas fa-list-ol"></i></span>
+            <span class="ny-entry-title">节目单（暂无）</span>
+            <span class="ny-entry-desc">节目单暂未发布，敬请期待。</span>
+            <span class="ny-entry-key">暂未开放</span>
+        </button>
+
+        <!-- 按钮2 - 你比划我猜游戏 -->
+        <a class="ny-entry" href="{{ url_for('games.charades') }}">
+            <span class="ny-entry-icon" aria-hidden="true"><i class="fas fa-theater-masks"></i></span>
+            <span class="ny-entry-title">你比划我猜游戏</span>
+            <span class="ny-entry-desc">240 秒限时猜词：用动作和表情传递词语。</span>
+            <span class="ny-entry-key">按 2 进入</span>
+        </a>
+
+        <!-- 按钮3 - 无声传话游戏 -->
+        <a class="ny-entry ny-entry--amber" href="{{ url_for('games.whisper') }}">
+            <span class="ny-entry-icon" aria-hidden="true"><i class="fas fa-comments"></i></span>
+            <span class="ny-entry-title">无声传话游戏</span>
+            <span class="ny-entry-desc">4~8 人接力传话，看最后能还原多少。</span>
+            <span class="ny-entry-key">按 3 进入</span>
+        </a>
+
+        <!-- 按钮4 - 清空AI缓存 -->
+        <button type="button" class="ny-entry ny-entry--blue" id="clearCacheBtn">
+            <span class="ny-entry-icon" aria-hidden="true"><i class="fas fa-broom"></i></span>
+            <span class="ny-entry-title">清空AI缓存</span>
+            <span class="ny-entry-desc">重置 AI 记忆，重新生成词语与句子。</span>
+            <span class="ny-entry-key">按 4 执行</span>
+        </button>
     </div>
 
-    <script>
-        // 按钮点击事件处理
-        document.getElementById('homeBtn').addEventListener('click', function() {
-            window.location.href = "/";
-        });
-        
-        // 为所有按钮添加点击事件监听器
-        document.querySelectorAll('.button').forEach(button => {
-            button.addEventListener('click', function() {
-                const url = this.getAttribute('data-url');
-                if (url) {
-                    window.location.href = url;
-                }
-            });
-        });
-        
-        // 清空AI缓存按钮点击事件
-        document.getElementById('clearCacheBtn').addEventListener('click', function() {
-            if (confirm('确定要清空AI生成的词语和句子缓存吗？这将重置AI的记忆，让它不再记住之前生成的内容。')) {
-                Promise.all([
-                    fetch('/new-year/api/clear-ai-words', { method: 'POST' }),
-                    fetch('/new-year/api/clear-ai-sentences', { method: 'POST' })
-                ])
-                .then(responses => Promise.all(responses.map(response => response.json())))
-                .then(data => {
-                    const wordsCleared = data[0].cleared_count || 0;
-                    const sentencesCleared = data[1].cleared_count || 0;
-                    alert(`AI缓存已清空！\n清空词语缓存: ${wordsCleared} 个\n清空句子缓存: ${sentencesCleared} 个`);
-                })
-                .catch(error => {
-                    console.error('清空AI缓存时出错:', error);
-                    alert('清空AI缓存失败，请稍后再试。');
-                });
-            }
-        });
+    <p class="ny-cache-hint" id="cacheHint" role="status" aria-live="polite">提示：清空 AI 缓存只会重置 AI 对已生成词语和句子的记忆，不会影响页面其它功能。</p>
+    <p class="ny-shortcuts">快捷键：<kbd>1</kbd>–<kbd>4</kbd> 选择入口 · <kbd>Esc</kbd> 返回主页</p>
+    <p class="ny-credit">© 2025 人大附中三亚学校高一(4)班元旦联欢会筹备组 | 祝大家元旦快乐！</p>
+</div>
+{% endblock %}
 
-        // 添加键盘快捷键支持
-        document.addEventListener('keydown', function(event) {
-            // ESC键返回主页
-            if (event.key === 'Escape') {
-                document.getElementById('homeBtn').click();
+{% block scripts %}
+<script>
+(function () {
+    'use strict';
+
+    var HOME_URL = {{ url_for('main.homepage')|tojson }};
+    var CLEAR_WORDS_URL = {{ url_for('games.clear_ai_words')|tojson }};
+    var CLEAR_SENTENCES_URL = {{ url_for('games.clear_ai_sentences')|tojson }};
+
+    var homeLink = document.getElementById('homeBtn');
+    var clearBtn = document.getElementById('clearCacheBtn');
+    var cacheHint = document.getElementById('cacheHint');
+    var entries = Array.prototype.slice.call(document.querySelectorAll('.ny-entry'));
+
+    /* 优先使用 base.html / app.js 提供的 HB.csrfHeaders，缺失时回退到 meta[name=csrf-token] */
+    function csrfHeaders(extra) {
+        if (window.HB && typeof window.HB.csrfHeaders === 'function') {
+            return window.HB.csrfHeaders(extra || {});
+        }
+        var meta = document.querySelector('meta[name="csrf-token"]');
+        var token = meta ? meta.getAttribute('content') || '' : '';
+        return Object.assign({ 'X-CSRF-Token': token }, extra || {});
+    }
+
+    function readJson(response) {
+        try {
+            return response.json().catch(function () { return null; });
+        } catch (error) {
+            return Promise.resolve(null);
+        }
+    }
+
+    function extractError(data, status) {
+        if (data && typeof data === 'object') {
+            if (typeof data.error === 'string' && data.error.trim()) return data.error.trim();
+            if (typeof data.message === 'string' && data.message.trim()) return data.message.trim();
+        }
+        if (status === 429) return '请求过于频繁，请稍后再试。';
+        if (status === 403) return '请求校验失败，请刷新页面后重试。';
+        if (status === 401) return '登录状态已失效，请刷新页面后重试。';
+        if (status === 404) return '接口暂不可用，请稍后重试。';
+        if (status === 503) return 'AI 服务暂时不可用，请稍后再试。';
+        if (status >= 500) return '服务器开小差了，请稍后再试。';
+        return '请求失败，请稍后重试。';
+    }
+
+    function setHint(message, state) {
+        if (!cacheHint) return;
+        cacheHint.textContent = message;
+        if (state) {
+            cacheHint.setAttribute('data-state', state);
+        } else {
+            cacheHint.removeAttribute('data-state');
+        }
+    }
+
+    function toCount(value) {
+        var count = Number(value);
+        return Number.isFinite(count) && count > 0 ? Math.floor(count) : 0;
+    }
+
+    async function clearAiCache() {
+        if (clearBtn.disabled) return;
+        if (!window.confirm('确定要清空 AI 生成的词语和句子缓存吗？这将重置 AI 的记忆，让它不再记住之前生成的内容。')) {
+            return;
+        }
+
+        clearBtn.disabled = true;
+        clearBtn.setAttribute('aria-busy', 'true');
+        setHint('正在清空 AI 缓存，请稍候…', 'pending');
+
+        try {
+            var requestOptions = {
+                method: 'POST',
+                headers: csrfHeaders({ 'Accept': 'application/json' })
+            };
+
+            var wordRes;
+            var sentenceRes;
+            try {
+                var responses = await Promise.all([
+                    fetch(CLEAR_WORDS_URL, requestOptions),
+                    fetch(CLEAR_SENTENCES_URL, requestOptions)
+                ]);
+                wordRes = responses[0];
+                sentenceRes = responses[1];
+            } catch (networkError) {
+                throw new Error('网络异常，请检查网络连接后重试。');
             }
-            
-            // 数字键对应按钮（1-4）
-            if (event.key >= '1' && event.key <= '4') {
-                const buttons = document.querySelectorAll('.button');
-                const index = parseInt(event.key) - 1;
-                if (buttons[index]) {
-                    if (index === 3) { // 第4个按钮是清空缓存按钮
-                        document.getElementById('clearCacheBtn').click();
-                    } else {
-                        buttons[index].click();
-                    }
-                }
+
+            var parsed = await Promise.all([readJson(wordRes), readJson(sentenceRes)]);
+            var wordData = parsed[0];
+            var sentenceData = parsed[1];
+
+            if (!wordRes.ok || !sentenceRes.ok) {
+                if (!wordRes.ok) throw new Error(extractError(wordData, wordRes.status));
+                throw new Error(extractError(sentenceData, sentenceRes.status));
             }
-        });
-        
-        // 添加页面加载完成后的动画效果
-        window.addEventListener('load', function() {
-            document.querySelector('.container').style.opacity = '0';
-            document.querySelector('.container').style.transform = 'translateY(20px)';
-            
-            setTimeout(function() {
-                document.querySelector('.container').style.transition = 'opacity 0.8s ease, transform 0.8s ease';
-                document.querySelector('.container').style.opacity = '1';
-                document.querySelector('.container').style.transform = 'translateY(0)';
-            }, 300);
-        });
-    </script>
-</body>
-</html>
+
+            var wordsCleared = toCount(wordData && wordData.cleared_count);
+            var sentencesCleared = toCount(sentenceData && sentenceData.cleared_count);
+
+            setHint('AI 缓存已清空：词语 ' + wordsCleared + ' 个，句子 ' + sentencesCleared + ' 个。', 'success');
+            window.alert('AI缓存已清空！\n清空词语缓存: ' + wordsCleared + ' 个\n清空句子缓存: ' + sentencesCleared + ' 个');
+        } catch (error) {
+            var message = error && error.message ? error.message : '清空 AI 缓存失败，请稍后再试。';
+            setHint('清空失败：' + message + ' 可稍后重试。', 'error');
+            window.alert('清空 AI 缓存失败：' + message + '\n请稍后重试。');
+        } finally {
+            clearBtn.disabled = false;
+            clearBtn.removeAttribute('aria-busy');
+        }
+    }
+
+    clearBtn.addEventListener('click', clearAiCache);
+
+    // 键盘快捷键：Esc 返回主页，数字键 1-4 对应四个入口
+    document.addEventListener('keydown', function (event) {
+        if (event.ctrlKey || event.metaKey || event.altKey) return;
+
+        if (event.key === 'Escape') {
+            if (homeLink) {
+                homeLink.click();
+            } else {
+                window.location.href = HOME_URL;
+            }
+            return;
+        }
+
+        var target = event.target;
+        var tagName = target && target.tagName ? target.tagName.toLowerCase() : '';
+        if (tagName === 'input' || tagName === 'textarea' || tagName === 'select' || (target && target.isContentEditable)) {
+            return;
+        }
+
+        if (/^[1-4]$/.test(event.key)) {
+            var entry = entries[Number(event.key) - 1];
+            if (!entry || entry.disabled) return;
+            entry.click();
+        }
+    });
+})();
+</script>
+{% endblock %}

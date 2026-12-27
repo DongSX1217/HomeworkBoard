@@ -1,640 +1,841 @@
-<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>你比划我猜 - 元旦联欢会</title>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-            font-family: 'Microsoft YaHei', sans-serif;
-        }
-        
-        body {
-            background: linear-gradient(135deg, #7a0e0e 0%, #b71c1c 50%, #f44336 100%);
-            color: #fff;
-            min-height: 100vh;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            padding: 20px;
-        }
-        
-        .container {
-            width: 100%;
-            max-width: 900px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            padding: 20px;
-        }
-        
-        .header {
-            width: 100%;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 30px;
-            padding: 0 10px;
-        }
-        
-        .back-btn {
-            background: rgba(255, 255, 255, 0.25);
-            border: 2px solid rgba(255, 255, 255, 0.7);
-            border-radius: 50%;
-            width: 50px;
-            height: 50px;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            cursor: pointer;
-            transition: all 0.3s ease;
-        }
-        
-        .back-btn:hover {
-            background: rgba(255, 255, 255, 0.4);
-            transform: scale(1.1);
-            box-shadow: 0 0 15px rgba(255, 255, 255, 0.5);
-        }
-        
-        .back-btn i {
-            font-size: 20px;
-            color: #fff;
-        }
-        
-        .game-title {
-            text-align: center;
-            flex-grow: 1;
-        }
-        
-        .main-title {
-            font-size: 3.5rem;
-            font-weight: bold;
-            text-shadow: 0 3px 10px rgba(0, 0, 0, 0.5);
-            letter-spacing: 5px;
-            background: linear-gradient(to bottom, #ffffff, #f0f0f0);
-            -webkit-background-clip: text;
-            background-clip: text;
-            color: transparent;
-            margin-bottom: 5px;
-        }
-        
-        .subtitle {
-            font-size: 1.2rem;
-            opacity: 0.95;
-            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
-        }
-        
-        .game-area {
-            width: 100%;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            background: rgba(255, 255, 255, 0.15);
-            border-radius: 20px;
-            padding: 40px 30px;
-            margin: 20px 0;
-            border: 2px solid rgba(255, 255, 255, 0.3);
-            backdrop-filter: blur(10px);
-            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.3);
-        }
-        
-        .word-display {
-            font-size: 5rem;
-            font-weight: bold;
-            text-align: center;
-            margin: 40px 0;
-            min-height: 120px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            width: 100%;
-            text-shadow: 0 5px 15px rgba(0, 0, 0, 0.5);
-            color: #ffeb3b;
-        }
-        
-        .word-placeholder {
-            font-size: 2rem;
-            color: rgba(255, 255, 255, 0.6);
-        }
-        
-        .game-info {
-            display: flex;
-            justify-content: space-between;
-            width: 100%;
-            margin-bottom: 30px;
-        }
-        
-        .info-box {
-            background: rgba(255, 255, 255, 0.2);
-            border-radius: 15px;
-            padding: 20px;
-            text-align: center;
-            flex: 1;
-            margin: 0 10px;
-            border: 1px solid rgba(255, 255, 255, 0.3);
-            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
-        }
-        
-        .info-title {
-            font-size: 1.2rem;
-            margin-bottom: 10px;
-            color: #ffccbc;
-        }
-        
-        .info-content {
-            font-size: 1.8rem;
-            font-weight: bold;
-        }
-        
-        .buttons {
-            display: flex;
-            gap: 30px;
-            margin-top: 20px;
-            flex-wrap: wrap;
-            justify-content: center;
-        }
-        
-        .btn {
-            padding: 15px 40px;
-            font-size: 1.2rem;
-            background: rgba(255, 255, 255, 0.2);
-            border: 2px solid rgba(255, 255, 255, 0.4);
-            border-radius: 50px;
-            color: white;
-            cursor: pointer;
-            transition: all 0.3s ease;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            min-width: 180px;
-            justify-content: center;
-        }
-        
-        .btn:hover {
-            background: rgba(255, 255, 255, 0.35);
-            transform: translateY(-3px);
-            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3);
-        }
-        
-        .btn-primary {
-            background: linear-gradient(135deg, #ff5252, #ff7961);
-            border-color: #ff5252;
-        }
-        
-        .btn-primary:hover {
-            background: linear-gradient(135deg, #ff6b6b, #ff9a8b);
-        }
-        
-        .btn-secondary {
-            background: rgba(255, 255, 255, 0.15);
-        }
-        
-        .btn-secondary:hover {
-            background: rgba(255, 255, 255, 0.25);
-        }
-        
-        .btn-success {
-            background: linear-gradient(135deg, #4caf50, #66bb6a);
-            border-color: #4caf50;
-        }
-        
-        .btn-success:hover {
-            background: linear-gradient(135deg, #66bb6a, #81c784);
-        }
-        
-        .rules {
-            background: rgba(0, 0, 0, 0.25);
-            border-radius: 15px;
-            padding: 25px;
-            margin-top: 30px;
-            width: 100%;
-            border: 1px solid rgba(255, 255, 255, 0.2);
-        }
-        
-        .rules h3 {
-            font-size: 1.5rem;
-            margin-bottom: 15px;
-            color: #ffccbc;
-        }
-        
-        .rules ul {
-            list-style-type: none;
-            padding-left: 10px;
-        }
-        
-        .rules li {
-            margin-bottom: 10px;
-            padding-left: 25px;
-            position: relative;
-        }
-        
-        .rules li:before {
-            content: "•";
-            color: #ff8a80;
-            font-size: 1.5rem;
-            position: absolute;
-            left: 0;
-            top: -2px;
-        }
-        
-        .loading {
-            display: none;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: rgba(122, 14, 14, 0.9);
-            z-index: 1000;
-        }
-        
-        .spinner {
-            width: 60px;
-            height: 60px;
-            border: 5px solid rgba(255, 255, 255, 0.3);
-            border-top: 5px solid #ff8a80;
-            border-radius: 50%;
-            animation: spin 1s linear infinite;
-            margin-bottom: 20px;
-        }
-        
-        @keyframes spin {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
-        }
-        
-        .timer {
-            font-size: 2.5rem;
-            font-weight: bold;
-            color: #ffeb3b;
-            text-shadow: 0 0 10px rgba(255, 235, 59, 0.5);
-        }
-        
-        @media (max-width: 768px) {
-            .main-title {
-                font-size: 2.5rem;
-            }
-            
-            .word-display {
-                font-size: 3.5rem;
-                min-height: 100px;
-            }
-            
-            .game-info {
-                flex-direction: column;
-                gap: 15px;
-            }
-            
-            .info-box {
-                margin: 0;
-            }
-            
-            .buttons {
-                flex-direction: column;
-                gap: 15px;
-            }
-            
-            .btn {
-                width: 100%;
-                justify-content: center;
-            }
-        }
-    </style>
-</head>
-<body>
-    <div class="loading" id="loading">
-        <div class="spinner"></div>
-        <p>正在生成词语...</p>
+{% extends "base.html" %}
+
+{% block title %}你比划我猜 - {{ site_name }}{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+    /* 你比划我猜：所有样式限定在 .ny-app 内，避免与 base 的页头/导航/页脚冲突 */
+    .ny-app { position: relative; }
+    .ny-app [hidden] { display: none !important; }
+
+    .ny-hero {
+        position: relative;
+        overflow: hidden;
+        border-radius: 20px;
+        padding: 24px 26px 26px;
+        background: linear-gradient(135deg, #7a0e0e 0%, #b71c1c 52%, #e53935 100%);
+        color: #fff;
+        box-shadow: 0 12px 30px rgba(122, 14, 14, 0.22);
+        animation: ny-rise 0.6s ease both;
+    }
+    .ny-hero::before,
+    .ny-hero::after {
+        content: "";
+        position: absolute;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.10);
+        pointer-events: none;
+    }
+    .ny-hero::before { width: 230px; height: 230px; top: -130px; right: -70px; }
+    .ny-hero::after { width: 150px; height: 150px; bottom: -90px; left: -40px; }
+    .ny-hero-top {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 18px;
+    }
+    .ny-back {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 15px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.16);
+        border: 1px solid rgba(255, 255, 255, 0.36);
+        color: #fff;
+        font-size: 0.88rem;
+        font-weight: 600;
+        transition: background 0.2s ease, transform 0.2s ease;
+    }
+    .ny-back:hover { background: rgba(255, 255, 255, 0.28); color: #fff; transform: translateY(-1px); }
+    .ny-back:focus-visible { outline: 3px solid #ffd54f; outline-offset: 3px; }
+    .ny-hero-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 13px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.14);
+        border: 1px solid rgba(255, 255, 255, 0.26);
+        font-size: 0.8rem;
+        letter-spacing: 0.06em;
+        color: #fff6e0;
+    }
+    .ny-hero-title {
+        position: relative;
+        z-index: 1;
+        margin: 0 0 6px;
+        font-size: clamp(1.9rem, 5vw, 2.9rem);
+        font-weight: 800;
+        line-height: 1.25;
+        letter-spacing: 0.12em;
+        color: #fff8e7;
+        text-shadow: 0 4px 16px rgba(0, 0, 0, 0.32);
+    }
+    .ny-hero-sub {
+        position: relative;
+        z-index: 1;
+        margin: 0;
+        font-size: clamp(0.9rem, 2.2vw, 1.05rem);
+        letter-spacing: 0.04em;
+        color: rgba(255, 248, 231, 0.88);
+    }
+
+    /* 统计卡片 */
+    .ny-stats {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 14px;
+        margin-top: 18px;
+    }
+    .ny-stat {
+        padding: 14px 16px;
+        text-align: center;
+        background: #fff;
+        border: 1px solid #eef1f5;
+        border-top: 4px solid var(--hb-primary, #1a5fb4);
+        border-radius: 16px;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.07);
+    }
+    .ny-stat-label { margin-bottom: 4px; color: #667085; font-size: 0.86rem; }
+    .ny-stat-value {
+        color: var(--hb-primary, #1a5fb4);
+        font-size: 1.9rem;
+        font-weight: 800;
+        line-height: 1.25;
+    }
+    .ny-stat-value--timer { color: #c62828; }
+    .ny-stat-value--status { padding-top: 7px; color: #1f2a44; font-size: 1.22rem; }
+
+    /* 通用白色卡片 */
+    .ny-card {
+        margin-top: 18px;
+        padding: 22px;
+        background: #fff;
+        border: 1px solid #eef1f5;
+        border-radius: 16px;
+        box-shadow: var(--hb-shadow, 0 4px 15px rgba(0, 0, 0, 0.08));
+    }
+    .ny-stage-card { padding: 16px; }
+    .ny-card-title {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0 0 14px;
+        color: var(--hb-primary, #1a5fb4);
+        font-size: 1.2rem;
+        font-weight: 700;
+    }
+
+    /* 词语舞台：保留节日红金配色，烘托猜词氛围 */
+    .ny-word-stage {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 240px;
+        padding: 28px 20px;
+        overflow: hidden;
+        border-radius: 16px;
+        background:
+            radial-gradient(circle at 18% 16%, rgba(255, 255, 255, 0.16), transparent 45%),
+            linear-gradient(135deg, #7a0e0e 0%, #b71c1c 55%, #e53935 100%);
+        color: #fff8e7;
+        text-align: center;
+    }
+    .ny-word-display { display: flex; align-items: center; justify-content: center; width: 100%; }
+    .ny-word-inner, .ny-result-inner { width: 100%; text-align: center; }
+    .ny-word-text {
+        font-size: clamp(2.6rem, 9vw, 5rem);
+        font-weight: 800;
+        line-height: 1.2;
+        letter-spacing: 0.08em;
+        color: #ffeb3b;
+        text-shadow: 0 5px 16px rgba(0, 0, 0, 0.35);
+        overflow-wrap: anywhere;
+    }
+    .ny-word-dots {
+        font-size: clamp(2.2rem, 8vw, 4.4rem);
+        line-height: 1.2;
+        letter-spacing: 0.22em;
+        color: #ffeb3b;
+        text-shadow: 0 5px 16px rgba(0, 0, 0, 0.35);
+    }
+    .ny-word-note { margin-top: 12px; color: rgba(255, 248, 231, 0.84); font-size: 0.95rem; }
+    .ny-word-placeholder {
+        color: rgba(255, 255, 255, 0.78);
+        font-size: clamp(1.05rem, 2.6vw, 1.5rem);
+        font-weight: 500;
+        line-height: 1.6;
+    }
+    .ny-result-title {
+        margin-bottom: 12px;
+        color: #fff8e7;
+        font-size: clamp(1.7rem, 4vw, 2.4rem);
+        font-weight: 800;
+    }
+    .ny-result-line {
+        margin-bottom: 8px;
+        color: #fff8e7;
+        font-size: clamp(1.05rem, 2.4vw, 1.4rem);
+        line-height: 1.6;
+    }
+    .ny-result-count { color: #ffeb3b; font-weight: 800; }
+
+    /* 按钮 */
+    .ny-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        margin-top: 18px;
+    }
+    .ny-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        min-height: 46px;
+        padding: 11px 24px;
+        border: 1px solid transparent;
+        border-radius: 999px;
+        font: inherit;
+        font-size: 1rem;
+        font-weight: 700;
+        line-height: 1.3;
+        cursor: pointer;
+        transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease, opacity 0.18s ease;
+    }
+    .ny-btn:hover { transform: translateY(-2px); }
+    .ny-btn:active { transform: translateY(0); }
+    .ny-btn:focus-visible { outline: 3px solid #f2b705; outline-offset: 3px; }
+    .ny-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; box-shadow: none; }
+    .ny-btn--primary {
+        background: linear-gradient(135deg, #d32f2f, #b71c1c);
+        color: #fff;
+        box-shadow: 0 6px 16px rgba(183, 28, 28, 0.28);
+    }
+    .ny-btn--primary:hover { background: linear-gradient(135deg, #e53935, #c62828); box-shadow: 0 8px 20px rgba(183, 28, 28, 0.34); }
+    .ny-btn--secondary {
+        background: #fff;
+        color: #344054;
+        border-color: #dbe2ea;
+    }
+    .ny-btn--secondary:hover { background: #f4f8fd; border-color: #bcd3ee; color: #1a5fb4; }
+    .ny-btn--success {
+        background: linear-gradient(135deg, #2e9e5b, #1e8e4e);
+        color: #fff;
+        box-shadow: 0 6px 16px rgba(30, 142, 78, 0.24);
+    }
+    .ny-btn--success:hover { background: linear-gradient(135deg, #36ad66, #1e8e4e); }
+    .ny-btn--sm { min-height: 36px; padding: 7px 16px; font-size: 0.88rem; }
+
+    .ny-shortcut-hint {
+        margin: 14px 0 0;
+        color: #98a7ba;
+        font-size: 0.82rem;
+        line-height: 1.8;
+        text-align: center;
+    }
+    .ny-shortcut-hint kbd {
+        display: inline-block;
+        padding: 1px 6px;
+        border: 1px solid #dbe2ea;
+        border-radius: 5px;
+        background: #f8fafc;
+        color: #475467;
+        font-family: inherit;
+        font-size: 0.82em;
+    }
+
+    /* 错误提示（限流、网络、格式异常等） */
+    .ny-alert {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        margin-top: 16px;
+        padding: 14px 16px;
+        border: 1px solid #f6c9c4;
+        border-radius: 12px;
+        background: #fdecea;
+        color: #7d241a;
+        line-height: 1.6;
+        animation: ny-rise 0.25s ease both;
+    }
+    .ny-alert-icon { flex: 0 0 auto; margin-top: 3px; font-size: 1.05rem; }
+    .ny-alert-body { flex: 1 1 auto; min-width: 0; }
+    .ny-alert-text { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+    .ny-alert-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+
+    /* 游戏规则 */
+    .ny-rule-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+    .ny-rule-list li {
+        position: relative;
+        padding-left: 20px;
+        color: #475467;
+        font-size: 0.95rem;
+        line-height: 1.75;
+    }
+    .ny-rule-list li::before {
+        content: "";
+        position: absolute;
+        left: 2px;
+        top: 0.72em;
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #e53935;
+    }
+
+    /* 加载遮罩 */
+    .ny-loading {
+        position: fixed;
+        inset: 0;
+        z-index: 1000;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 16px;
+        padding: 20px;
+        background: rgba(74, 10, 10, 0.72);
+        -webkit-backdrop-filter: blur(3px);
+        backdrop-filter: blur(3px);
+        color: #fff;
+        font-size: 1.05rem;
+        text-align: center;
+    }
+    .ny-loading p { margin: 0; }
+    .ny-spinner {
+        width: 52px;
+        height: 52px;
+        border: 5px solid rgba(255, 255, 255, 0.28);
+        border-top-color: #ffd54f;
+        border-radius: 50%;
+        animation: ny-spin 1s linear infinite;
+    }
+
+    @keyframes ny-rise {
+        from { opacity: 0; transform: translateY(14px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes ny-spin {
+        to { transform: rotate(360deg); }
+    }
+
+    @media (max-width: 640px) {
+        .ny-hero { padding: 20px 18px 22px; }
+        .ny-card { padding: 16px; }
+        .ny-stage-card { padding: 12px; }
+        .ny-word-stage { min-height: 200px; padding: 24px 14px; }
+        .ny-stat { padding: 10px 6px; }
+        .ny-stat-label { font-size: 0.78rem; }
+        .ny-stat-value { font-size: 1.5rem; }
+        .ny-stat-value--status { padding-top: 5px; font-size: 1rem; }
+        .ny-actions { gap: 10px; }
+        .ny-actions .ny-btn { flex: 1 1 100%; }
+        .ny-shortcut-hint { display: none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .ny-hero { animation: none; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="ny-app">
+    <div class="ny-hero">
+        <div class="ny-hero-top">
+            <a class="ny-back" id="backBtn" href="{{ url_for('games.index') }}">
+                <i class="fas fa-arrow-left" aria-hidden="true"></i> 返回元旦联欢会
+            </a>
+            <span class="ny-hero-badge"><i class="fas fa-theater-masks" aria-hidden="true"></i> 元旦联欢会 · 互动游戏</span>
+        </div>
+        <h1 class="ny-hero-title">你比划我猜</h1>
+        <p class="ny-hero-sub">240 秒默契挑战 · 用动作和表情传递词语</p>
     </div>
-    
-    <div class="container">
-        <div class="header">
-            <div class="back-btn" id="backBtn">
-                <i class="fas fa-arrow-left"></i>
-            </div>
-            <div class="game-title">
-                <h1 class="main-title">你比划我猜</h1>
-            </div>
-            <div style="width: 50px;"></div> <!-- 占位保持对称 -->
+
+    <div class="ny-stats">
+        <div class="ny-stat">
+            <div class="ny-stat-label">已猜对词语</div>
+            <div class="ny-stat-value" id="wordCount">0</div>
         </div>
-        
-        <div class="game-area">
-            <div class="game-info">
-                <div class="info-box">
-                    <div class="info-title">已猜对词语</div>
-                    <div class="info-content" id="wordCount">0</div>
-                </div>
-                <div class="info-box">
-                    <div class="info-title">剩余时间</div>
-                    <div class="info-content timer" id="timer">240</div>
-                </div>
-                <div class="info-box">
-                    <div class="info-title">游戏状态</div>
-                    <div class="info-content" id="gameStatus">准备开始</div>
-                </div>
-            </div>
-            
-            <div class="word-display" id="wordDisplay">
-                <span class="word-placeholder">点击开始游戏获取词语</span>
-            </div>
-            
-            <div class="buttons">
-                <button class="btn btn-primary" id="startBtn">
-                    <i class="fas fa-play"></i> 开始游戏
-                </button>
-                <button class="btn btn-secondary" id="hideWordBtn">
-                    <i class="fas fa-eye-slash"></i> 隐藏词语
-                </button>
-                <button class="btn btn-secondary" id="skipBtn">
-                    <i class="fas fa-forward"></i> 跳过
-                </button>
-                <button class="btn btn-success" id="correctBtn">
-                    <i class="fas fa-check"></i> 回答正确，下一个
-                </button>
-            </div>
+        <div class="ny-stat">
+            <div class="ny-stat-label">剩余时间</div>
+            <div class="ny-stat-value ny-stat-value--timer" id="timer">240</div>
         </div>
-        
-        <div class="rules">
-            <h3><i class="fas fa-info-circle"></i> 游戏规则</h3>
-            <ul>
-                <li>每轮游戏时间为240秒，需要尽可能多地猜出词语</li>
-                <li>比划者可以用肢体动作、表情来描述词语，但不能说出词语中的任何字</li>
-                <li>猜词者根据比划者的提示猜测词语</li>
-                <li>点击"隐藏词语"可以隐藏当前词语，点击后按钮变为"显示词语"</li>
-                <li>点击"跳过"可以跳过当前词语，不计入猜对数量</li>
-                <li>点击"回答正确，下一个"表示猜对当前词语，会计入猜对数量并获取下一个词语</li>
-                <li>游戏结束后，系统会显示猜对的词语数量</li>
-            </ul>
+        <div class="ny-stat">
+            <div class="ny-stat-label">游戏状态</div>
+            <div class="ny-stat-value ny-stat-value--status" id="gameStatus">准备开始</div>
         </div>
     </div>
 
-    <script>
-        // DOM元素
-        const backBtn = document.getElementById('backBtn');
-        const startBtn = document.getElementById('startBtn');
-        const hideWordBtn = document.getElementById('hideWordBtn');
-        const skipBtn = document.getElementById('skipBtn');
-        const correctBtn = document.getElementById('correctBtn');
-        const wordDisplay = document.getElementById('wordDisplay');
-        const wordCount = document.getElementById('wordCount');
-        const timerElement = document.getElementById('timer');
-        const gameStatus = document.getElementById('gameStatus');
-        const loading = document.getElementById('loading');
-        
-        // 游戏状态变量
-        let currentWord = '';
-        let wordsGuessed = 0;
-        let gameTimer = null;
-        let timeLeft = 240; // 总时长改为240秒
-        let gameActive = false;
-        let timerStarted = false;
-        let wordHidden = false; // 标记词语是否已隐藏
-        
-        // API端点
-        const API_URL = '/new-year/api/ai-words';
-        
-        // 返回首页
-        backBtn.addEventListener('click', () => {
-            window.location.href = '/new-year';
-        });
-        
-        // 开始游戏
-        startBtn.addEventListener('click', async () => {
-            if (gameActive) {
-                resetGame();
-            }
-            
-            gameActive = true;
-            wordsGuessed = 0;
-            wordCount.textContent = wordsGuessed;
-            gameStatus.textContent = '游戏中';
-            startBtn.innerHTML = '<i class="fas fa-redo"></i> 重新开始';
-            
-            // 重置计时器状态
-            timerStarted = false;
-            wordHidden = false;
-            
-            // 获取第一个词语
-            await getNewWord();
-        });
-        
-        // 隐藏/显示词语
-        hideWordBtn.addEventListener('click', () => {
-            if (!gameActive || !currentWord) return;
-            
-            if (!wordHidden) {
-                // 隐藏词语
-                wordDisplay.innerHTML = `
-                    <div style="text-align: center;">
-                        <div style="font-size: 5rem; letter-spacing: 10px;">${'•'.repeat(currentWord.length)}</div>
-                        <div style="font-size: 1.2rem; margin-top: 15px; color: rgba(255, 255, 255, 0.7);">
-                            词语长度: ${currentWord.length}个字
-                        </div>
-                    </div>
-                `;
-                hideWordBtn.innerHTML = '<i class="fas fa-eye"></i> 显示词语';
-                wordHidden = true;
-            } else {
-                // 显示词语
-                wordDisplay.innerHTML = `
-                    <div style="text-align: center;">
-                        <div style="font-size: 5rem; margin-bottom: 10px;">${currentWord}</div>
-                        <div style="font-size: 1.2rem; color: rgba(255, 255, 255, 0.8);">当前词语</div>
-                    </div>
-                `;
-                hideWordBtn.innerHTML = '<i class="fas fa-eye-slash"></i> 隐藏词语';
-                wordHidden = false;
-                
-                // 启动计时器（仅在游戏进行中且计时器未启动时）
-                if (gameActive && !timerStarted) {
-                    startTimer();
-                    timerStarted = true;
-                }
-            }
-        });
-        
-        // 跳过当前词语
-        skipBtn.addEventListener('click', async () => {
-            if (!gameActive) return;
-            
-            // 暂停计时器
-            if (timerStarted) {
-                clearInterval(gameTimer);
-                timerStarted = false;
-            }
-            
-            // 获取新词语
-            await getNewWord();
-        });
-        
-        // 回答正确，下一个
-        correctBtn.addEventListener('click', async () => {
-            if (!gameActive || !currentWord) return;
-            
-            // 增加猜对词语数
-            wordsGuessed++;
-            wordCount.textContent = wordsGuessed;
-            
-            // 暂停计时器
-            if (timerStarted) {
-                clearInterval(gameTimer);
-                timerStarted = false;
-            }
-            
-            // 获取新词语
-            await getNewWord();
-        });
-        
-        // 获取新词语
-        async function getNewWord() {
-            showLoading(true);
-            
+    <div class="ny-alert" id="gameError" role="alert" hidden>
+        <div class="ny-alert-icon" aria-hidden="true"><i class="fas fa-triangle-exclamation"></i></div>
+        <div class="ny-alert-body">
+            <p class="ny-alert-text" id="gameErrorText"></p>
+            <div class="ny-alert-actions">
+                <button type="button" class="ny-btn ny-btn--sm ny-btn--primary" id="retryWordBtn">重试获取词语</button>
+                <button type="button" class="ny-btn ny-btn--sm ny-btn--secondary" id="fallbackWordBtn">使用本地备用词语</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="ny-card ny-stage-card">
+        <div class="ny-word-stage">
+            <div class="ny-word-display" id="wordDisplay" aria-live="polite">
+                <span class="ny-word-placeholder">点击开始游戏获取词语</span>
+            </div>
+        </div>
+
+        <div class="ny-actions">
+            <button type="button" class="ny-btn ny-btn--primary" id="startBtn">
+                <i class="fas fa-play" aria-hidden="true"></i> 开始游戏
+            </button>
+            <button type="button" class="ny-btn ny-btn--secondary" id="hideWordBtn" disabled>
+                <i class="fas fa-eye-slash" aria-hidden="true"></i> 隐藏词语
+            </button>
+            <button type="button" class="ny-btn ny-btn--secondary" id="skipBtn" disabled>
+                <i class="fas fa-forward" aria-hidden="true"></i> 跳过
+            </button>
+            <button type="button" class="ny-btn ny-btn--success" id="correctBtn" disabled>
+                <i class="fas fa-check" aria-hidden="true"></i> 回答正确，下一个
+            </button>
+        </div>
+
+        <p class="ny-shortcut-hint">快捷键：<kbd>空格</kbd> 显示/隐藏词语 · <kbd>S</kbd> 跳过 · <kbd>C</kbd> 或 <kbd>Enter</kbd> 回答正确 · <kbd>R</kbd> 重新开始 · <kbd>Esc</kbd> 返回</p>
+    </div>
+
+    <div class="ny-card ny-rules">
+        <h2 class="ny-card-title"><i class="fas fa-circle-info" aria-hidden="true"></i> 游戏规则</h2>
+        <ul class="ny-rule-list">
+            <li>每轮游戏时间为 240 秒，需要尽可能多地猜出词语。</li>
+            <li>比划者可以用肢体动作、表情来描述词语，但不能说出词语中的任何字。</li>
+            <li>猜词者根据比划者的提示猜测词语。</li>
+            <li>点击“隐藏词语”可以隐藏当前词语，点击后按钮变为“显示词语”。</li>
+            <li>点击“跳过”可以跳过当前词语，不计入猜对数量。</li>
+            <li>点击“回答正确，下一个”表示猜对当前词语，会计入猜对数量并获取下一个词语。</li>
+            <li>游戏结束后，系统会显示猜对的词语数量与用时。</li>
+            <li>AI 服务繁忙或限流时，页面会给出提示，可以重试或使用本地备用词语继续游戏。</li>
+        </ul>
+    </div>
+
+    <div class="ny-loading" id="loading" role="status" aria-live="polite" hidden>
+        <div class="ny-spinner" aria-hidden="true"></div>
+        <p>正在生成词语…</p>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+    'use strict';
+
+    var API_URL = {{ url_for('games.ai_words')|tojson }};
+
+    var backBtn = document.getElementById('backBtn');
+    var startBtn = document.getElementById('startBtn');
+    var hideWordBtn = document.getElementById('hideWordBtn');
+    var skipBtn = document.getElementById('skipBtn');
+    var correctBtn = document.getElementById('correctBtn');
+    var wordDisplay = document.getElementById('wordDisplay');
+    var wordCount = document.getElementById('wordCount');
+    var timerElement = document.getElementById('timer');
+    var gameStatus = document.getElementById('gameStatus');
+    var loading = document.getElementById('loading');
+    var gameError = document.getElementById('gameError');
+    var gameErrorText = document.getElementById('gameErrorText');
+    var retryWordBtn = document.getElementById('retryWordBtn');
+    var fallbackWordBtn = document.getElementById('fallbackWordBtn');
+
+    var TOTAL_TIME = 240;
+    var MOCK_WORDS = ['化学课', '消防员', '跳绳比赛', '太空漫步', '打篮球', '唱歌比赛', '画画比赛', '游泳比赛', '踢足球', '跑步比赛'];
+    var ICON_PLAY = '<i class="fas fa-play" aria-hidden="true"></i> ';
+    var ICON_REDO = '<i class="fas fa-redo" aria-hidden="true"></i> ';
+    var ICON_EYE = '<i class="fas fa-eye" aria-hidden="true"></i> ';
+    var ICON_EYE_SLASH = '<i class="fas fa-eye-slash" aria-hidden="true"></i> ';
+
+    var currentWord = '';
+    var wordsGuessed = 0;
+    var gameTimer = null;
+    var timeLeft = TOTAL_TIME;
+    var gameActive = false;
+    var timerStarted = false;
+    var wordHidden = false;
+    var isLoadingWord = false;
+    var wordRequestId = 0;
+
+    /* ---------- 网络与错误信息 ---------- */
+    async function readJson(response) {
+        try {
+            return await response.json();
+        } catch (error) {
+            return null;
+        }
+    }
+
+    function extractError(data, status) {
+        if (data && typeof data === 'object') {
+            if (typeof data.error === 'string' && data.error.trim()) return data.error.trim();
+            if (typeof data.message === 'string' && data.message.trim()) return data.message.trim();
+        }
+        if (status === 429) return '请求过于频繁，请稍后再试。';
+        if (status === 403) return '请求校验失败，请刷新页面后重试。';
+        if (status === 404) return '接口暂不可用，请稍后重试。';
+        if (status === 503) return 'AI 服务暂时不可用，请稍后再试。';
+        if (status >= 500) return '服务器开小差了，请稍后再试。';
+        return '获取词语失败，请稍后重试。';
+    }
+
+    function extractErrorMessage(data, status) {
+        var message = extractError(data, status);
+        if (status === 429 && message === '请求过于频繁，请稍后再试。') {
+            return 'AI 生成请求过于频繁（限流），请稍等片刻后重试。';
+        }
+        return message;
+    }
+
+    /* ---------- 安全渲染：AI 词语一律用 textContent 插入，绝不拼接 innerHTML ---------- */
+    function renderPlaceholder(text) {
+        wordDisplay.textContent = '';
+        var span = document.createElement('span');
+        span.className = 'ny-word-placeholder';
+        span.textContent = text;
+        wordDisplay.appendChild(span);
+    }
+
+    function renderWord(text, note) {
+        wordDisplay.textContent = '';
+        var inner = document.createElement('div');
+        inner.className = 'ny-word-inner';
+        var wordEl = document.createElement('div');
+        wordEl.className = 'ny-word-text';
+        wordEl.textContent = text;
+        inner.appendChild(wordEl);
+        if (note) {
+            var noteEl = document.createElement('div');
+            noteEl.className = 'ny-word-note';
+            noteEl.textContent = note;
+            inner.appendChild(noteEl);
+        }
+        wordDisplay.appendChild(inner);
+    }
+
+    function renderHiddenWord() {
+        wordDisplay.textContent = '';
+        var inner = document.createElement('div');
+        inner.className = 'ny-word-inner';
+        var dots = document.createElement('div');
+        dots.className = 'ny-word-dots';
+        dots.textContent = '•'.repeat(currentWord.length);
+        var note = document.createElement('div');
+        note.className = 'ny-word-note';
+        note.textContent = '词语长度: ' + currentWord.length + ' 个字';
+        inner.appendChild(dots);
+        inner.appendChild(note);
+        wordDisplay.appendChild(inner);
+    }
+
+    function renderGameOver() {
+        wordDisplay.textContent = '';
+        var inner = document.createElement('div');
+        inner.className = 'ny-result-inner';
+
+        var title = document.createElement('div');
+        title.className = 'ny-result-title';
+        title.textContent = '游戏结束！';
+
+        var line1 = document.createElement('div');
+        line1.className = 'ny-result-line';
+        var count = document.createElement('span');
+        count.className = 'ny-result-count';
+        count.textContent = String(wordsGuessed);
+        line1.appendChild(document.createTextNode('您一共猜对了 '));
+        line1.appendChild(count);
+        line1.appendChild(document.createTextNode(' 个词语'));
+
+        var line2 = document.createElement('div');
+        line2.className = 'ny-result-line';
+        line2.textContent = '用时: ' + Math.max(0, TOTAL_TIME - timeLeft) + ' 秒';
+
+        inner.appendChild(title);
+        inner.appendChild(line1);
+        inner.appendChild(line2);
+        wordDisplay.appendChild(inner);
+    }
+
+    /* ---------- 界面状态 ---------- */
+    function showLoading(show) {
+        loading.hidden = !show;
+    }
+
+    function hideError() {
+        gameError.hidden = true;
+    }
+
+    function showError(message, canFallback) {
+        gameErrorText.textContent = message || '获取词语失败，请稍后重试。';
+        fallbackWordBtn.hidden = !canFallback;
+        gameError.hidden = false;
+        if (typeof gameError.scrollIntoView === 'function') {
             try {
-                const response = await fetch(API_URL);
-                const data = await response.json();
-                
-                if (data.status === 200 || data.status === 'success') {
-                    currentWord = data.word;
-                    
-                    // 显示词语
-                    wordDisplay.innerHTML = `
-                        <div style="text-align: center;">
-                            <div style="font-size: 5rem; margin-bottom: 10px;">${currentWord}</div>
-                            <div style="font-size: 1.2rem; color: rgba(255, 255, 255, 0.8);">当前词语</div>
-                        </div>
-                    `;
-                    
-                    // 重置隐藏状态
-                    wordHidden = false;
-                    hideWordBtn.innerHTML = '<i class="fas fa-eye-slash"></i> 隐藏词语';
-                    
-                    // 启动计时器（仅在游戏进行中时）
-                    if (gameActive && !timerStarted) {
-                        startTimer();
-                        timerStarted = true;
-                    }
-                } else {
-                    alert('获取词语失败，请重试');
-                    wordDisplay.innerHTML = '<span class="word-placeholder">获取词语失败</span>';
-                }
+                gameError.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
             } catch (error) {
-                console.error('获取词语失败:', error);
-                wordDisplay.innerHTML = '<span class="word-placeholder">网络错误，请重试</span>';
-                
-                // 模拟一个词语作为备选
-                const mockWords = ['化学课', '消防员','跳绳比赛','太空漫步','打篮球','唱歌比赛','画画比赛','游泳比赛','踢足球','跑步比赛'];
-                currentWord = mockWords[Math.floor(Math.random() * mockWords.length)];
-                
-                wordDisplay.innerHTML = `
-                    <div style="text-align: center;">
-                        <div style="font-size: 5rem; margin-bottom: 10px;">${currentWord}</div>
-                        <div style="font-size: 1.2rem; color: rgba(255, 255, 255, 0.8);">当前词语 (模拟数据)</div>
-                    </div>
-                `;
-                
-                // 重置隐藏状态
-                wordHidden = false;
-                hideWordBtn.innerHTML = '<i class="fas fa-eye-slash"></i> 隐藏词语';
-                
-                // 启动计时器（仅在游戏进行中时）
-                if (gameActive && !timerStarted) {
-                    startTimer();
-                    timerStarted = true;
-                }
+                /* 忽略滚动失败，不影响错误提示 */
             }
-            
-            showLoading(false);
         }
-        
-        // 开始计时器
-        function startTimer() {
-            timerElement.textContent = timeLeft;
-            
-            if (gameTimer) clearInterval(gameTimer);
-            
-            gameTimer = setInterval(() => {
-                timeLeft--;
-                timerElement.textContent = timeLeft;
-                
-                if (timeLeft <= 0) {
-                    endGame();
-                }
-            }, 1000);
-        }
-        
-        // 结束游戏
-        function endGame() {
+    }
+
+    function updateActionButtons() {
+        var usable = gameActive && !!currentWord && !isLoadingWord;
+        hideWordBtn.disabled = !usable;
+        skipBtn.disabled = !usable;
+        correctBtn.disabled = !usable;
+    }
+
+    /* ---------- 计时与游戏流程 ---------- */
+    function startTimer() {
+        timerElement.textContent = String(timeLeft);
+        if (gameTimer) clearInterval(gameTimer);
+        gameTimer = setInterval(function () {
+            timeLeft -= 1;
+            timerElement.textContent = String(timeLeft);
+            if (timeLeft <= 0) {
+                endGame();
+            }
+        }, 1000);
+    }
+
+    function endGame() {
+        if (gameTimer) {
             clearInterval(gameTimer);
-            gameActive = false;
-            timerStarted = false;
-            gameStatus.textContent = '游戏结束';
-            
-            wordDisplay.innerHTML = `
-                <div style="text-align: center;">
-                    <div style="font-size: 3rem; margin-bottom: 15px;">游戏结束！</div>
-                    <div style="font-size: 1.8rem; margin-bottom: 10px;">
-                        您一共猜对了 <span style="color: #ffeb3b;">${wordsGuessed}</span> 个词语
-                    </div>
-                    <div style="font-size: 1.5rem;">
-                        用时: ${240 - timeLeft} 秒
-                    </div>
-                </div>
-            `;
+            gameTimer = null;
         }
-        
-        // 重置游戏
-        function resetGame() {
+        gameActive = false;
+        timerStarted = false;
+        currentWord = '';
+        wordHidden = false;
+        gameStatus.textContent = '游戏结束';
+        hideError();
+        startBtn.innerHTML = ICON_REDO + '再来一局';
+        renderGameOver();
+        updateActionButtons();
+    }
+
+    function resetGame() {
+        if (gameTimer) {
             clearInterval(gameTimer);
-            gameActive = false;
-            timeLeft = 240;
-            timerElement.textContent = timeLeft;
-            gameStatus.textContent = '准备开始';
-            startBtn.innerHTML = '<i class="fas fa-play"></i> 开始游戏';
-            wordDisplay.innerHTML = '<span class="word-placeholder">点击开始游戏获取词语</span>';
-            timerStarted = false;
+            gameTimer = null;
+        }
+        wordRequestId += 1; // 使仍在途的旧请求失效
+        isLoadingWord = false;
+        showLoading(false);
+        gameActive = false;
+        timerStarted = false;
+        wordHidden = false;
+        timeLeft = TOTAL_TIME;
+        wordsGuessed = 0;
+        currentWord = '';
+        wordCount.textContent = '0';
+        timerElement.textContent = String(TOTAL_TIME);
+        gameStatus.textContent = '准备开始';
+        startBtn.innerHTML = ICON_PLAY + '开始游戏';
+        hideWordBtn.innerHTML = ICON_EYE_SLASH + '隐藏词语';
+        renderPlaceholder('点击开始游戏获取词语');
+        hideError();
+        updateActionButtons();
+    }
+
+    async function getNewWord() {
+        if (isLoadingWord) return;
+        var requestId = (wordRequestId += 1);
+        isLoadingWord = true;
+        updateActionButtons();
+        hideError();
+        showLoading(true);
+        gameStatus.textContent = '获取词语中';
+
+        var word = '';
+        var errorMessage = '';
+
+        try {
+            var response = await fetch(API_URL, {
+                method: 'GET',
+                headers: { 'Accept': 'application/json' },
+                cache: 'no-store'
+            });
+            var data = await readJson(response);
+
+            if (requestId !== wordRequestId) return;
+
+            if (!response.ok) {
+                errorMessage = extractErrorMessage(data, response.status);
+            } else if (!data || (data.error && !data.word)) {
+                errorMessage = extractErrorMessage(data, response.status);
+            } else if (typeof data.word !== 'string' || !data.word.trim()) {
+                errorMessage = 'AI 返回的词语格式不正确，请重试。';
+            } else {
+                word = data.word.trim();
+            }
+        } catch (networkError) {
+            if (requestId !== wordRequestId) return;
+            errorMessage = '网络异常，无法连接 AI 服务，请检查网络后重试。';
+        }
+
+        if (requestId !== wordRequestId) return;
+        isLoadingWord = false;
+        showLoading(false);
+
+        if (word) {
+            currentWord = word;
             wordHidden = false;
-            hideWordBtn.innerHTML = '<i class="fas fa-eye-slash"></i> 隐藏词语';
-        }
-        
-        // 显示/隐藏加载动画
-        function showLoading(show) {
-            loading.style.display = show ? 'flex' : 'none';
-        }
-        
-        // 键盘快捷键
-        document.addEventListener('keydown', (e) => {
-            if (!gameActive) return;
-            
-            switch(e.key) {
-                case ' ': // 空格键隐藏/显示词语
-                    hideWordBtn.click();
-                    break;
-                case 's': // S键跳过
-                case 'S':
-                    skipBtn.click();
-                    break;
-                case 'c': // C键回答正确
-                case 'C':
-                    correctBtn.click();
-                    break;
-                case 'Enter': // 回车键回答正确
-                    correctBtn.click();
-                    break;
-                case 'Escape': // ESC键返回
-                    backBtn.click();
-                    break;
+            renderWord(currentWord, '当前词语');
+            hideWordBtn.innerHTML = ICON_EYE_SLASH + '隐藏词语';
+            hideError();
+            gameStatus.textContent = '游戏中';
+            // 计时器仅在游戏进行中且尚未启动时开始（跳过/答对后会重新开始）
+            if (gameActive && !timerStarted) {
+                startTimer();
+                timerStarted = true;
             }
-        });
-        
-        // 初始化
+        } else {
+            currentWord = '';
+            wordHidden = false;
+            gameStatus.textContent = '获取失败';
+            renderPlaceholder('获取词语失败，请重试');
+            startBtn.innerHTML = gameActive ? (ICON_REDO + '重新开始') : (ICON_PLAY + '开始游戏');
+            // 429 限流、5xx、网络异常等都会走到这里：显示错误并允许重试
+            showError(errorMessage || '获取词语失败，请稍后重试。', true);
+        }
+
+        updateActionButtons();
+    }
+
+    function useFallbackWord() {
+        if (!gameActive) return;
+        currentWord = MOCK_WORDS[Math.floor(Math.random() * MOCK_WORDS.length)];
+        wordHidden = false;
+        renderWord(currentWord, '当前词语（本地备用）');
+        hideWordBtn.innerHTML = ICON_EYE_SLASH + '隐藏词语';
+        hideError();
+        gameStatus.textContent = '游戏中';
+        if (!timerStarted) {
+            startTimer();
+            timerStarted = true;
+        }
+        updateActionButtons();
+    }
+
+    /* ---------- 事件绑定 ---------- */
+    startBtn.addEventListener('click', async function () {
+        if (isLoadingWord) return;
         resetGame();
-    </script>
-</body>
-</html>
+        gameActive = true;
+        gameStatus.textContent = '游戏中';
+        startBtn.innerHTML = ICON_REDO + '重新开始';
+        await getNewWord();
+    });
+
+    hideWordBtn.addEventListener('click', function () {
+        if (!gameActive || !currentWord || isLoadingWord) return;
+        if (!wordHidden) {
+            renderHiddenWord();
+            hideWordBtn.innerHTML = ICON_EYE + '显示词语';
+            wordHidden = true;
+        } else {
+            renderWord(currentWord, '当前词语');
+            hideWordBtn.innerHTML = ICON_EYE_SLASH + '隐藏词语';
+            wordHidden = false;
+            if (gameActive && !timerStarted) {
+                startTimer();
+                timerStarted = true;
+            }
+        }
+    });
+
+    skipBtn.addEventListener('click', async function () {
+        if (!gameActive || !currentWord || isLoadingWord) return;
+        if (timerStarted) {
+            clearInterval(gameTimer);
+            gameTimer = null;
+            timerStarted = false;
+        }
+        await getNewWord();
+    });
+
+    correctBtn.addEventListener('click', async function () {
+        if (!gameActive || !currentWord || isLoadingWord) return;
+        wordsGuessed += 1;
+        wordCount.textContent = String(wordsGuessed);
+        if (timerStarted) {
+            clearInterval(gameTimer);
+            gameTimer = null;
+            timerStarted = false;
+        }
+        await getNewWord();
+    });
+
+    retryWordBtn.addEventListener('click', function () {
+        if (!gameActive || isLoadingWord) return;
+        getNewWord();
+    });
+
+    fallbackWordBtn.addEventListener('click', useFallbackWord);
+
+    // 键盘快捷键
+    document.addEventListener('keydown', function (event) {
+        if (event.ctrlKey || event.metaKey || event.altKey) return;
+
+        if (event.key === 'Escape') {
+            backBtn.click();
+            return;
+        }
+
+        var target = event.target;
+        var tagName = target && target.tagName ? target.tagName.toLowerCase() : '';
+        if (tagName === 'input' || tagName === 'textarea' || tagName === 'select' || (target && target.isContentEditable)) {
+            return;
+        }
+
+        // R 重新开始：进行中或“获取失败”等待重试时都可用
+        if (event.key === 'r' || event.key === 'R') {
+            if (gameActive && !isLoadingWord) startBtn.click();
+            return;
+        }
+
+        // 其余快捷键仅在“游戏进行中且当前有词语”时接管；出错/加载时让按钮走原生行为
+        if (!gameActive || !currentWord || isLoadingWord) return;
+
+        switch (event.key) {
+            case ' ':
+            case 'Spacebar':
+                event.preventDefault();
+                hideWordBtn.click();
+                break;
+            case 's':
+            case 'S':
+                skipBtn.click();
+                break;
+            case 'c':
+            case 'C':
+                correctBtn.click();
+                break;
+            case 'Enter':
+                event.preventDefault();
+                correctBtn.click();
+                break;
+        }
+    });
+
+    // 初始化
+    resetGame();
+})();
+</script>
+{% endblock %}

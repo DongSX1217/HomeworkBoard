@@ -1,454 +1,523 @@
-<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AI设置 - 902504</title>
-    <style>
-        body {
-            font-family: 'Microsoft YaHei', sans-serif;
-            max-width: 800px;
-            margin: 0 auto;
-            padding: 20px;
-            background-color: #f5f5f5;
-        }
-        .settings-container {
-            background: white;
-            border-radius: 10px;
-            padding: 20px;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
-        }
-        .setting-section {
-            margin-bottom: 30px;
-            padding: 20px;
-            border: 1px solid #e0e0e0;
-            border-radius: 8px;
-        }
-        .setting-section h3 {
-            margin-top: 0;
-            color: #333;
-            border-bottom: 2px solid #4CAF50;
-            padding-bottom: 10px;
-        }
-        .form-group {
-            margin-bottom: 15px;
-        }
-        .form-group label {
-            display: block;
-            margin-bottom: 5px;
-            font-weight: bold;
-            color: #555;
-        }
-        .form-group textarea {
-            width: 100%;
-            padding: 10px;
-            border: 1px solid #ddd;
-            border-radius: 5px;
-            resize: vertical;
-            min-height: 120px;
-            font-family: 'Microsoft YaHei', sans-serif;
-        }
-        .form-group input[type="text"] {
-            width: 100%;
-            padding: 8px;
-            border: 1px solid #ddd;
-            border-radius: 5px;
-        }
-        .form-group input[type="password"] {
-            width: 100%;
-            padding: 8px;
-            border: 1px solid #ddd;
-            border-radius: 5px;
-        }
-        .btn {
-            padding: 10px 20px;
-            border: none;
-            border-radius: 5px;
-            cursor: pointer;
-            font-size: 14px;
-            margin-right: 10px;
-            margin-bottom: 10px;
-        }
-        .btn-primary {
-            background: #4CAF50;
-            color: white;
-        }
-        .btn-secondary {
-            background: #6c757d;
-            color: white;
-        }
-        .btn-danger {
-            background: #dc3545;
-            color: white;
-        }
-        .btn-warning {
-            background: #ffc107;
-            color: #212529;
-        }
-        .btn:hover {
-            opacity: 0.9;
-        }
-        .info-box {
-            background: #e7f3ff;
-            border: 1px solid #b3d9ff;
-            border-radius: 5px;
-            padding: 15px;
-            margin-bottom: 15px;
-        }
-        .stats {
-            display: flex;
-            gap: 20px;
-            margin-bottom: 15px;
-        }
-        .stat-item {
-            background: #f8f9fa;
-            padding: 10px 15px;
-            border-radius: 5px;
-            border: 1px solid #dee2e6;
-        }
-        .flash-messages {
-            margin-bottom: 15px;
-        }
-        .flash-message {
-            padding: 10px;
-            border-radius: 5px;
-            margin-bottom: 5px;
-        }
-        .flash-success {
-            background: #d4edda;
-            color: #155724;
-            border: 1px solid #c3e6cb;
-        }
-        .flash-error {
-            background: #f8d7da;
-            color: #721c24;
-            border: 1px solid #f5c6cb;
-        }
-        .password-protected {
-            position: relative;
-        }
-        .password-overlay {
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background: rgba(255, 255, 255, 0.9);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            z-index: 10;
-            border-radius: 8px;
-        }
-        .password-form {
-            background: white;
-            padding: 20px;
-            border-radius: 8px;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-            text-align: center;
-            max-width: 300px;
-        }
-        .protected-content {
-            filter: blur(4px);
-            pointer-events: none;
-        }
-        .edit-password-modal {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: rgba(0, 0, 0, 0.5);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            z-index: 1000;
-        }
-        .edit-password-form {
-            background: white;
-            padding: 20px;
-            border-radius: 8px;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-            text-align: center;
-            max-width: 300px;
-            width: 100%;
-        }
-    </style>
-</head>
-<body>
-    <div class="settings-container">
-        <h1>⚙️ AI设置</h1>
-        <p>欢迎，{{ name }} ({{ student_id }})！</p>
-        
-        <div class="flash-messages">
-            {% with messages = get_flashed_messages(with_categories=true) %}
-                {% if messages %}
-                    {% for category, message in messages %}
-                        <div class="flash-message flash-{{ category }}">{{ message }}</div>
-                    {% endfor %}
-                {% endif %}
-            {% endwith %}
+{% extends "base.html" %}
+
+{% block title %}AI 设置 - {{ site_name }}{% endblock %}
+
+{% block head %}
+<style>
+    /* ===== AI 设置页（仅作用于 .ai-settings-page） ===== */
+    .ai-settings-page {
+        --ai-set-primary: #1a5fb4;
+        --ai-set-soft: #f4f8fd;
+        --ai-set-line: #e2ecf8;
+        --ai-set-muted: #667085;
+        max-width: 960px;
+        margin: 0 auto;
+    }
+
+    .ai-settings-page .card { margin-bottom: 20px; }
+    .ai-settings-page .card:last-child { margin-bottom: 0; }
+
+    .ai-settings-page .card-header { align-items: flex-start; }
+
+    .settings-callout { margin-bottom: 14px; }
+
+    .callout-success {
+        background: #e9f7ef;
+        border-color: #bfe6d0;
+        color: #14603a;
+    }
+
+    .verify-panel {
+        padding: 16px 18px;
+        background: #f8fbff;
+        border: 1px dashed #cbdcef;
+        border-radius: 10px;
+    }
+
+    .locked-text {
+        margin: 0 0 12px;
+        color: #4b5d78;
+        font-size: 0.92rem;
+        line-height: 1.65;
+    }
+
+    .verify-form { max-width: 440px; }
+    .verify-form .form-group { margin-bottom: 12px; }
+    .verify-form .form-actions { margin-top: 0; }
+
+    .locked-hint {
+        color: #8a5a00;
+        font-size: 0.85rem;
+        line-height: 1.5;
+    }
+
+    .locked-hint a { color: var(--ai-set-primary); text-decoration: underline; }
+
+    .settings-reset-form { margin-top: 12px; }
+
+    .ai-settings-page textarea[readonly] {
+        background: #f5f8fc;
+        color: #475467;
+        cursor: default;
+    }
+
+    /* ---------- 预设问答 ---------- */
+    .qa-add-panel {
+        margin-top: 14px;
+        padding: 16px 18px;
+        background: #f8fbff;
+        border: 1px solid var(--ai-set-line);
+        border-radius: 10px;
+    }
+
+    .qa-add-title {
+        margin: 0 0 10px;
+        color: var(--ai-set-primary);
+        font-size: 1rem;
+        font-weight: 700;
+    }
+
+    .qa-add-panel .form-group:last-of-type { margin-bottom: 10px; }
+
+    .qa-list-title {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 22px 0 4px;
+        color: var(--ai-set-primary);
+        font-size: 1rem;
+        font-weight: 700;
+    }
+
+    .qa-item {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 14px;
+        padding: 14px 2px;
+        border-bottom: 1px solid #eef2f7;
+    }
+
+    .qa-item:last-child { border-bottom: 0; padding-bottom: 2px; }
+
+    .qa-body {
+        flex: 1 1 auto;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+    }
+
+    .qa-row { display: flex; align-items: flex-start; gap: 8px; }
+
+    .qa-tag {
+        flex: 0 0 auto;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 22px;
+        height: 22px;
+        margin-top: 2px;
+        border-radius: 6px;
+        background: #e8f1fc;
+        color: #1a5fb4;
+        font-size: 0.72rem;
+        font-weight: 700;
+        line-height: 1;
+    }
+
+    .qa-tag-answer { background: #e9f7ef; color: #14603a; }
+
+    .qa-text {
+        min-width: 0;
+        color: #2b3a52;
+        font-size: 0.93rem;
+        line-height: 1.65;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+    }
+
+    .qa-question .qa-text { color: #1f2a44; font-weight: 600; }
+
+    .qa-delete-form { flex: 0 0 auto; margin: 0; }
+    .qa-delete-btn { padding: 5px 13px; font-size: 0.8rem; }
+
+    /* ---------- 聊天历史 ---------- */
+    .history-stats {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+        max-width: 480px;
+        margin-bottom: 16px;
+    }
+
+    .history-stat {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        padding: 12px 16px;
+        background: #f8fbff;
+        border: 1px solid var(--ai-set-line);
+        border-radius: 10px;
+    }
+
+    .history-num {
+        color: var(--ai-set-primary);
+        font-size: 1.5rem;
+        font-weight: 700;
+        line-height: 1.25;
+    }
+
+    .history-label { color: var(--ai-set-muted); font-size: 0.84rem; }
+
+    .history-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .history-actions form { margin: 0; }
+
+    .settings-tips {
+        margin: 0;
+        padding-left: 1.25em;
+        color: #475467;
+        font-size: 0.9rem;
+        line-height: 1.85;
+    }
+
+    .settings-tips li + li { margin-top: 2px; }
+    .settings-tips strong { color: #344054; }
+
+    @media (max-width: 640px) {
+        .qa-item { flex-direction: column; gap: 8px; }
+        .qa-delete-form { align-self: flex-end; }
+        .history-stats { grid-template-columns: 1fr; }
+        .verify-form { max-width: none; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="ai-settings-page">
+    <div class="page-header">
+        <div>
+            <h1>AI 设置</h1>
+            <p>欢迎，{{ name }}（{{ student_id }}）{% if is_admin %} · 管理员{% endif %}</p>
+        </div>
+        <div class="page-actions">
+            <a class="btn btn-secondary btn-sm" href="{{ url_for('fun.index') }}">返回功能中心</a>
+            <a class="btn btn-primary btn-sm" href="{{ url_for('ai.chat', type='private') }}">前往 AI 聊天</a>
+        </div>
+    </div>
+
+    <!-- ==================== 私人对话提示词 ==================== -->
+    <section class="card" id="private-prompt" aria-labelledby="private-prompt-title">
+        <div class="card-header">
+            <div>
+                <h2 id="private-prompt-title">私人对话提示词</h2>
+                <p class="card-subtitle">仅作用于你自己的私人对话，不影响公共聊天。</p>
+            </div>
+            <span class="badge badge-primary">私人</span>
         </div>
 
-        <div style="margin-bottom: 20px;">
-            <a href="{{ url_for('fun_index') }}" class="btn btn-secondary">← 返回主页</a>
-            <a href="{{ url_for('ai_chat') }}" class="btn btn-primary">前往聊天</a>
-        </div>
-
-        <!-- 系统提示词设置 -->
-        <div class="setting-section">
-            <h3>私人对话提示词设置</h3>
-            <form method="POST">
-                <input type="hidden" name="action" value="update_prompt">
-                <input type="hidden" name="prompt_type" value="private">
-                <div class="form-group">
-                    <label for="private_prompt">私人对话提示词：</label>
-                    <textarea id="private_prompt" name="system_prompt" placeholder="请输入私人对话的系统提示词...">{{ private_prompt }}</textarea>
-                </div>
+        <form method="post" action="{{ url_for('ai.settings') }}" class="settings-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="action" value="update_prompt">
+            <input type="hidden" name="prompt_type" value="private">
+            <div class="form-group">
+                <label for="privatePrompt">系统提示词</label>
+                <textarea id="privatePrompt" name="system_prompt" class="form-control" rows="7"
+                          placeholder="请输入私人对话的系统提示词…" spellcheck="false">{{ private_prompt or '' }}</textarea>
+                <small class="form-hint">定义 AI 在私人对话中的角色、语气与回答要求；保存后对之后的新对话生效。</small>
+            </div>
+            <div class="form-actions">
                 <button type="submit" class="btn btn-primary">保存私人提示词</button>
-                <button type="submit" class="btn btn-secondary" name="action" value="reset_prompt" 
-                        onclick="this.form.prompt_type.value='private'; return confirm('确定要重置私人提示词吗？')">
-                    重置私人提示词
-                </button>
-            </form>
-        </div>
-        <div class="setting-section password-protected">
-            <h3>公共聊天提示词设置</h3>
-            {% if not public_prompt_visible %}
-            <div class="password-overlay" id="publicPromptOverlay">
-                <div class="password-form">
-                    <h4>查看公共提示词</h4>
-                    <p>请输入密码以查看公共提示词</p>
-                    <form method="POST" style="margin-bottom: 10px;">
-                        <input type="hidden" name="action" value="verify_password">
-                        <input type="hidden" name="target" value="public_prompt">
-                        <div class="form-group">
-                            <input type="password" name="password" placeholder="请输入密码" required>
-                        </div>
-                        <button type="submit" class="btn btn-warning">验证</button>
-                    </form>
-                    <button class="btn btn-secondary" onclick="document.getElementById('publicPromptOverlay').style.display='none'">取消</button>
-                </div>
             </div>
-            <div class="protected-content">
-            {% endif %}
-            <form method="POST" class="public-prompt-form">
-                <input type="hidden" name="action" value="update_prompt">
-                <input type="hidden" name="prompt_type" value="public">
-                <div class="form-group">
-                    <label for="public_prompt">公共聊天提示词：</label>
-                    <textarea id="public_prompt" name="system_prompt" placeholder="请输入公共聊天的系统提示词...">{{ public_prompt }}</textarea>
-                </div>
-                <button type="submit" class="btn btn-primary" onclick="return showEditPasswordModal(this)">保存公共提示词</button>
-                <button type="submit" class="btn btn-secondary" name="action" value="reset_prompt" 
-                        onclick="this.form.prompt_type.value='public'; return showEditPasswordModal(this)">
-                    重置公共提示词
-                </button>
-            </form>
-            {% if not public_prompt_visible %}
+        </form>
+
+        <form method="post" action="{{ url_for('ai.settings') }}" class="settings-reset-form"
+              onsubmit="return confirm('确定要将私人提示词重置为默认值吗？当前内容会被覆盖，且不可撤销。');">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="action" value="reset_prompt">
+            <input type="hidden" name="prompt_type" value="private">
+            <button type="submit" class="btn btn-outline">重置为默认提示词</button>
+        </form>
+    </section>
+
+    <!-- ==================== 编辑验证 ==================== -->
+    <section class="card" id="edit-verify" aria-labelledby="edit-verify-title">
+        <div class="card-header">
+            <div>
+                <h2 id="edit-verify-title">编辑验证</h2>
+                <p class="card-subtitle">修改 / 重置公共提示词、添加 / 删除预设问答前，需要先完成编辑验证。</p>
             </div>
+            {% if edit_visible %}
+            <span class="badge badge-success">已验证</span>
+            {% else %}
+            <span class="badge badge-warning">未验证</span>
             {% endif %}
         </div>
 
-        <!-- 预设问答管理（仅公共AI使用） -->
-        <div class="setting-section password-protected">
-            <h3>预设问答管理</h3>
-            <div class="info-box">
-                <p><strong>说明：</strong> 这些预设问答将作为知识参考提供给公共AI助手使用，帮助AI更好地回答相关问题。</p>
-                <p><strong>注意：</strong> 预设问答会作为系统提示词的一部分添加到公共AI的上下文中。</p>
+        {% if edit_visible %}
+        <div class="callout callout-success settings-callout">
+            当前已通过编辑验证，可以修改公共提示词与预设问答。验证有效期约 {{ verify_ttl_minutes|default(30) }} 分钟，过期后需重新验证；也可以在下方重新提交密码以刷新有效期。
+        </div>
+        {% else %}
+        <div class="callout settings-callout">
+            当前尚未通过编辑验证。请先输入编辑密码；验证通过后才能保存 / 重置公共提示词或增删预设问答。验证有效期约 {{ verify_ttl_minutes|default(30) }} 分钟。
+        </div>
+        {% endif %}
+
+        <form method="post" action="{{ url_for('ai.settings') }}" class="verify-form" id="editVerifyForm">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="action" value="verify_edit_password">
+            <div class="form-group">
+                <label for="editPassword">编辑密码</label>
+                <input type="password" id="editPassword" name="edit_password" class="form-control"
+                       placeholder="请输入编辑密码" autocomplete="off" required>
+                <small class="form-hint">编辑密码仅用于本次验证，不会在页面中回显或保存到浏览器。</small>
             </div>
-            
-            {% if not qa_visible %}
-            <div class="password-overlay" id="qaOverlay">
-                <div class="password-form">
-                    <h4>管理预设问答</h4>
-                    <p>请输入密码以查看预设问答</p>
-                    <form method="POST" style="margin-bottom: 10px;">
-                        <input type="hidden" name="action" value="verify_password">
-                        <input type="hidden" name="target" value="qa">
-                        <div class="form-group">
-                            <input type="password" name="password" placeholder="请输入密码" required>
-                        </div>
-                        <button type="submit" class="btn btn-warning">验证</button>
-                    </form>
-                    <button class="btn btn-secondary" onclick="document.getElementById('qaOverlay').style.display='none'">取消</button>
-                </div>
+            <div class="form-actions">
+                <button type="submit" class="btn btn-warning">{{ '重新验证编辑权限' if edit_visible else '验证编辑权限' }}</button>
             </div>
-            <div class="protected-content">
+        </form>
+    </section>
+
+    <!-- ==================== 公共聊天提示词 ==================== -->
+    <section class="card" id="public-prompt" aria-labelledby="public-prompt-title">
+        <div class="card-header">
+            <div>
+                <h2 id="public-prompt-title">公共聊天提示词</h2>
+                <p class="card-subtitle">用于公共聊天中 @ai 的回复，影响所有用户；修改与重置还需通过编辑验证。</p>
+            </div>
+            {% if public_prompt_visible %}
+            <span class="badge badge-warning">已通过查看验证</span>
+            {% else %}
+            <span class="badge badge-muted">需要查看密码</span>
             {% endif %}
-            
-            <!-- 添加新的预设问答 -->
-            <form method="POST" class="add-qa-form">
+        </div>
+
+        {% if not public_prompt_visible %}
+        <div class="verify-panel">
+            <p class="locked-text">公共提示词只对完成查看验证的用户可见。请输入查看密码后继续。</p>
+            <form method="post" action="{{ url_for('ai.settings') }}" class="verify-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="action" value="verify_password">
+                <input type="hidden" name="target" value="public_prompt">
+                <div class="form-group">
+                    <label for="publicPromptPassword">查看密码</label>
+                    <input type="password" id="publicPromptPassword" name="password" class="form-control"
+                           placeholder="请输入查看密码" autocomplete="off" required>
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">验证并查看</button>
+                </div>
+            </form>
+        </div>
+        {% else %}
+        <form method="post" action="{{ url_for('ai.settings') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="action" value="update_prompt">
+            <input type="hidden" name="prompt_type" value="public">
+            <div class="form-group">
+                <label for="publicPrompt">系统提示词</label>
+                <textarea id="publicPrompt" name="system_prompt" class="form-control" rows="7"
+                          placeholder="请输入公共聊天的系统提示词…" spellcheck="false"
+                          {% if not edit_visible %}readonly{% endif %}>{{ public_prompt or '' }}</textarea>
+                <small class="form-hint">
+                    {% if edit_visible %}
+                    该提示词会随公共聊天的每一次 @ai 请求发送给模型；保存后立即生效。
+                    {% else %}
+                    当前为只读状态。请在完成 <a href="#edit-verify">编辑验证</a> 后再保存或重置。
+                    {% endif %}
+                </small>
+            </div>
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary" {% if not edit_visible %}disabled{% endif %}>保存公共提示词</button>
+                {% if not edit_visible %}
+                <span class="locked-hint">尚未通过编辑验证，保存按钮已禁用。<a href="#edit-verify">去验证</a></span>
+                {% endif %}
+            </div>
+        </form>
+
+        <form method="post" action="{{ url_for('ai.settings') }}" class="settings-reset-form"
+              onsubmit="return confirm('确定要将公共提示词重置为默认值吗？这会影响所有用户的公共聊天，且不可撤销。');">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="action" value="reset_prompt">
+            <input type="hidden" name="prompt_type" value="public">
+            <button type="submit" class="btn btn-outline" {% if not edit_visible %}disabled{% endif %}>重置公共提示词</button>
+        </form>
+        {% endif %}
+    </section>
+
+    <!-- ==================== 预设问答 ==================== -->
+    <section class="card" id="qa" aria-labelledby="qa-title">
+        <div class="card-header">
+            <div>
+                <h2 id="qa-title">预设问答</h2>
+                <p class="card-subtitle">作为公共 AI 的参考知识，帮助它更准确地回答常见问题。</p>
+            </div>
+            {% if qa_visible %}
+            <span class="badge badge-warning">已通过查看验证</span>
+            {% else %}
+            <span class="badge badge-muted">需要查看密码</span>
+            {% endif %}
+        </div>
+
+        {% if not qa_visible %}
+        <div class="verify-panel">
+            <p class="locked-text">预设问答只对完成查看验证的用户可见。请输入查看密码后继续。</p>
+            <form method="post" action="{{ url_for('ai.settings') }}" class="verify-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="action" value="verify_password">
+                <input type="hidden" name="target" value="qa">
+                <div class="form-group">
+                    <label for="qaPassword">查看密码</label>
+                    <input type="password" id="qaPassword" name="password" class="form-control"
+                           placeholder="请输入查看密码" autocomplete="off" required>
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">验证并查看</button>
+                </div>
+            </form>
+        </div>
+        {% else %}
+        <div class="callout settings-callout">
+            预设问答会作为系统提示词的一部分提供给公共 AI；仅对公共聊天中的 @ai 生效。添加或删除前需要完成查看验证与编辑验证。
+        </div>
+        {% if not edit_visible %}
+        <div class="callout callout-warning settings-callout">
+            已通过查看验证，但尚未通过编辑验证：添加与删除功能已禁用。请先完成 <a href="#edit-verify">编辑验证</a>。
+        </div>
+        {% endif %}
+
+        <div class="qa-add-panel">
+            <h3 class="qa-add-title">添加预设问答</h3>
+            <form method="post" action="{{ url_for('ai.settings') }}" class="qa-add-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <input type="hidden" name="action" value="add_qa">
                 <div class="form-group">
-                    <label for="qa_question">问题：</label>
-                    <input type="text" id="qa_question" name="qa_question" placeholder="输入常见问题..." style="width: 100%;">
+                    <label for="qaQuestion">问题</label>
+                    <input type="text" id="qaQuestion" name="qa_question" class="form-control"
+                           placeholder="输入常见问题，例如：作业什么时候截止？" autocomplete="off" required
+                           {% if not edit_visible %}disabled{% endif %}>
                 </div>
                 <div class="form-group">
-                    <label for="qa_answer">答案：</label>
-                    <textarea id="qa_answer" name="qa_answer" placeholder="输入对应的答案..." style="width: 100%; min-height: 80px;"></textarea>
+                    <label for="qaAnswer">答案</label>
+                    <textarea id="qaAnswer" name="qa_answer" class="form-control" rows="4"
+                              placeholder="输入对应的标准答案…" {% if not edit_visible %}disabled{% endif %}
+                              required></textarea>
                 </div>
-                <button type="submit" class="btn btn-primary" onclick="return showEditPasswordModal(this)">添加预设问答</button>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary" {% if not edit_visible %}disabled{% endif %}>添加预设问答</button>
+                </div>
             </form>
-            
-            <!-- 显示现有的预设问答 -->
-            <div style="margin-top: 20px;">
-                <h4>现有预设问答：</h4>
-                {% if qa_list %}
-                    {% for qa in qa_list %}
-                    <div class="qa-item" style="border: 1px solid #ddd; padding: 10px; margin: 10px 0; border-radius: 5px;">
-                        <div style="display: flex; justify-content: space-between; align-items: flex-start;">
-                            <div style="flex: 1;">
-                                <strong>问题：</strong> {{ qa.question }}<br>
-                                <strong>答案：</strong> {{ qa.answer }}
-                            </div>
-                            <form method="POST" style="margin-left: 10px;" class="delete-qa-form">
-                                <input type="hidden" name="action" value="delete_qa">
-                                <input type="hidden" name="qa_id" value="{{ qa.id }}">
-                                <button type="submit" class="btn btn-danger" 
-                                        onclick="return showEditPasswordModal(this)">
-                                    删除
-                                </button>
-                            </form>
-                        </div>
+        </div>
+
+        <h3 class="qa-list-title">现有预设问答 <span class="badge badge-muted">{{ (qa_list or [])|length }} 条</span></h3>
+        {% if qa_list %}
+        <div class="qa-list">
+            {% for qa in qa_list %}
+            <article class="qa-item">
+                <div class="qa-body">
+                    <div class="qa-row qa-question">
+                        <span class="qa-tag" aria-hidden="true">问</span>
+                        <span class="qa-text">{{ qa.question }}</span>
                     </div>
-                    {% endfor %}
-                {% else %}
-                    <p>暂无预设问答。</p>
-                {% endif %}
+                    <div class="qa-row qa-answer">
+                        <span class="qa-tag qa-tag-answer" aria-hidden="true">答</span>
+                        <span class="qa-text">{{ qa.answer }}</span>
+                    </div>
+                </div>
+                <form method="post" action="{{ url_for('ai.settings') }}" class="qa-delete-form"
+                      onsubmit="return confirm('确定要删除这条预设问答吗？此操作不可撤销。');">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="action" value="delete_qa">
+                    <input type="hidden" name="qa_id" value="{{ qa.id }}">
+                    <button type="submit" class="btn btn-outline qa-delete-btn"
+                            aria-label="删除第 {{ loop.index }} 条预设问答" title="删除这条预设问答"
+                            {% if not edit_visible %}disabled{% endif %}>删除</button>
+                </form>
+            </article>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <h3>暂无预设问答</h3>
+            <p>{% if edit_visible %}可以在上方添加第一条预设问答。{% else %}完成编辑验证后即可添加预设问答。{% endif %}</p>
+        </div>
+        {% endif %}
+        {% endif %}
+    </section>
+
+    <!-- ==================== 聊天历史管理 ==================== -->
+    <section class="card" id="history" aria-labelledby="history-title">
+        <div class="card-header">
+            <div>
+                <h2 id="history-title">聊天历史管理</h2>
+                <p class="card-subtitle">查看消息数量并清理聊天记录；清空操作不可撤销。</p>
             </div>
-            {% if not qa_visible %}
+        </div>
+
+        <div class="history-stats">
+            <div class="history-stat">
+                <span class="history-num">{{ private_count|default(0) }}</span>
+                <span class="history-label">私人对话消息数</span>
             </div>
+            <div class="history-stat">
+                <span class="history-num">{{ public_count|default(0) }}</span>
+                <span class="history-label">我的公共消息数</span>
+            </div>
+        </div>
+
+        <div class="history-actions">
+            <form method="post" action="{{ url_for('ai.settings') }}"
+                  onsubmit="return confirm('确定要清空你的私人聊天历史吗？此操作不可撤销。');">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="action" value="clear_my_history">
+                <input type="hidden" name="history_type" value="private">
+                <button type="submit" class="btn btn-outline btn-sm">清空我的私人历史</button>
+            </form>
+            <form method="post" action="{{ url_for('ai.settings') }}"
+                  onsubmit="return confirm('确定要清空你在公共聊天中发送的所有消息吗？其他同学的消息不会受到影响，此操作不可撤销。');">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="action" value="clear_my_history">
+                <input type="hidden" name="history_type" value="public">
+                <button type="submit" class="btn btn-outline btn-sm">清空我的公共消息</button>
+            </form>
+            {% if is_admin %}
+            <form method="post" action="{{ url_for('ai.settings') }}"
+                  onsubmit="return confirm('确定要清空全部公共消息吗？这会删除所有用户发送的公共消息，且不可撤销！');">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="action" value="clear_my_history">
+                <input type="hidden" name="history_type" value="public">
+                <input type="hidden" name="scope" value="all">
+                <button type="submit" class="btn btn-danger btn-sm">清空全部公共消息（管理员）</button>
+            </form>
             {% endif %}
         </div>
+        <p class="form-hint">普通用户清空公共消息时只会删除自己发送的消息；管理员可额外清空全部公共消息。清空私人历史只会删除自己的私人对话。</p>
+    </section>
 
-
-        <!-- 聊天历史管理 -->
-        <div class="setting-section">
-            <h3>聊天历史管理</h3>
-            <div class="stats">
-                <div class="stat-item">
-                    <strong>私人对话数：</strong> {{ private_count }}
-                </div>
-                <div class="stat-item">
-                    <strong>公共消息数：</strong> {{ public_count }}
-                </div>
-            </div>
-            
-            <div style="display: flex; gap: 10px;">
-                <form method="POST">
-                    <input type="hidden" name="action" value="clear_my_history">
-                    <input type="hidden" name="history_type" value="private">
-                    <button type="submit" class="btn btn-danger" 
-                            onclick="return confirm('确定要清空您的私人聊天历史吗？此操作不可撤销！')">
-                        清空私人历史
-                    </button>
-                </form>
-                <form method="POST">
-                    <input type="hidden" name="action" value="clear_my_history">
-                    <input type="hidden" name="history_type" value="public">
-                    <button type="submit" class="btn btn-danger" 
-                            onclick="return confirm('确定要清空您在公共聊天中的所有消息吗？此操作不可撤销！')">
-                        清空公共消息
-                    </button>
-                </form>
+    <!-- ==================== 使用说明 ==================== -->
+    <section class="card" id="tips" aria-labelledby="tips-title">
+        <div class="card-header">
+            <div>
+                <h2 id="tips-title">使用说明</h2>
+                <p class="card-subtitle">提示词与验证机制的相关说明。</p>
             </div>
         </div>
-
-        <!-- 使用说明 -->
-        <div class="setting-section">
-            <h3>使用说明</h3>
-            <div class="info-box">
-                <h4>功能说明：</h4>
-                <ul>
-                    <li><strong>系统提示词：</strong> 定义AI助手的基本角色和行为模式</li>
-                    <li><strong>聊天历史：</strong> 系统会自动保存最近的对话记录</li>
-                    <li><strong>流式输出：</strong> 聊天时支持实时流式输出，提升体验</li>
-                </ul>
-                
-                <h4>提示词编写技巧：</h4>
-                <ul>
-                    <li>明确指定AI的角色（如：你是一名专业的教师）</li>
-                    <li>设定回答的风格和语气（如：请用简洁明了的语言回答）</li>
-                    <li>定义回答的长度限制（如：回答请控制在200字以内）</li>
-                    <li>指定专业领域（如：专注于数学和物理问题的解答）</li>
-                </ul>
-            </div>
-        </div>
-    </div>
-
-    <!-- 编辑密码模态框 -->
-    <div id="editPasswordModal" class="edit-password-modal" style="display: none;">
-        <div class="edit-password-form">
-            <h4>编辑操作验证</h4>
-            <p>请输入编辑密码以继续操作</p>
-            <form id="editPasswordForm" method="POST">
-                <input type="hidden" name="action" id="editAction">
-                <input type="hidden" name="prompt_type" id="editPromptType">
-                <input type="hidden" name="qa_id" id="editQaId">
-                <input type="hidden" name="history_type" id="editHistoryType">
-                <input type="hidden" name="qa_question" id="editQaQuestion">
-                <input type="hidden" name="qa_answer" id="editQaAnswer">
-                <input type="hidden" name="system_prompt" id="editSystemPrompt">
-                <div class="form-group">
-                    <input type="password" name="edit_password" placeholder="请输入编辑密码" required>
-                </div>
-                <button type="submit" class="btn btn-warning">确认</button>
-                <button type="button" class="btn btn-secondary" onclick="closeEditPasswordModal()">取消</button>
-            </form>
-        </div>
-    </div>
-
-    <script>
-        // 显示编辑密码模态框
-        function showEditPasswordModal(button) {
-            const form = button.closest('form');
-            const modal = document.getElementById('editPasswordModal');
-            const editForm = document.getElementById('editPasswordForm');
-            
-            // 清除之前的值
-            document.getElementById('editAction').value = '';
-            document.getElementById('editPromptType').value = '';
-            document.getElementById('editQaId').value = '';
-            document.getElementById('editHistoryType').value = '';
-            document.getElementById('editQaQuestion').value = '';
-            document.getElementById('editQaAnswer').value = '';
-            document.getElementById('editSystemPrompt').value = '';
-            
-            // 根据表单类型填充隐藏字段
-            if (form.classList.contains('public-prompt-form')) {
-                // 公共提示词表单
-                document.getElementById('editAction').value = form.querySelector('[name="action"]').value;
-                document.getElementById('editPromptType').value = form.querySelector('[name="prompt_type"]').value;
-                document.getElementById('editSystemPrompt').value = form.querySelector('[name="system_prompt"]').value;
-            } else if (form.classList.contains('add-qa-form')) {
-                // 添加QA表单
-                document.getElementById('editAction').value = form.querySelector('[name="action"]').value;
-                document.getElementById('editQaQuestion').value = form.querySelector('[name="qa_question"]').value;
-                document.getElementById('editQaAnswer').value = form.querySelector('[name="qa_answer"]').value;
-            } else if (form.classList.contains('delete-qa-form')) {
-                // 删除QA表单
-                document.getElementById('editAction').value = form.querySelector('[name="action"]').value;
-                document.getElementById('editQaId').value = form.querySelector('[name="qa_id"]').value;
-            }
-            
-            // 显示模态框
-            modal.style.display = 'flex';
-            return false; // 阻止默认提交
-        }
-        
-        // 关闭编辑密码模态框
-        function closeEditPasswordModal() {
-            document.getElementById('editPasswordModal').style.display = 'none';
-        }
-        
-        // 点击模态框外部关闭
-        window.onclick = function(event) {
-            const modal = document.getElementById('editPasswordModal');
-            if (event.target === modal) {
-                closeEditPasswordModal();
-            }
-        }
-    </script>
-</body>
-</html>
+        <ul class="settings-tips">
+            <li><strong>私人提示词</strong>只影响你自己的私人对话，保存后立即对之后的新对话生效，历史消息不会被改写。</li>
+            <li><strong>公共提示词与预设问答</strong>影响所有用户的公共聊天，因此需要查看验证；修改、重置、添加、删除还需要编辑验证。</li>
+            <li><strong>编辑验证</strong>有效期约 {{ verify_ttl_minutes|default(30) }} 分钟，过期后需要重新输入编辑密码；每次重新验证会刷新有效期。</li>
+            <li><strong>聊天频率</strong>：私人对话每分钟最多 3 条；公共聊天中非 @ai 消息每 2 分钟最多 1 条。超限时聊天页会显示服务端返回的提示。</li>
+            <li><strong>历史消息</strong>按后端配置保留最近若干条；流式回复在生成完成后保存。清空操作不可恢复，请谨慎操作。</li>
+            <li><strong>编写提示词</strong>：明确角色（如“你是一名耐心的学科助教”）、回答风格、长度限制与擅长的领域，通常比笼统的“请回答得更好”更有效。</li>
+        </ul>
+    </section>
+</div>
+{% endblock %}

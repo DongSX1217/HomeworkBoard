@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% block title %}{{ file_name }} - 文件预览 - {{ site_name }}{% endblock %}
+
+{% block head %}
+<style>
+    .preview-header-name { overflow-wrap: anywhere; }
+
+    .preview-source-block { margin-bottom: 6px; }
+
+    .preview-note { margin-top: 10px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="preview-header-name">{{ file_name or '文件预览' }}</h1>
+        <p>文件预览 · 仅登录用户可访问</p>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn-outline" href="{{ parent_url or url_for('files.browser') }}">返回文件列表</a>
+        <a class="btn" href="{{ download_url }}">下载文件</a>
+    </div>
+</div>
+
+<div class="breadcrumb mb-2" role="navigation" aria-label="面包屑导航">
+    {% if breadcrumbs %}
+        {% for crumb in breadcrumbs %}
+            {% if not loop.first %}<span class="sep" aria-hidden="true">/</span>{% endif %}
+            {% if loop.last %}
+                <span class="current" aria-current="page">{{ crumb.name }}</span>
+            {% elif crumb.url %}
+                <a href="{{ crumb.url }}">{{ crumb.name }}</a>
+            {% else %}
+                <span>{{ crumb.name }}</span>
+            {% endif %}
+        {% endfor %}
+    {% else %}
+        <a href="{{ url_for('files.browser') }}">全部文件</a>
+        <span class="sep" aria-hidden="true">/</span>
+        <span class="current" aria-current="page">{{ file_name or '文件预览' }}</span>
+    {% endif %}
+</div>
+
+<section class="card">
+    <div class="preview-meta">
+        <span class="badge badge-primary">{{ (file_ext or '文件')|upper }}</span>
+        {% if mime_type %}<span>类型：{{ mime_type }}</span>{% endif %}
+        {% if size_display %}<span>大小：{{ size_display }}</span>{% endif %}
+        {% if modified %}<span>修改时间：{{ modified }}</span>{% endif %}
+        {% if rel_path %}<span>路径：{{ rel_path }}</span>{% endif %}
+    </div>
+
+    {% if preview_kind == 'image' %}
+        <div class="preview-stage">
+            <img class="preview-image" src="{{ raw_url }}" alt="{{ file_name }}" decoding="async">
+        </div>
+        <p class="form-hint preview-note">若图片无法正常显示，请尝试下载后查看。</p>
+
+    {% elif preview_kind == 'pdf' %}
+        <iframe class="preview-frame" src="{{ raw_url }}" title="PDF 预览：{{ file_name }}"></iframe>
+        <p class="form-hint preview-note">若浏览器未能显示 PDF，可点击右上角“下载文件”后使用本地阅读器打开。</p>
+
+    {% elif preview_kind == 'text' %}
+        {% if text_content %}
+        <pre class="code-block">{{ text_content }}</pre>
+        {% else %}
+        <div class="empty-state">
+            <p>文件内容为空。</p>
+        </div>
+        {% endif %}
+
+    {% elif preview_kind == 'html' %}
+        <div class="callout mb-2">
+            <span>出于安全考虑，HTML 文件默认仅展示源码，不执行其中的脚本。下方另提供禁用了脚本的沙箱预览，也可在新窗口以沙箱方式打开。</span>
+        </div>
+        <div class="preview-source-block">
+            <h2 class="preview-source-title">HTML 源码</h2>
+            {% if text_content %}
+            <pre class="code-block">{{ text_content }}</pre>
+            {% else %}
+            <div class="empty-state">
+                <p>文件内容为空。</p>
+            </div>
+            {% endif %}
+        </div>
+        <div class="form-actions">
+            <a class="btn btn-sm btn-outline" href="{{ raw_url }}" target="_blank" rel="noopener">在新窗口以沙箱方式打开</a>
+            <a class="btn btn-sm" href="{{ download_url }}">下载文件</a>
+        </div>
+        <h2 class="preview-source-title mt-3">沙箱预览</h2>
+        <iframe class="preview-frame" sandbox="" src="{{ raw_url }}" title="HTML 沙箱预览：{{ file_name }}" referrerpolicy="no-referrer"></iframe>
+        <p class="form-hint preview-note">沙箱预览已禁用脚本与表单提交；如显示不完整，请下载后查看源码。</p>
+
+    {% elif preview_kind == 'audio' %}
+        <div class="preview-stage">
+            <audio class="preview-audio" controls preload="metadata" src="{{ raw_url }}">
+                您的浏览器不支持音频播放，请下载后收听。
+            </audio>
+        </div>
+        <p class="form-hint preview-note">若无法播放，请尝试下载后使用本地播放器打开。</p>
+
+    {% elif preview_kind == 'video' %}
+        <div class="preview-stage">
+            <video class="preview-video" controls preload="metadata" playsinline src="{{ raw_url }}">
+                您的浏览器不支持视频播放，请下载后观看。
+            </video>
+        </div>
+        <p class="form-hint preview-note">若无法播放，请尝试下载后使用本地播放器打开。</p>
+
+    {% else %}
+        <div class="empty-state">
+            <h3>暂不支持在线预览</h3>
+            <p>此格式暂不支持在线预览，请下载后查看。</p>
+            <a class="btn mt-2" href="{{ download_url }}">下载文件</a>
+        </div>
+    {% endif %}
+</section>
+{% endblock %}

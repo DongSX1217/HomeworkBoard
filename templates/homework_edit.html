@@ -1,388 +1,575 @@
-<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>编辑作业</title>
-    <link rel="stylesheet" href="/static/css/homework_publish.css">
-    <!-- Bootstrap 5 CSS -->
-    <link href="/static/css/bootstrap.min.css" rel="stylesheet">
-    <!-- Font Awesome 图标 -->
-    <link rel="stylesheet" href="/static/fontawesome-free-6.4.0-web/css/all.min.css">
-    <style>
-    </style>
-</head>
-<body>
-    <div class="container">
-        <div class="row justify-content-center">
-            <div class="col-lg-8">
-                <h1 class="text-center mb-4"><i class="fas fa-edit me-2"></i>编辑作业</h1>
-                
-                <!-- 消息提示 -->
-                {% with messages = get_flashed_messages(with_categories=true) %}
-                    {% if messages %}
-                        {% for category, message in messages %}
-                            <div class="alert alert-{{ 'danger' if category == 'error' else 'success' }} alert-dismissible fade show" role="alert">
-                                {{ message }}
-                                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                            </div>
-                        {% endfor %}
-                    {% endif %}
-                {% endwith %}
-                
-                {% if confirm %}
-                <!-- 编辑确认页面 -->
-                <div class="form-container">
-                    <h2 class="text-center mb-4">确认修改信息</h2>
-                    <div class="alert alert-warning" role="alert">
-                        <h4 class="alert-heading">请确认以下修改信息</h4>
-                        <p>请仔细检查以下作业信息，确认无误后再提交。</p>
-                    </div>
-                    
-                    <div class="card mb-3">
-                        <div class="card-header">
-                            <strong>学科</strong>
-                        </div>
-                        <div class="card-body">
-                            {{ homework.subject }}
-                        </div>
-                    </div>
-                    
-                    <div class="card mb-3">
-                        <div class="card-header">
-                            <strong>作业内容</strong>
-                        </div>
-                        <div class="card-body">
-                            {{ homework.content }}
-                        </div>
-                    </div>
-                    
-                    <div class="card mb-3">
-                        <div class="card-header">
-                            <strong>标签</strong>
-                        </div>
-                        <div class="card-body">
-                            {% if homework.labels %}
-                                {% for label in homework.labels %}
-                                    <span class="badge bg-primary me-1">{{ label }}</span>
-                                {% endfor %}
-                            {% else %}
-                                <span class="text-muted">无标签</span>
-                            {% endif %}
-                        </div>
-                    </div>
-                    
-                    <div class="card mb-3">
-                        <div class="card-header">
-                            <strong>截止日期</strong>
-                        </div>
-                        <div class="card-body">
-                            {{ homework.deadline if homework.deadline else '无截止日期' }}
-                        </div>
-                    </div>
-                    
-                    <form method="POST" action="{{ url_for('edit_homework', homework_id=homework.id) }}">
-                        <input type="hidden" name="subject" value="{{ homework.subject }}">
-                        <input type="hidden" name="content" value="{{ homework.content }}">
-                        {% for label in homework.labels %}
-                        <input type="hidden" name="label_ids" value="{{ labels | selectattr('name', 'equalto', label) | map(attribute='id') | first }}">
-                        {% endfor %}
-                        <input type="hidden" name="deadline" value="{{ homework.deadline }}">
-                        <input type="hidden" name="confirm" value="1">
-                        
-                        <div class="d-grid gap-2 d-md-flex justify-content-md-end">
-                            <a href="{{ url_for('edit_homework', homework_id=homework.id) }}" class="btn btn-outline-secondary me-md-2"><i class="fas fa-edit me-1"></i>取消</a>
-                            <button type="submit" class="btn btn-success"><i class="fas fa-check-circle me-1"></i>确认修改</button>
-                        </div>
-                    </form>
-                </div>
-                {% elif delete_confirm %}
-                <!-- 删除确认页面 -->
-                <div class="form-container">
-                    <h2 class="text-center mb-4">确认删除作业</h2>
-                    <div class="alert alert-danger" role="alert">
-                        <h4 class="alert-heading">您确定要删除这个作业吗？</h4>
-                        <p>删除后将无法恢复，请谨慎操作。</p>
-                    </div>
-                    
-                    <div class="card mb-3">
-                        <div class="card-header">
-                            <strong>学科</strong>
-                        </div>
-                        <div class="card-body">
-                            {{ homework.subject }}
-                        </div>
-                    </div>
-                    
-                    <div class="card mb-3">
-                        <div class="card-header">
-                            <strong>作业内容</strong>
-                        </div>
-                        <div class="card-body">
-                            {{ homework.content }}
-                        </div>
-                    </div>
-                    
-                    <div class="card mb-3">
-                        <div class="card-header">
-                            <strong>标签</strong>
-                        </div>
-                        <div class="card-body">
-                            {% if homework.labels %}
-                                {% for label in homework.labels %}
-                                    <span class="badge bg-primary me-1">{{ label }}</span>
-                                {% endfor %}
-                            {% else %}
-                                <span class="text-muted">无标签</span>
-                            {% endif %}
-                        </div>
-                    </div>
-                    
-                    <div class="card mb-3">
-                        <div class="card-header">
-                            <strong>截止日期</strong>
-                        </div>
-                        <div class="card-body">
-                            {{ homework.deadline if homework.deadline else '无截止日期' }}
-                        </div>
-                    </div>
-                    
-                    <form method="POST" action="{{ url_for('delete_homework', homework_id=homework.id) }}">
-                        <input type="hidden" name="confirm" value="1">
-                        
-                        <div class="d-grid gap-2 d-md-flex justify-content-md-end">
-                            <a href="{{ url_for('view_submissions') }}" class="btn btn-outline-secondary me-md-2"><i class="fas fa-times me-1"></i>取消</a>
-                            <button type="submit" class="btn btn-danger"><i class="fas fa-trash me-1"></i>确认删除</button>
-                        </div>
-                    </form>
-                </div>
-                {% else %}
-                <div class="form-container">
-                    <form method="POST" action="{{ url_for('edit_homework', homework_id=homework.id) }}">
-                        <!-- 学科选择部分 -->
-                        <div class="form-section">
-                            <h3 class="section-title"><i class="fas fa-book"></i>学科选择</h3>
-                            <p class="help-text">请选择相关的学科类别</p>
-                            
-                            <div class="mb-3">
-                                <label class="form-label">学科 *</label>
-                                <div>
-                                    {% for subject in ['语文', '数学', '英语', '物理', '化学', '生物学', '历史', '地理', '思想政治', '其他'] %}
-                                    <div class="form-check form-check-inline">
-                                        <input class="form-check-input" type="radio" name="subject" id="subject{{ loop.index }}" value="{{ subject }}" {{ 'checked' if homework.subject == subject else '' }}>
-                                        <label class="form-check-label" for="subject{{ loop.index }}">{{ subject }}</label>
-                                    </div>
-                                    {% endfor %}
-                                </div>
-                            </div>
-                        </div>
-                        
-                        <!-- 内容输入部分 -->
-                        <div class="form-section">
-                            <h3 class="section-title"><i class="fas fa-file-alt"></i>内容详情</h3>
-                            <p class="help-text">请详细描述您要提交的内容</p>
-                            
-                            <div class="mb-3">
-                                <label for="content" class="form-label">内容 *</label>
-                                <textarea class="form-control" id="content" name="content" rows="5" placeholder="请输入详细内容...">{{ homework.content }}</textarea>
-                                
-                                <!-- 常用词区域 -->
-                                <div id="common-words-section" class="mt-2">
-                                    <div class="d-flex flex-wrap gap-1" id="subject-common-words">
-                                        <!-- 科目常用词将通过JavaScript动态插入 -->
-                                    </div>
-                                    <div class="d-flex flex-wrap gap-1 mt-1" id="general-common-words">
-                                        <!-- 通用常用词将通过JavaScript动态插入 -->
-                                    </div>
-                                </div>
-                                
-                                <div class="help-text mt-2">内容至少需要2个字符，请详细描述您要提交的内容。<a href="/subjects" target="_blank">管理常用词</a></div>
-                            </div>
-                        </div>
-                        
-                        <!-- 标签选择部分 -->
-                        <div class="form-section">
-                            <h3 class="section-title"><i class="fas fa-tags"></i>标签选择</h3>
-                            <p class="help-text">请选择适用的标签（可多选）</p>
-                            
-                            <div class="mb-3">
-                                <label class="form-label">标签</label>
-                                <div class="checkbox-group">
-                                    {% for label in labels %}
-                                    <div class="checkbox-item">
-                                        <input type="checkbox" class="form-check-input" name="label_ids" id="label{{ label.id }}" value="{{ label.id }}" {% if label.name in homework.labels %}checked{% endif %}>
-                                        <label class="form-check-label" for="label{{ label.id }}">{{ label.name }}</label>
-                                    </div>
-                                    {% endfor %}
-                                </div>
-                                <div class="help-text">选择适用的标签有助于分类和管理。<a href="/label/edit" target="_blank">管理标签</a></div>
-                            </div>
-                        </div>
-                        
-                        <!-- 截止日期部分 -->
-                        <div class="form-section">
-                            <h3 class="section-title"><i class="fas fa-calendar-alt"></i>截止日期</h3>
-                            <p class="help-text">请设置任务的截止日期</p>
-                            
-                            <div class="mb-3">
-                                <label for="deadline" class="form-label">截止日期</label>
-                                <div class="input-group">
-                                    <input type="date" class="form-control" id="deadline" name="deadline" value="{{ homework.deadline }}" min="{{ now.strftime('%Y-%m-%d') }}">
-                                    <button class="btn btn-outline-secondary" type="button" id="clear-deadline">清空</button>
-                                </div>
-                                <div class="help-text">可以选择截止日期，也可以留空表示无截止日期。</div>
-                            </div>
-                        </div>
-                        
-                        <!-- 提交按钮 -->
-                        <div class="d-grid gap-2 d-md-flex justify-content-md-end">
-                            <a href="{{ url_for('view_submissions') }}" class="btn btn-outline-secondary me-md-2"><i class="fas fa-list me-1"></i>查看提交记录</a>
-                            <button type="submit" class="btn btn-submit"><i class="fas fa-save me-1"></i>保存修改</button>
-                        </div>
-                    </form>
-                    
-                    <!-- 删除按钮 -->
-                    <div class="d-grid gap-2 d-md-flex justify-content-md-end mt-3">
-                        <a href="{{ url_for('delete_homework_confirm', homework_id=homework.id) }}" class="btn btn-danger"><i class="fas fa-trash me-1"></i>删除作业</a>
-                    </div>
-                </div>
-                {% endif %}
-            </div>
+{% extends "base.html" %}
+{% block title %}{% if confirm %}确认修改 - {% elif delete_confirm %}确认删除 - {% else %}编辑作业 - {% endif %}{{ site_name }}{% endblock %}
+
+{% block head %}
+<style>
+    .hw-form-page {
+        max-width: 900px;
+        margin: 0 auto;
+    }
+    .hw-section-title {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: #1a5fb4;
+        font-size: 1.12em;
+        margin: 0 0 4px;
+    }
+    .hw-section-hint {
+        color: #667085;
+        font-size: 0.88em;
+        margin: 0 0 14px;
+    }
+    .hw-required { color: #c0392b; }
+    .hw-radio-grid {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+    .hw-radio-chip {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        cursor: pointer;
+    }
+    .hw-radio-chip input {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        margin: 0;
+        opacity: 0;
+        pointer-events: none;
+    }
+    .hw-radio-chip span {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 7px 16px;
+        border: 1px solid #d5dde8;
+        border-radius: 999px;
+        background: #fff;
+        color: #344054;
+        font-size: 0.92em;
+        line-height: 1.4;
+        transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+    .hw-radio-chip:hover span {
+        border-color: #9fc2ea;
+        background: #f8fbff;
+    }
+    .hw-radio-chip input:checked + span {
+        background: #eaf3ff;
+        border-color: #2d7bc9;
+        color: #1a5fb4;
+        font-weight: 600;
+        box-shadow: 0 0 0 2px rgba(45, 123, 201, 0.12);
+    }
+    .hw-radio-chip input:focus-visible + span {
+        outline: 2px solid #2d7bc9;
+        outline-offset: 2px;
+    }
+    .hw-check-grid {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+    .hw-check-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 12px;
+        border: 1px solid #d5dde8;
+        border-radius: 999px;
+        background: #fff;
+        color: #344054;
+        font-size: 0.9em;
+        line-height: 1.5;
+        cursor: pointer;
+        user-select: none;
+        transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .hw-check-chip:hover {
+        border-color: #9fc2ea;
+        background: #f8fbff;
+    }
+    .hw-check-chip input {
+        margin: 0;
+        accent-color: #1a5fb4;
+    }
+    .hw-label-dot {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        flex: 0 0 auto;
+    }
+    .hw-word-area {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+    .hw-word-area:empty { display: none; }
+    .hw-word-group {
+        border: 1px solid #e2ecf8;
+        border-radius: 10px;
+        background: #f8fbff;
+        padding: 8px 10px;
+    }
+    .hw-word-group-title {
+        margin-bottom: 6px;
+        color: #475467;
+        font-size: 0.78em;
+        font-weight: 700;
+        line-height: 1.4;
+    }
+    .hw-word-badges {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+    .hw-word-btn {
+        padding: 2px 10px;
+        border: 1px solid #cfe0f3;
+        border-radius: 999px;
+        background: #fff;
+        color: #1a5fb4;
+        font: inherit;
+        font-size: 0.82em;
+        line-height: 1.55;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        cursor: pointer;
+        transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .hw-word-btn:hover {
+        background: #eaf3ff;
+        border-color: #9fc2ea;
+    }
+    .hw-word-btn.badge-muted {
+        border-color: #dbe3ec;
+        background: #fff;
+        color: #475467;
+    }
+    .hw-date-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    .hw-date-row .form-control {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+    .hw-detail-list {
+        display: flex;
+        flex-direction: column;
+        margin-bottom: 6px;
+    }
+    .hw-detail-row {
+        display: grid;
+        grid-template-columns: 110px minmax(0, 1fr);
+        gap: 12px;
+        padding: 11px 0;
+        border-bottom: 1px dashed #e6edf6;
+    }
+    .hw-detail-row:last-child { border-bottom: 0; }
+    .hw-detail-label {
+        color: #667085;
+        font-size: 0.9em;
+        font-weight: 600;
+        line-height: 1.6;
+    }
+    .hw-detail-value {
+        min-width: 0;
+        line-height: 1.65;
+        overflow-wrap: anywhere;
+    }
+    .hw-detail-value .badge {
+        margin: 2px 4px 2px 0;
+    }
+    .hw-content-text {
+        white-space: pre-wrap;
+    }
+    .hw-danger-zone {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-top: 8px;
+        border-left: 4px solid #c0392b;
+    }
+    .hw-danger-zone .hw-section-hint { margin-bottom: 0; }
+    .hw-danger-zone .hw-section-title { color: #a93226; }
+    @media (max-width: 560px) {
+        .hw-detail-row {
+            grid-template-columns: 1fr;
+            gap: 2px;
+        }
+        .hw-date-row {
+            flex-wrap: wrap;
+        }
+        .hw-date-row .btn {
+            flex: 1 1 auto;
+        }
+        .hw-danger-zone {
+            align-items: flex-start;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+{% set label_list = labels if labels is defined and labels else [] %}
+{% set subject_list = subjects if subjects is defined and subjects else [] %}
+{% set edit_subjects = subject_list if subject_list else ['语文', '数学', '英语', '物理', '化学', '生物学', '历史', '地理', '思想政治', '其他'] %}
+<div class="hw-form-page">
+    <div class="page-header">
+        <div>
+            {% if confirm %}
+            <h1>确认修改信息</h1>
+            <p>请仔细检查以下修改信息，确认无误后再提交。</p>
+            {% elif delete_confirm %}
+            <h1>确认删除作业</h1>
+            <p>删除后无法恢复，请谨慎操作。</p>
+            {% else %}
+            <h1>编辑作业</h1>
+            <p>修改作业信息，保存前会再次确认。</p>
+            {% endif %}
+        </div>
+        <div class="page-actions">
+            <a class="btn btn-sm btn-outline" href="{{ url_for('homework.submissions') }}">提交记录</a>
+            <a class="btn btn-sm btn-outline" href="{{ url_for('homework.board') }}">作业公告板</a>
         </div>
     </div>
-    
-    <!-- Bootstrap 5 JS -->
-    <script src="/static/js/bootstrap.bundle.min.js"></script>
-    
-    <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            // 仅在存在截止日期输入框时设置最小日期
-            const deadlineInput = document.getElementById('deadline');
-            if (deadlineInput) {
-                const today = new Date().toISOString().split('T')[0];
-                deadlineInput.min = today;
-                
-                // 添加清空截止日期功能
-                document.getElementById('clear-deadline').addEventListener('click', function() {
-                    deadlineInput.value = '';
-                });
-            }
-            
-            // 只在编辑页面（非确认和删除页面）执行常用词相关功能
-            const subjectsDataElement = document.getElementById('subject-common-words');
-            if (subjectsDataElement) {
-                // 常用词相关变量
-                const subjectsData = {{ subjects | tojson if subjects else '[]' }};
-                const contentTextarea = document.getElementById('content');
-                
-                // 检查subjectsData是否有效
-                if (subjectsData && subjectsData.length > 0) {
-                    // 监听科目选择变化
-                    const subjectRadios = document.querySelectorAll('input[name="subject"]');
-                    subjectRadios.forEach(radio => {
-                        radio.addEventListener('change', updateCommonWords);
-                    });
-                    
-                    // 页面加载完成后初始化常用词显示
-                    updateCommonWords();
-                }
-                
-            // 更新常用词显示
-            function updateCommonWords() {
-                const selectedSubjectName = document.querySelector('input[name="subject"]:checked')?.value || subjectsData[0]?.name;
-                const subjectCommonWordsContainer = document.getElementById('subject-common-words');
-                const generalCommonWordsContainer = document.getElementById('general-common-words');
-                
-                // 清空容器
-                subjectCommonWordsContainer.innerHTML = '';
-                generalCommonWordsContainer.innerHTML = '';
-                
-                // 找到选中的科目
-                const selectedSubject = subjectsData.find(subject => subject.name === selectedSubjectName);
-                
-                // 显示通用常用词
-                fetch('/api/global_words')
-                    .then(response => response.json())
-                    .then(globalWords => {
-                        if (globalWords.length > 0) {
-                            const title = document.createElement('div');
-                            title.className = 'fw-bold mt-2 mb-1';
-                            title.textContent = '通用常用词:';
-                            generalCommonWordsContainer.appendChild(title);
-                            
-                            globalWords.forEach(word => {
-                                const badge = document.createElement('span');
-                                badge.className = 'badge bg-secondary word-badge cursor-pointer';
-                                badge.textContent = word;
-                                badge.style.cursor = 'pointer';
-                                badge.addEventListener('click', () => insertWordToContent(word));
-                                generalCommonWordsContainer.appendChild(badge);
-                            });
-                        }
-                    })
-                    .catch(() => {
-                        // 回退到旧方法
-                        const allWords = [];
-                        subjectsData.forEach(subject => {
-                            if (subject.common_words) {
-                                allWords.push(...subject.common_words);
-                            }
-                        });
-                        
-                        // 统计词频，出现多次的作为通用词
-                        const wordCount = {};
-                        allWords.forEach(word => {
-                            wordCount[word] = (wordCount[word] || 0) + 1;
-                        });
-                        
-                        // 显示通用常用词
-                        const generalWords = Object.entries(wordCount)
-                            .filter(([word, count]) => count > 1)
-                            .map(([word, count]) => word);
-                        
-                        if (generalWords.length > 0) {
-                            const title = document.createElement('div');
-                            title.className = 'fw-bold mt-2 mb-1';
-                            title.textContent = '通用常用词:';
-                            generalCommonWordsContainer.appendChild(title);
-                            
-                            generalWords.forEach(word => {
-                                const badge = document.createElement('span');
-                                badge.className = 'badge bg-secondary word-badge cursor-pointer';
-                                badge.textContent = word;
-                                badge.style.cursor = 'pointer';
-                                badge.addEventListener('click', () => insertWordToContent(word));
-                                generalCommonWordsContainer.appendChild(badge);
-                            });
-                        }
-                    });
 
-                // 显示科目专用常用词
-                if (selectedSubject && selectedSubject.common_words && selectedSubject.common_words.length > 0) {
-                    const title = document.createElement('div');
-                    title.className = 'fw-bold mt-2 mb-1';
-                    title.textContent = selectedSubject.name + '常用词:';
-                    subjectCommonWordsContainer.appendChild(title);
-                    
-                    selectedSubject.common_words.forEach(word => {
-                        const badge = document.createElement('span');
-                        badge.className = 'badge bg-primary word-badge cursor-pointer';
-                        badge.textContent = word;
-                        badge.style.cursor = 'pointer';
-                        badge.addEventListener('click', () => insertWordToContent(word));
-                        subjectCommonWordsContainer.appendChild(badge);
-                    });
-                }
-            }
-                // 插入词语到内容末尾
-                function insertWordToContent(word) {
-                    const content = contentTextarea.value;
-                    const newContent = content + word; 
-                    contentTextarea.value = newContent;
-                    contentTextarea.focus();
-                }
+    {% if confirm %}
+    <!-- 编辑确认页面 -->
+    <div class="card">
+        <div class="callout callout-warning mb-2">
+            <div>
+                <strong>请确认以下修改信息</strong>
+                <div>确认无误后再提交；如需调整，可点击“取消”返回编辑页面。</div>
+            </div>
+        </div>
+
+        <div class="hw-detail-list">
+            <div class="hw-detail-row">
+                <div class="hw-detail-label">学科</div>
+                <div class="hw-detail-value">{{ homework.subject }}</div>
+            </div>
+            <div class="hw-detail-row">
+                <div class="hw-detail-label">作业内容</div>
+                <div class="hw-detail-value hw-content-text">{{ homework.content }}</div>
+            </div>
+            <div class="hw-detail-row">
+                <div class="hw-detail-label">标签</div>
+                <div class="hw-detail-value">
+                    {% if homework.labels %}
+                        {% for label_name in homework.labels %}
+                        {% set label_obj = (label_list | selectattr('name', 'equalto', label_name) | first) %}
+                        <span class="badge" {% if label_obj %}style="background-color: {{ label_obj.color }};color:#fff"{% endif %}>{{ label_name }}</span>
+                        {% endfor %}
+                    {% else %}
+                        <span class="muted">无标签</span>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="hw-detail-row">
+                <div class="hw-detail-label">截止日期</div>
+                <div class="hw-detail-value">{{ homework.deadline if homework.deadline else '无截止日期' }}</div>
+            </div>
+        </div>
+
+        <form method="POST" action="{{ url_for('homework.edit', homework_id=homework.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="subject" value="{{ homework.subject }}">
+            <input type="hidden" name="content" value="{{ homework.content }}">
+            {% for label_name in (homework.labels or []) %}
+            <input type="hidden" name="label_ids" value="{{ label_list | selectattr('name', 'equalto', label_name) | map(attribute='id') | first }}">
+            {% endfor %}
+            <input type="hidden" name="deadline" value="{{ homework.deadline if homework.deadline else '' }}">
+            <input type="hidden" name="confirm" value="1">
+
+            <div class="form-actions">
+                <a href="{{ url_for('homework.edit', homework_id=homework.id, from_confirm=1) }}" class="btn btn-outline">取消</a>
+                <button type="submit" class="btn btn-primary">确认修改</button>
+            </div>
+        </form>
+    </div>
+    {% elif delete_confirm %}
+    <!-- 删除确认页面（旧流程中由 POST /homework/delete 未带 confirm 时渲染） -->
+    <div class="card">
+        <div class="callout callout-danger mb-2">
+            <div>
+                <strong>您确定要删除这个作业吗？</strong>
+                <div>删除后将无法恢复，请谨慎操作。</div>
+            </div>
+        </div>
+
+        <div class="hw-detail-list">
+            <div class="hw-detail-row">
+                <div class="hw-detail-label">学科</div>
+                <div class="hw-detail-value">{{ homework.subject }}</div>
+            </div>
+            <div class="hw-detail-row">
+                <div class="hw-detail-label">作业内容</div>
+                <div class="hw-detail-value hw-content-text">{{ homework.content }}</div>
+            </div>
+            <div class="hw-detail-row">
+                <div class="hw-detail-label">标签</div>
+                <div class="hw-detail-value">
+                    {% if homework.labels %}
+                        {% for label_name in homework.labels %}
+                        {% set label_obj = (label_list | selectattr('name', 'equalto', label_name) | first) %}
+                        <span class="badge" {% if label_obj %}style="background-color: {{ label_obj.color }};color:#fff"{% endif %}>{{ label_name }}</span>
+                        {% endfor %}
+                    {% else %}
+                        <span class="muted">无标签</span>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="hw-detail-row">
+                <div class="hw-detail-label">截止日期</div>
+                <div class="hw-detail-value">{{ homework.deadline if homework.deadline else '无截止日期' }}</div>
+            </div>
+        </div>
+
+        <form method="POST" action="{{ url_for('homework.delete', homework_id=homework.id) }}" onsubmit="return confirm('确认删除这份作业吗？删除后将无法恢复。');">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="confirm" value="1">
+
+            <div class="form-actions">
+                <a href="{{ url_for('homework.submissions') }}" class="btn btn-outline">取消</a>
+                <button type="submit" class="btn btn-danger">确认删除</button>
+            </div>
+        </form>
+    </div>
+    {% else %}
+    <!-- 编辑表单 -->
+    <form method="POST" action="{{ url_for('homework.edit', homework_id=homework.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <!-- 学科选择部分 -->
+        <div class="card">
+            <h2 class="hw-section-title">学科选择</h2>
+            <p class="hw-section-hint">请选择相关的学科类别</p>
+            <div class="form-group">
+                <label class="form-label">学科 <span class="hw-required">*</span></label>
+                <div class="hw-radio-grid">
+                    {% set ns = namespace(found=false) %}
+                    {% for subject in edit_subjects %}
+                    {% set subject_name = subject.name if subject.name is defined else subject %}
+                    {% set subject_id = subject.id if subject.id is defined else loop.index %}
+                    {% if homework.subject == subject_name %}{% set ns.found = true %}{% endif %}
+                    <label class="hw-radio-chip">
+                        <input class="subject-radio" type="radio" name="subject" id="subject{{ subject_id }}" value="{{ subject_name }}" {{ 'checked' if homework.subject == subject_name else '' }}>
+                        <span>{{ subject_name }}</span>
+                    </label>
+                    {% endfor %}
+                    {% if not ns.found and homework.subject %}
+                    <label class="hw-radio-chip">
+                        <input class="subject-radio" type="radio" name="subject" id="subject-current" value="{{ homework.subject }}" checked>
+                        <span>{{ homework.subject }}</span>
+                    </label>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- 内容输入部分 -->
+        <div class="card">
+            <h2 class="hw-section-title">内容详情</h2>
+            <p class="hw-section-hint">请详细描述要修改的作业内容。</p>
+            <div class="form-group">
+                <label for="content" class="form-label">内容 <span class="hw-required">*</span></label>
+                <textarea class="form-control" id="content" name="content" rows="6" placeholder="请输入详细内容...">{{ homework.content }}</textarea>
+
+                <!-- 常用词区域 -->
+                <div id="common-words-section" class="hw-word-area mt-2">
+                    <div id="subject-common-words" class="hw-word-area"><!-- 学科常用词由 JavaScript 动态插入 --></div>
+                    <div id="general-common-words" class="hw-word-area"><!-- 通用常用词由 JavaScript 动态插入 --></div>
+                </div>
+
+                <div class="form-hint">内容至少需要 2 个字符，请详细描述要提交的内容。<a href="{{ url_for('homework.subjects') }}" target="_blank" rel="noopener">管理常用词</a></div>
+            </div>
+        </div>
+
+        <!-- 标签选择部分 -->
+        <div class="card">
+            <h2 class="hw-section-title">标签选择</h2>
+            <p class="hw-section-hint">请选择适用的标签（可多选）</p>
+            <div class="form-group">
+                <label class="form-label">标签</label>
+                <div class="hw-check-grid">
+                    {% for label in label_list %}
+                    <label class="hw-check-chip" for="label{{ label.id }}">
+                        <input type="checkbox" name="label_ids" id="label{{ label.id }}" value="{{ label.id }}" {{ 'checked' if label.name in (homework.labels or []) else '' }}>
+                        <span class="hw-label-dot" style="background-color: {{ label.color }}" aria-hidden="true"></span>
+                        <span>{{ label.name }}</span>
+                    </label>
+                    {% else %}
+                    <p class="form-hint">暂无标签，可先到“标签管理”中添加。</p>
+                    {% endfor %}
+                </div>
+                <div class="form-hint">选择适用的标签有助于分类和管理。<a href="{{ url_for('homework.edit_labels') }}" target="_blank" rel="noopener">管理标签</a></div>
+            </div>
+        </div>
+
+        <!-- 截止日期部分 -->
+        <div class="card">
+            <h2 class="hw-section-title">截止日期</h2>
+            <p class="hw-section-hint">请设置任务的截止日期</p>
+            <div class="form-group">
+                <label for="deadline" class="form-label">截止日期</label>
+                <div class="hw-date-row">
+                    <input type="date" class="form-control" id="deadline" name="deadline" value="{{ homework.deadline if homework.deadline is defined and homework.deadline else '' }}" {% if now and now.strftime is defined %}min="{{ now.strftime('%Y-%m-%d') }}"{% endif %}>
+                    <button class="btn btn-outline" type="button" id="clear-deadline">清空</button>
+                </div>
+                <div class="form-hint">可以选择截止日期，也可以留空表示无截止日期。</div>
+            </div>
+        </div>
+
+        <!-- 提交按钮 -->
+        <div class="form-actions">
+            <a href="{{ url_for('homework.submissions') }}" class="btn btn-outline">查看提交记录</a>
+            <button type="submit" class="btn btn-primary">保存修改</button>
+        </div>
+    </form>
+
+    <!-- 删除入口 -->
+    <div class="card hw-danger-zone">
+        <div>
+            <h2 class="hw-section-title">删除作业</h2>
+            <p class="hw-section-hint">删除后无法恢复；点击后会先进入删除确认页面。</p>
+        </div>
+        <a href="{{ url_for('homework.delete_confirm', homework_id=homework.id) }}" class="btn btn-danger">删除作业</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+    'use strict';
+
+    function getCsrfToken() {
+        if (window.HB && typeof window.HB.csrfToken === 'function') {
+            return window.HB.csrfToken();
+        }
+        const meta = document.querySelector('meta[name="csrf-token"]');
+        return meta ? meta.content : '';
+    }
+
+    // 截止日期：最小值为今天，支持一键清空（仅编辑表单分支存在这些元素）
+    const deadlineInput = document.getElementById('deadline');
+    if (deadlineInput) {
+        deadlineInput.min = new Date().toISOString().split('T')[0];
+        const clearDeadlineButton = document.getElementById('clear-deadline');
+        if (clearDeadlineButton) {
+            clearDeadlineButton.addEventListener('click', function () {
+                deadlineInput.value = '';
+                deadlineInput.focus();
+            });
+        }
+    }
+
+    // 常用词：选择学科后展示学科专用词与通用常用词，点击即可插入内容（仅编辑表单分支存在）
+    const contentTextarea = document.getElementById('content');
+    const subjectWordsContainer = document.getElementById('subject-common-words');
+    const generalWordsContainer = document.getElementById('general-common-words');
+    if (!contentTextarea || !subjectWordsContainer || !generalWordsContainer) {
+        return;
+    }
+
+    let subjectsData = {{ subjects | tojson if subjects is defined and subjects else '[]' }};
+    if (!subjectsData.length) {
+        // 兼容后端未传入 subjects 的情况：至少保留单选按钮上的学科名
+        subjectsData = Array.prototype.map.call(
+            document.querySelectorAll('.subject-radio'),
+            function (radio) { return { name: radio.value, common_words: [] }; }
+        );
+    }
+
+    let globalWordsCache = null;
+    let renderToken = 0;
+    const globalWordsPromise = fetch('/api/global_words', {
+        headers: { 'X-CSRF-Token': getCsrfToken() },
+        credentials: 'same-origin'
+    }).then(function (response) {
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        return response.json();
+    }).then(function (words) {
+        globalWordsCache = Array.isArray(words) ? words : [];
+        return globalWordsCache;
+    }).catch(function () {
+        // 回退到旧逻辑：出现在多个学科中的词视为通用常用词
+        const wordCount = {};
+        subjectsData.forEach(function (subject) {
+            (subject.common_words || []).forEach(function (word) {
+                wordCount[word] = (wordCount[word] || 0) + 1;
+            });
+        });
+        globalWordsCache = Object.keys(wordCount).filter(function (word) { return wordCount[word] > 1; });
+        return globalWordsCache;
+    });
+
+    function insertWordToContent(word) {
+        contentTextarea.value = contentTextarea.value + word;
+        contentTextarea.focus();
+    }
+
+    function createWordButton(word, badgeClass) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'badge hw-word-btn ' + badgeClass;
+        button.textContent = word;
+        button.title = '点击插入：' + word;
+        button.addEventListener('click', function () { insertWordToContent(word); });
+        return button;
+    }
+
+    function renderWordGroup(container, title, words, badgeClass) {
+        if (!words || words.length === 0) return;
+        const group = document.createElement('div');
+        group.className = 'hw-word-group';
+        const heading = document.createElement('div');
+        heading.className = 'hw-word-group-title';
+        heading.textContent = title;
+        group.appendChild(heading);
+        const badges = document.createElement('div');
+        badges.className = 'hw-word-badges';
+        words.forEach(function (word) {
+            badges.appendChild(createWordButton(word, badgeClass));
+        });
+        group.appendChild(badges);
+        container.appendChild(group);
+    }
+
+    function updateCommonWords() {
+        const token = ++renderToken;
+        subjectWordsContainer.innerHTML = '';
+        generalWordsContainer.innerHTML = '';
+
+        const checked = document.querySelector('.subject-radio:checked');
+        const selectedSubjectName = checked ? checked.value : (subjectsData[0] && subjectsData[0].name);
+        const selectedSubject = subjectsData.find(function (subject) { return subject.name === selectedSubjectName; });
+
+        if (selectedSubject && selectedSubject.common_words && selectedSubject.common_words.length > 0) {
+            renderWordGroup(subjectWordsContainer, selectedSubject.name + '常用词', selectedSubject.common_words, 'badge-primary');
+        }
+
+        globalWordsPromise.then(function (globalWords) {
+            if (token !== renderToken) return; // 学科切换过快时只渲染最后一次
+            if (globalWords && globalWords.length > 0) {
+                renderWordGroup(generalWordsContainer, '通用常用词', globalWords, 'badge-muted');
             }
         });
-    </script>
-</body>
-</html>
+    }
+
+    document.querySelectorAll('.subject-radio').forEach(function (radio) {
+        radio.addEventListener('change', updateCommonWords);
+    });
+    updateCommonWords();
+})();
+</script>
+{% endblock %}

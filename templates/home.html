@@ -1,249 +1,195 @@
-<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>人大附中三亚学校高二年级</title>
-    <link rel="stylesheet" href="/static/css/basic.css">
-</head>
-<body>
-    <!-- 顶部标题栏 -->
-    <header>
-        <div class="container">
-            <div class="header-top">
-                <div class="school-name">人大附中三亚学校高二年级</div>
-                <div class="class-info">本站自2026年10月1日起停止提供原来的班级公告服务。</div>
+{% extends "base.html" %}
+{% block title %}{{ site_name }}{% endblock %}
+
+{% block head %}
+<style>
+    .home-status-list {
+        list-style: none;
+        display: grid;
+        gap: 8px;
+        margin: 0;
+        padding: 0;
+    }
+
+    .home-status-list li {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        padding: 9px 12px;
+        border: 1px solid #edf1f6;
+        border-radius: var(--hb-radius-sm);
+        background: #fafcff;
+    }
+
+    .home-status-list .name {
+        color: #344054;
+        font-weight: 600;
+    }
+
+    .home-news-link { font-weight: 600; }
+
+    @media (max-width: 480px) {
+        .home-status-list li { flex-wrap: wrap; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="hero-card">
+    <span class="badge badge-primary">高二年级 · 班级空间</span>
+    <h1>{{ site_name }}</h1>
+    <p>{{ site_tagline }}</p>
+    <p>公告、课表与在线工具可直接使用；文件资料与班级空间需登录后访问。</p>
+    <div class="hero-actions">
+        <a class="btn" href="{{ url_for('notice.page') }}">查看公告</a>
+        {% if current_user %}
+        <a class="btn btn-outline" href="{{ url_for('fun.index') }}">进入功能中心</a>
+        {% else %}
+        <a class="btn btn-outline" href="{{ url_for('auth.login') }}">班级空间登录</a>
+        {% endif %}
+        <a class="btn btn-outline" href="{{ url_for('files.browser') }}">文件中心</a>
+    </div>
+</section>
+
+<!-- 新闻区块：由 /api/news 异步填充，失败时保持隐藏 -->
+<section class="card" id="news-section" hidden>
+    <div class="card-header">
+        <h2>新华网头条新闻</h2>
+        <span class="badge badge-muted">自动获取</span>
+    </div>
+    <p><a id="news-link" class="home-news-link" target="_blank" rel="noopener"></a></p>
+    <p class="form-hint">以上内容自动获取自 <a href="https://news.cn/" target="_blank" rel="noopener">新华网</a>。</p>
+</section>
+
+<div class="two-col">
+    <!-- 左侧主要内容 -->
+    <div>
+        <section class="card" aria-labelledby="home-notice-title">
+            <div class="card-header">
+                <h2 id="home-notice-title">网站公告</h2>
+                <a class="btn btn-sm btn-outline" href="{{ url_for('notice.page') }}">查看全部公告</a>
             </div>
-        </div>
-    </header>
-    
-    <!-- 导航菜单 -->
-    <nav>
-        <div class="container">
-            <ul class="nav-menu">
-                <li><a href="/" style="background-color: #f0f7ff; color: #1a5fb4;">首页</a></li>
-                <li><a href="/notice">公告</a></li>
-                <li class="has-dropdown">
-                    <a href="/homework">作业展示与编辑</a>
-                    <div class="dropdown">
-                        <a href="/homework">作业公告板</a>
-                        <a href="/homework/publish">布置新作业</a>
-                        <a href="/submissions">修改/删除作业</a>
-                    </div>
+
+            {% if homework_maintenance %}
+            <div class="notice-item">
+                <h3>作业公告板暂停维护</h3>
+                <p>作业公告板目前暂停维护，暂停期间无法查看、发布或修改作业。历史作业数据已保留，恢复安排请留意后续通知。</p>
+            </div>
+            {% else %}
+            <div class="notice-item">
+                <h3>作业公告板已恢复</h3>
+                <p>作业公告板已恢复访问，可前往 <a href="{{ url_for('homework.board') }}">作业公告板</a> 查看与发布作业。</p>
+            </div>
+            {% endif %}
+
+            <div class="notice-item">
+                <h3>文件资料与班级空间</h3>
+                {% if current_user %}
+                <p>文件资料与班级空间需登录后访问。你已登录，可直接前往 <a href="{{ url_for('files.browser') }}">文件中心</a> 或 <a href="{{ url_for('fun.index') }}">功能中心</a>。</p>
+                {% else %}
+                <p>文件资料与班级空间需登录后访问。请先前往 <a href="{{ url_for('auth.login') }}">班级空间登录</a>，登录后可进入 <a href="{{ url_for('files.browser') }}">文件中心</a> 等受保护内容。</p>
+                {% endif %}
+            </div>
+
+            <div class="notice-item">
+                <h3>网站使用说明</h3>
+                <p>本网站处于测试阶段，如遇无法访问等情况，请稍后重试或联系开发者。所有操作均有后台日志记录，请勿恶意篡改内容或发布违法内容。</p>
+            </div>
+
+            <div class="notice-item">
+                <h3>系统维护说明</h3>
+                <p>测试阶段，网站可能不定期重启以更新程序，期间会短时间无法访问，如遇到此类情况，请稍等约 1~2 分钟后重试。</p>
+            </div>
+        </section>
+    </div>
+
+    <!-- 右侧边栏 -->
+    <div>
+        <section class="card" aria-labelledby="home-links-title">
+            <div class="card-header">
+                <h2 id="home-links-title">快速链接</h2>
+            </div>
+            <ul class="resource-list">
+                <li><a href="{{ url_for('notice.page') }}">查看公告</a></li>
+                <li><a href="{{ url_for('main.class_schedule_page') }}">标准课表</a></li>
+                <li><a href="{{ url_for('main.image_page') }}">临时课表</a></li>
+                <li><a href="{{ url_for('main.clock_page') }}">在线时钟</a></li>
+                <li><a href="{{ url_for('main.countdown_page') }}">在线倒计时</a></li>
+                <li>
+                    <a href="{{ url_for('homework.board') }}">作业公告板</a>
+                    {% if homework_maintenance %}<span class="badge badge-warning">维护中</span>{% endif %}
                 </li>
-                <li class="has-dropdown">
-                    <a href="#">作业编辑设置</a>
-                    <div class="dropdown">
-                        <a href="/label/edit">管理标签</a>
-                        <a href="/subjects">管理科目与常用词</a>
-                    </div>
+                <li>
+                    <a href="{{ url_for('files.browser') }}">文件中心</a>
+                    {% if not current_user %}<span class="badge badge-muted">需登录</span>{% endif %}
                 </li>
-                <li class="has-dropdown">
-                    <a href="#">工具</a>
-                    <div class="dropdown">
-                        <a href="/clock">在线时钟</a>
-                        <a href="/countdown">在线倒计时</a>
-                    </div>
-                </li>
-                <li class="has-dropdown">
-                    <a href="/class_schedule">课表</a>
-                    <div class="dropdown">
-                        <a href="/class_schedule">标准课表</a>
-                        <a href="/image">临时课表</a>
-                    </div>
-                </li>
-                <li><a href="/file">文件下载</a></li>
+                {% if current_user %}
+                <li><a href="{{ url_for('fun.index') }}">功能中心</a></li>
+                {% else %}
+                <li><a href="{{ url_for('auth.login') }}">班级空间登录</a></li>
+                {% endif %}
             </ul>
-        </div>
-    </nav>
-    
-    <!-- 主体内容 -->
-    <main class="container">
-        <!-- 欢迎区域 
-        <section class="top-section">
-            <h1>欢迎使用高二(5)班公告站</h1>
-            <p>本网站提供作业公告板功能，可以在线查看/发布/修改作业信息，下载文件资料，查阅课表等信息，发布公告等信息，使用在线工具（倒计时）等。</p>
-        </section>
-        -->
-        <section class="top-section" id="news-section" style="display: none;">
-            <h1>新华网头条新闻</h1>
-            <p><a href="" id="news-link"></a></p>
-            <p>以上自动获取自<a href="https://news.cn/">新华网</a>。</p>
         </section>
 
-        <!-- 主要内容区域 -->
-        <div class="content-grid">
-            <!-- 左侧主要内容 -->
-            <div class="main-content">
-                <h2 class="section-title">网站公告</h2>
+        <section class="card" aria-labelledby="home-status-title">
+            <div class="card-header">
+                <h2 id="home-status-title">服务状态</h2>
+            </div>
+            <ul class="home-status-list">
+                <li><span class="name">公告</span><span class="badge badge-success">正常</span></li>
+                <li>
+                    <span class="name">作业公告板</span>
+                    {% if homework_maintenance %}
+                    <span class="badge badge-warning">维护中</span>
+                    {% else %}
+                    <span class="badge badge-success">正常</span>
+                    {% endif %}
+                </li>
+                <li><span class="name">文件资料 / 班级空间</span><span class="badge badge-primary">需登录</span></li>
+                <li><span class="name">时钟 / 倒计时 / 课表</span><span class="badge badge-success">正常</span></li>
+            </ul>
+        </section>
 
-                
-                <div class="notice-item">
-                    <h3>网站使用说明</h3>
-                    <p>本网站处于测试阶段，如遇无法访问等情况，请稍后重试或联系开发者。所有操作均有后台日志记录，请勿恶意篡改作业或发布违法内容。</p>
-                </div>
-                
-                <div class="notice-item">
-                    <h3>系统维护说明</h3>
-                    <p>测试阶段，经常不定时地需要重启服务器/应用以更新网站，这会导致短时间无法访问，如遇到此类情况，请稍等约1~2分钟后重试。</p>
-                </div>
+        <section class="card" aria-labelledby="home-statement-title">
+            <div class="card-header">
+                <h2 id="home-statement-title">重要声明</h2>
             </div>
-            
-            <!-- 右侧边栏 -->
-            <div class="sidebar">
-                <h2 class="section-title">快速链接</h2>
-                <ul class="resource-list">
-                    <li><a href="/homework">查看今日作业</a></li>
-                    <li><a href="/class_schedule">查看本周课表</a></li>
-                    <li><a href="/countdown">在线倒计时</a></li>
-                    <li><a href="/file">可下载的资料列表</a></li>
-                </ul>
-                
-                <h2 class="section-title" style="margin-top: 30px;">重要声明</h2>
-                <p>本网站仅用于教育教学用途，会使用cookie功能记录登录信息和显示设置。如不同意使用，则不能继续使用本网站。</p>
-                <p style="margin-top: 10px;">为防止网络攻击，请使用者切勿公开本站网址。严禁以任何形式攻击本站服务器，如遇网络攻击，将向公安机关和国家安全机关报告。</p>
-            </div>
-        </div>
-    </main>
-    
-    <!-- 页脚 -->
-    <footer>
-        <div class="container">
-            <div class="footer-content">
-                <div class="footer-section">
-                    <h3>关于我们</h3>
-                    <p>本网站处于测试状态，计划提供多种AI服务。</p>
-                    <p>感谢DeepSeek/qwen/GPT对大部分bug的修复，以及对各项复杂功能的技术支持。</p>
-                </div>
-                
-                <div class="footer-section">
-                    <h3>网站说明</h3>
-                    <ul>
-                        <li><a href="#">使用条款（暂无）</a></li>
-                        <li><a href="#">隐私政策（暂无）</a></li>
-                        <li><a href="#">网站声明（暂无）</a></li>
-                        <li><a href="#">帮助文档（暂无）</a></li>
-                    </ul>
-                </div>
-                
-                <div class="footer-section">
-                    <h3>友情链接</h3>
-                    <ul>
-                        <li><a href="https://classisland.tech/">ClassIsland官方网站</a></li>
-                        <li><a href="https://www.ip9.com.cn">IP属地检测</a></li>
-                        <li><a href="#">广告位招租</a></li>
-                    </ul>
-                </div>
-            </div>
-            
-            <div class="copyright">
-                <p>© 2026 FrankXiDong | 网站代码以GNU v3协议开源</p>
-            </div>
-        </div>
-    </footer>
-    
-    <script>
-        // 竖屏状态下菜单折叠功能
-        document.addEventListener('DOMContentLoaded', function() {
-            // 异步获取新闻
-            fetch('/api/news')
-                .then(response => response.json())
-                .then(data => {
-                    if (data.status === 'success') {
-                        document.getElementById('news-link').href = data.news_url;
-                        document.getElementById('news-link').textContent = data.news_title;
-                        document.getElementById('news-section').style.display = 'block';
-                    }
-                })
-                .catch(error => {
-                    console.error('获取新闻失败:', error);
-                });
+            <p>本网站仅用于教育教学用途，会使用 Cookie 记录登录状态和显示设置。如不同意使用，则不能继续使用本网站。</p>
+            <p class="mt-1">为防止网络攻击，请使用者切勿公开本站网址。严禁以任何形式攻击本站服务器，如遇网络攻击，将向公安机关和国家安全机关报告。</p>
+        </section>
+    </div>
+</div>
+{% endblock %}
 
-            const navItems = document.querySelectorAll('.nav-menu li.has-dropdown');
-            let isTouching = false;
-            let touchStartX = 0;
-            let touchStartY = 0;
-            
-            // 防止快速点击误触发
-            function isClickEvent(e) {
-                if (!e.touches || e.touches.length === 0) return true;
-                
-                const touch = e.touches[0];
-                const dx = Math.abs(touch.clientX - touchStartX);
-                const dy = Math.abs(touch.clientY - touchStartY);
-                return dx < 5 && dy < 5;
-            }
-            
-            // 触摸开始记录位置
-            document.addEventListener('touchstart', function(e) {
-                if (e.touches.length === 1) {
-                    touchStartX = e.touches[0].clientX;
-                    touchStartY = e.touches[0].clientY;
-                    isTouching = true;
-                }
-            }, { passive: true });
-            
-            // 触摸结束处理
-            document.addEventListener('touchend', function(e) {
-                isTouching = false;
-            }, { passive: true });
-            
-            navItems.forEach(item => {
-                const link = item.querySelector('a');
-                
-                link.addEventListener('click', function(e) {
-                    const isMobile = window.innerWidth <= 768;
-                    
-                    // 仅在竖屏状态下处理点击事件
-                    if (isMobile) {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        
-                        // 如果是触摸设备，验证是否为真正的点击
-                        if (isTouching && !isClickEvent(e)) {
-                            return;
-                        }
-                        
-                        // 切换当前菜单项的active状态
-                        item.classList.toggle('active');
-                    }
-                });
-                
-                // 为下拉菜单添加点击处理
-                const dropdown = item.querySelector('.dropdown');
-                if (dropdown) {
-                    dropdown.addEventListener('click', function(e) {
-                        e.stopPropagation();
-                    });
-                }
+{% block scripts %}
+<script>
+    // 仅保留新闻异步加载；导航折叠由 static/js/app.js 统一负责。
+    (function () {
+        'use strict';
+        var section = document.getElementById('news-section');
+        var link = document.getElementById('news-link');
+        if (!section || !link) { return; }
+
+        fetch('/api/news')
+            .then(function (response) {
+                if (!response.ok) { throw new Error('HTTP ' + response.status); }
+                return response.json();
+            })
+            .then(function (data) {
+                if (!data || data.status !== 'success') { return; }
+                var title = typeof data.news_title === 'string' ? data.news_title.trim() : '';
+                var url = typeof data.news_url === 'string' ? data.news_url.trim() : '';
+                // 只接受 http(s) 链接；标题使用 textContent 写入，避免注入。
+                if (!title || !/^https?:\/\//i.test(url)) { return; }
+                link.href = url;
+                link.textContent = title;
+                section.hidden = false;
+            })
+            .catch(function (error) {
+                // 新闻获取失败时保持隐藏，不影响首页其它内容。
+                if (window.console && console.warn) { console.warn('获取新闻失败:', error); }
             });
-            
-            // 点击页面其他区域关闭菜单
-            document.addEventListener('click', function(e) {
-                const isMobile = window.innerWidth <= 768;
-                
-                if (isMobile) {
-                    // 检查是否点击了导航菜单内部
-                    if (e.target.closest('.nav-menu')) {
-                        return;
-                    }
-                    
-                    // 关闭所有菜单
-                    navItems.forEach(item => {
-                        item.classList.remove('active');
-                    });
-                }
-            });
-            
-            // 监听窗口大小变化
-            window.addEventListener('resize', function() {
-                if (window.innerWidth > 768) {
-                    navItems.forEach(item => {
-                        item.classList.remove('active');
-                    });
-                }
-            });
-        });
-    </script>
-</body>
-</html>
+    })();
+</script>
+{% endblock %}

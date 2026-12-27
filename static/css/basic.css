@@ -26,11 +26,13 @@ a:hover {
 .container {
     max-width: 1200px;
     margin-top: 1em;
+    margin-left: auto;
+    margin-right: auto;
     padding: 0 20px;
 }
 
-/* 顶部样式 */
-header {
+/* 顶部样式（仅作用于页面最外层页头；页面内容里的 <header> 不受影响） */
+body > header {
     background: linear-gradient(135deg, #1a5fb4, #2d7bc9);
     color: white;
     padding: 15px 0;
@@ -57,8 +59,8 @@ header {
     border-radius: 20px;
 }
 
-/* 导航菜单 */
-nav {
+/* 导航菜单（仅作用于页面最外层主导航；内容区可用于面包屑等局部导航） */
+body > nav {
     background-color: #fff;
     box-shadow: 0 2px 8px rgba(0,0,0,0.08);
     border-radius: 8px;
@@ -214,7 +216,7 @@ main {
 }
 
 /* 页脚样式 */
-footer {
+body > footer {
     background: linear-gradient(135deg, #2c3e50, #34495e);
     color: #ecf0f1;
     padding: 40px 0 20px;
