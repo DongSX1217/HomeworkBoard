@@ -230,6 +230,7 @@ def settings():
     student_id = user["student_id"]
     ip = get_client_ip()
     is_admin = services.access.is_admin()
+    admin_bypass = services.access.is_admin_account()
 
     view_ttl = int(config.get("AI_VIEW_TTL_SECONDS", 1800))
     edit_ttl = int(config.get("AI_EDIT_TTL_SECONDS", 1800))
@@ -276,9 +277,9 @@ def settings():
                     flash("编辑密码错误！", "error")
             return redirect(url_for("ai.settings"))
 
-        public_prompt_visible = session_valid(_VIEW_PUBLIC_KEY)
-        qa_visible = session_valid(_VIEW_QA_KEY)
-        edit_visible = session_valid(_EDIT_KEY)
+        public_prompt_visible = session_valid(_VIEW_PUBLIC_KEY) or admin_bypass
+        qa_visible = session_valid(_VIEW_QA_KEY) or admin_bypass
+        edit_visible = session_valid(_EDIT_KEY) or admin_bypass
 
         if action == "update_prompt":
             prompt_type = request.form.get("prompt_type", "private")
@@ -436,9 +437,9 @@ def settings():
         flash("无效操作。", "error")
         return redirect(url_for("ai.settings"))
 
-    public_prompt_visible = session_valid(_VIEW_PUBLIC_KEY)
-    qa_visible = session_valid(_VIEW_QA_KEY)
-    edit_visible = session_valid(_EDIT_KEY)
+    public_prompt_visible = session_valid(_VIEW_PUBLIC_KEY) or admin_bypass
+    qa_visible = session_valid(_VIEW_QA_KEY) or admin_bypass
+    edit_visible = session_valid(_EDIT_KEY) or admin_bypass
     private_history = ai.load_private_history(user_identifier)
     return render_template(
         "fun/ai_settings.html",
@@ -455,4 +456,5 @@ def settings():
         name=user["name"],
         student_id=user["student_id"],
         is_admin=is_admin,
+        admin_bypass=admin_bypass,
     )

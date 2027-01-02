@@ -7,6 +7,7 @@ from typing import Any
 from ..security import RateLimiter
 from ..storage import DataPaths
 from .access import AccessService
+from .admin import AdminService
 from .ai import AIService
 from .audit import AuditLogger
 from .auth import AuthService
@@ -16,6 +17,7 @@ from .games import GamesService
 from .homework import HomeworkService
 from .news import NewsService
 from .notices import NoticeService
+from .settings import SettingsService
 from .solve import SolveService
 
 
@@ -23,6 +25,8 @@ from .solve import SolveService
 class Services:
     paths: DataPaths
     audit: AuditLogger
+    admin: AdminService
+    settings: SettingsService
     access: AccessService
     auth: AuthService
     files: FileService
@@ -41,7 +45,9 @@ def build_services(app) -> Services:
     config = app.config
     paths = DataPaths(config["DATA_DIR"], config["LOG_DIR"], config["STATIC_DIR"])
     audit = AuditLogger(paths)
-    access = AccessService(paths)
+    admin = AdminService(paths, config)
+    settings = SettingsService(paths, config)
+    access = AccessService(paths, admin)
     auth = AuthService(paths, audit, config)
     files = FileService(paths, config)
     uploads = UploadService(paths, config, audit)
@@ -58,6 +64,8 @@ def build_services(app) -> Services:
     return Services(
         paths=paths,
         audit=audit,
+        admin=admin,
+        settings=settings,
         access=access,
         auth=auth,
         files=files,

@@ -143,6 +143,16 @@
         <p>修改登录密码，或在忘记密码时重置为默认密码。</p>
         <span class="link-card-arrow">设置密码 →</span>
     </a>
+    {% if is_admin %}
+    <a class="link-card" href="{{ url_for('admin.index') }}">
+        <div class="link-card-head">
+            <span class="link-card-icon" aria-hidden="true">🛡️</span>
+            <h3>管理后台</h3>
+        </div>
+        <p>调整站点设置、管理管理员账号与访问控制，查看操作日志。</p>
+        <span class="link-card-arrow">进入管理后台 →</span>
+    </a>
+    {% endif %}
 
     <a class="link-card" href="{{ url_for('main.homepage') }}">
         <div class="link-card-head">

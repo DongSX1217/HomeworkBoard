@@ -8,10 +8,10 @@
   ▼
 app.py ──► homeworkboard.create_app()
               │
-              ├─ 配置：homeworkboard/config.py + 本地 config.py + 环境变量
+              ├─ 配置：homeworkboard/config.py + 本地 config.py + data/settings.json + 环境变量
               ├─ 会话：FileSessionInterface（data/sessions/）
               ├─ 服务容器：app.extensions["hb"] = Services(...)
-              ├─ 路由：homeworkboard/blueprints/*（9 个蓝图）
+              ├─ 路由：homeworkboard/blueprints/*（10 个蓝图）
               └─ Web 层：homeworkboard/web.py（守卫、错误页、响应头、模板全局量）
 
 请求生命周期（web.py 中 before_request 按注册顺序执行）
@@ -35,8 +35,8 @@ app.py ──► homeworkboard.create_app()
 
 | 模块 | 职责 |
 |---|---|
-| `homeworkboard/__init__.py` | `create_app()`：加载配置、生成 `SECRET_KEY`、绑定静态目录、安装会话接口、构建服务、注册 Web。 |
-| `homeworkboard/config.py` | 所有可配置项及默认值；`Config` / `DevelopmentConfig` / `ProductionConfig` / `TestingConfig`。 |
+| `homeworkboard/__init__.py` | `create_app()`：加载配置、应用 `data/settings.json` 中未被环境变量锁定的项、生成 `SECRET_KEY`、绑定静态目录、安装会话接口、构建服务、注册 Web。 |
+| `homeworkboard/config.py` | 所有可配置项及默认值；`Config` / `DevelopmentConfig` / `ProductionConfig` / `TestingConfig`；`parse_list()` / `parse_ports()`。 |
 | `homeworkboard/sessions.py` | 服务端文件会话；Cookie 只保存 `itsdangerous` 签名的 `{sid}`；登录/退出轮换 sid；`revoke_user_sessions()` 改密时撤销其它会话。兼容 Flask 2.3.x / 3.1.x：`get_cookie_partitioned` 与 Cookie `partitioned` 参数按运行时能力检测，旧版自动省略；`Vary: Cookie` 有降级写法。 |
 | `homeworkboard/security.py` | scrypt 密码哈希/校验、配置密钥校验、`validate_new_password`、`RateLimiter`、`FailureThrottle`、CSRF、`login_required`、安全 `next`、客户端 IP、会话提权标记。 |
 | `homeworkboard/storage.py` | `JsonFile`（进程内文件锁 + 临时文件 + `os.replace` 原子写）、`TextFile`、JSONL 追加日志、`DataPaths`。 |
@@ -50,7 +50,9 @@ app.py ──► homeworkboard.create_app()
 | 服务 | 数据文件 | 要点 |
 |---|---|---|
 | `AuthService` | `students.json`、`password.json`、`logs/login.log`、`logs/operation.log` | 启动迁移明文→哈希；登录失败双维度限流；统一错误文案；改密/重置；`login` 审计不记录密码。 |
-| `AccessService` | `ips.json` + `ADMIN_IPS` | `banned_ips`、`禁止编辑公告`、`admin_ips`；本地直连管理员仅在无代理头时生效。 |
+| `AccessService` | `ips.json` + `ADMIN_IPS` | `banned_ips`、`禁止编辑公告`、`admin_ips`；IP 规则校验/增删；`is_admin()` 综合账号管理员与 IP/本机直连管理员；本地直连管理员仅在无代理头时生效。 |
+| `AdminService` | `admins.json` + `ADMIN_ACCOUNTS` | 管理员学号判定；本地配置账号（不可从页面移除）与页面添加账号合并；添加时校验学号存在于学生目录。 |
+| `SettingsService` | `settings.json` | 可编辑设置白名单与校验；启动时覆盖默认配置（环境变量优先）；页面保存后立即写入 `app.config` 并更新 `MAX_CONTENT_LENGTH`。 |
 | `FileService` | `static/`（只读） | 路径规范化与 `resolve()` 越界检查；列出目录；预览类型分类；文本截断读取；安全响应头计算；公共资源白名单。 |
 | `UploadService` | `static/uploads/`、`logs/upload.log` | 目录/文件名净化；单文件上限；月配额；重名追加；保留原日志格式。 |
 | `NoticeService` | `notices.json`、`logs/operation.log` | 字段校验；净化；服务端生成 id/date；编辑按 id 更新。 |
@@ -72,7 +74,8 @@ app.py ──► homeworkboard.create_app()
 | `ai`（前缀 `/902504`） | `/ai-chat`、`/ai-settings` |
 | `solve` | `/902504/solve`、`/902504/api/solve`（POST）、旧别名 `/api/solve`（POST，登录 + CSRF） |
 | `files` | `/file`、`/api/files`、`/files/view/<path>`、`/files/raw/<path>`、`/files/download/<path>` |
-| `notice` | `/notice`、`/notice/api`（GET/POST JSON） |
+| `notice` | `/notice`、`/notice/api`（GET/POST JSON；管理员账号可绕过 IP 编辑限制与写频率限制） |
+| `admin`（前缀 `/902504`） | `/admin`（GET/POST：站点设置、管理员账号增删、IP 规则、重置学生密码、清空公共聊天） |
 | `games` | `/new-year`（含 `/`、`/index`）、`/new-year/charades`、`/new-year/whisper-game`、AI/清空/评分 API |
 | `homework` | `/homework`、`/api/homework`、`/api/subjects`、`/api/global_words`、`/homework/publish`、`/homework/edit/<id>`、`/homework/delete/<id>`（POST）、`/homework/delete_confirm/<id>`、`/homework/clear/all`（POST）、`/submissions`、`/label/edit`、`/subjects` |
 
@@ -87,6 +90,7 @@ app.py ──► homeworkboard.create_app()
 3. **私有区域**：`/902504*`（`/902504/auth` 除外）与 `/api/solve` 未登录 → HTML 302 或 JSON 401。
 4. **CSRF**：仅对已匹配路由的非安全方法校验；未知 URL/不支持的方法留给 404/405。登录页与所有表单内嵌 token；AJAX 用 `X-CSRF-Token`。
 5. **作业维护门**：`HOMEWORK_MAINTENANCE=1` 时整块 503，不触达服务层写操作；`HOMEWORK_REQUIRE_LOGIN=1` 时未登录 302/401。
+6. **管理员权限**：账号管理员（`ADMIN_ACCOUNTS` + `data/admins.json`）可访问 `/902504/admin`、删除他人提交、清空公共聊天、免密查看/编辑 AI 公共提示词与预设问答、绕过公告 IP 限制与写频率限制；IP/本机直连管理员保留删除他人提交、清空公共聊天与访问管理后台的兼容行为。所有管理操作写入操作日志。
 
 响应头：`X-Content-Type-Options: nosniff`、`X-Frame-Options: SAMEORIGIN`、`Referrer-Policy: same-origin`、`Permissions-Policy`、`Content-Security-Policy: frame-ancestors 'self'`；受保护 HTML/SVG/XML 静态文件额外 `sandbox` CSP；HTTPS 下加 HSTS。`/902504*`、`/files/*`、`/file`、`/api/*` 默认 `Cache-Control: no-store`；其它受保护静态文件 `private, no-store`。
 
@@ -118,7 +122,7 @@ app.py ──► homeworkboard.create_app()
 - `tests/support.py` 的 `AppEnv` 创建隔离 `DATA_DIR`、临时 `STATIC_DIR`（小样本文件）与 `TestingConfig`；客户端请求通过真实 WSGI 栈。
 - 测试直接 mock `services.ai.openai` / `openai_stream` / `games.generate_word` 等，不访问外部网络。
 - 模板/JS 静态审计（开发时执行）：渲染公共页、登录后页与恢复后的作业板页，检查内联脚本 `node --check`、POST 表单 CSRF 隐藏字段、重复 DOM id、`/static/` 引用存在性；结果 0 问题。
-- 运行：`python -m unittest discover -s tests -t . -v`。
+- 运行：`python -m unittest discover -s tests -t . -v`（共 137 项，含管理员账号/后台/运行时设置/端口解析测试）。
 - 版本兼容：测试同时覆盖 Flask 3.1.3 / Werkzeug 3.1.9 与 Flask 2.3.3 / Werkzeug 2.3.8；后者没有 `get_cookie_partitioned` 和 `partitioned` Cookie 参数，由 `tests/test_sessions_compat.py` 专门模拟/验证。
 
 ## 9. 已知限制与后续建议

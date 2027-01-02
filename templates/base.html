@@ -50,6 +50,9 @@
                 <li><a href="{{ url_for('files.browser') }}" class="{{ 'active' if ep.startswith('files.') else '' }}"{% if ep.startswith('files.') %} aria-current="page"{% endif %}>文件下载</a></li>
                 {% if current_user %}
                 <li><a href="{{ url_for('fun.index') }}" class="{{ 'active' if ep.startswith(('fun.', 'ai.', 'auth.', 'solve.')) else '' }}"{% if ep.startswith(('fun.', 'ai.', 'auth.', 'solve.')) %} aria-current="page"{% endif %}>功能中心</a></li>
+                {% if is_admin %}
+                <li><a href="{{ url_for('admin.index') }}" class="{{ 'active' if ep.startswith('admin.') else '' }}"{% if ep.startswith('admin.') %} aria-current="page"{% endif %}>管理后台</a></li>
+                {% endif %}
                 <li class="nav-logout">
                     <form method="post" action="{{ url_for('auth.logout') }}">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

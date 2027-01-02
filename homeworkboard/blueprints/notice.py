@@ -28,10 +28,10 @@ def api():
             return jsonify({"success": False, "message": "Invalid action."}), 400
         return jsonify(services.notices.list_notices())
 
-    if not services.access.can_edit_notice(ip):
+    if not services.access.can_edit_notice(ip) and not services.access.is_admin_account():
         return jsonify({"success": False, "message": "您的IP被禁止发布或编辑公告"}), 403
 
-    if not services.notice_write_limiter.allow(f"notice:{ip}"):
+    if not services.access.is_admin_account() and not services.notice_write_limiter.allow(f"notice:{ip}"):
         wait = services.notice_write_limiter.retry_after(f"notice:{ip}")
         response = jsonify(
             {"success": False, "message": f"操作过于频繁，请约 {max(1, math.ceil(wait / 60))} 分钟后再试。"}

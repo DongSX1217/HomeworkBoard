@@ -15,7 +15,7 @@ from flask import (
     url_for,
 )
 
-from .blueprints import ai, auth, files, fun, games, homework, main, notice, solve
+from .blueprints import admin, ai, auth, files, fun, games, homework, main, notice, solve
 from .security import (
     default_password_hint,
     get_client_ip,
@@ -53,6 +53,7 @@ def register_web(app: Flask) -> None:
     app.register_blueprint(notice.bp)
     app.register_blueprint(games.bp)
     app.register_blueprint(homework.bp)
+    app.register_blueprint(admin.bp)
 
     # ------------------------------------------------------------------ template globals
     @app.context_processor
@@ -62,6 +63,10 @@ def register_web(app: Flask) -> None:
             admin = services.access.is_admin()
         except Exception:  # noqa: BLE001 - never break rendering because of a data file
             admin = False
+        try:
+            admin_account = services.access.is_admin_account()
+        except Exception:  # noqa: BLE001
+            admin_account = False
         return {
             "site_name": app.config.get("SITE_NAME", "人大附中三亚学校高二年级"),
             "site_tagline": app.config.get(
@@ -69,6 +74,7 @@ def register_web(app: Flask) -> None:
             ),
             "current_user": user,
             "is_admin": bool(admin),
+            "is_admin_account": bool(admin_account),
             "csrf_token": get_csrf_token,
             "homework_maintenance": bool(app.config.get("HOMEWORK_MAINTENANCE", True)),
             "homework_maintenance_until": app.config.get("HOMEWORK_MAINTENANCE_UNTIL", ""),

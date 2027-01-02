@@ -9,6 +9,8 @@
 - **文件中心：覆盖整个 `static/` 目录，预览与下载均需登录**；仅保留极少数站点运行必需的公共资源（见下文）。
 - **全站页面统一为主页风格**：共用页头、导航、页脚、卡片/表单/按钮组件与配色。
 - 密码改为不可逆哈希存储，使用服务端会话、CSRF 校验、登录限流与更严格的输入/文件处理。
+- **管理员后台**：默认管理员账号 `90250404`、`90250400`（可在 `config.py` / `ADMIN_ACCOUNTS` 配置），登录后访问 `/902504/admin` 可调整站点设置、增删管理员账号、维护 IP 规则、重置学生密码与清空公共聊天。
+- 开发服务器 `python app.py` 默认同时监听 **2026 与 2027** 两个端口（可用 `PORTS="2026,2027"` / `PORT=2026` 覆盖）。
 
 ## 界面预览
 
@@ -54,7 +56,7 @@ python -m pip install -r requirements.txt
 
 # 3. 启动
 python app.py
-# 默认监听 0.0.0.0:2026，浏览器访问 http://127.0.0.1:2026/
+# 默认同时监听 0.0.0.0:2026 与 0.0.0.0:2027，浏览器访问 http://127.0.0.1:2026/ 或 :2027/
 ```
 
 首次启动时会：
@@ -65,7 +67,7 @@ python app.py
 
 ## 配置
 
-配置优先级：**环境变量 > 本地 `config.py` > `homeworkboard/config.py` 默认值**。`config.py` 已被 `.gitignore` 忽略，仓库只提供 [config.example.py](config.example.py)。
+配置优先级：**环境变量 > 本地 `config.py` > 管理员页面保存的 `data/settings.json` > `homeworkboard/config.py` 默认值**。`config.py` 已被 `.gitignore` 忽略，仓库只提供 [config.example.py](config.example.py)。管理员页面修改的站点设置保存在 `data/settings.json` 并立即生效；若同名环境变量已设置，则该字段始终以环境变量为准（页面会标注“由环境变量锁定”）。
 
 常用环境变量：
 
@@ -74,7 +76,7 @@ python app.py
 | `FLASK_CONFIG` | `default` | `development` / `production` / `testing` / `default`，或本地 `config.py` 的映射 |
 | `FLASK_DEBUG` | `0` | 设为 `1` 开启调试；**生产环境不要开启** |
 | `SECRET_KEY` | 自动生成 | 用于签名会话 ID；多实例部署时需共享同一值；也可写入 `data/.secret_key` |
-| `HOST` / `PORT` | `0.0.0.0` / `2026` | `python app.py` 开发服务器监听地址 |
+| `HOST` / `PORT` / `PORTS` | `0.0.0.0` / `2026,2027` | `python app.py` 开发服务器监听地址与端口；`PORTS` 支持逗号/分号分隔多端口（如 `PORTS="2026,2027"`），只设 `PORT` 时仅监听该端口 |
 | `DATA_DIR` | `<项目>/data` | 数据、日志、会话存储目录 |
 | `STATIC_DIR` | `<项目>/static` | 静态资源与文件中心根目录 |
 | `HOMEWORK_MAINTENANCE` | `1` | 作业板维护开关；设为 `0` 恢复作业板 |
@@ -86,6 +88,7 @@ python app.py
 | `HOMEWORK_CLEAR_PASSWORD_HASH` | 空 | “清空全部作业”密码哈希（作业板恢复后才使用） |
 | `TRUSTED_PROXIES` | 空 | 信任的反向代理 IP/CIDR（逗号分隔）；为空时不信任任何 `X-Forwarded-For` |
 | `ADMIN_IPS` | 空 | 额外管理员 IP/CIDR（与 `data/ips.json` 的 `admin_ips` 合并） |
+| `ADMIN_ACCOUNTS` | `90250404,90250400` | 本地配置的管理员学号（逗号/分号分隔）；可在 `config.py` 中设置同名项，环境变量优先 |
 | `SESSION_COOKIE_SECURE` | `0` | 全站 HTTPS 时设为 `1` |
 | `SESSION_DAYS` | `7` | 登录有效期（天） |
 | `MAX_UPLOAD_BYTES` | 1610612736（1.5 GB） | 单文件上限 |
@@ -144,6 +147,7 @@ AI 对话、题目解析与元旦游戏需要环境变量 `DASHSCOPE_API_KEY`（
 │   │   ├── files.py            # 文件中心、预览、原始内容、下载
 │   │   ├── notice.py           # 公告页与 JSON API
 │   │   ├── homework.py         # 作业板（维护开关 + 可恢复的完整旧功能）
+│   │   ├── admin.py            # 管理员后台 /902504/admin
 │   │   └── games.py            # 元旦游戏页面与 AI 接口
 │   └── services/               # 业务逻辑与持久化
 │       ├── auth.py             # 学生目录、登录认证、改密/重置
@@ -155,12 +159,15 @@ AI 对话、题目解析与元旦游戏需要环境变量 `DASHSCOPE_API_KEY`（
 │       ├── games.py            # 猜词/传话/评分
 │       ├── solve.py            # OCR + 答案解析 SSE
 │       ├── news.py             # 新华网新闻抓取与缓存
+│       ├── admin.py            # 管理员账号（config + data/admins.json）
+│       ├── settings.py         # 后台可编辑设置（data/settings.json）
 │       ├── audit.py            # 操作/登录/提示词/上传日志
 │       └── access.py           # IP 封禁、公告编辑限制、管理员判定
 ├── templates/                  # Jinja 模板；除 base.html 外均继承统一布局
 │   ├── base.html               # 统一页头/导航/页脚/Flash/CSRF meta
 │   ├── home.html               # 主页
 │   ├── file/index.html, preview.html
+│   ├── admin/index.html        # 管理员后台页面
 │   ├── fun/…                   # 登录/功能中心/AI/题目解析等
 │   ├── new-year/…              # 元旦页面
 │   └── homework*.html, …       # 作业板旧页面（维护期间仍可恢复）
@@ -174,7 +181,7 @@ AI 对话、题目解析与元旦游戏需要环境变量 `DASHSCOPE_API_KEY`（
 │   ├── uploads/                # 新上传文件（运行时创建）
 │   ├── 课表/                    # 原课表图片（登录后可访问）
 │   └── 202510/                 # 原静态页面（登录后可访问）
-├── tests/                      # unittest 测试（122 项）
+├── tests/                      # unittest 测试（137 项）
 ├── docs/                       # 架构与协作文档
 ├── legacy/                     # 已归档、不再由应用提供的旧页面/库（见 legacy/README.md）
 └── data/                       # 运行数据（git 忽略）：学生、密码哈希、作业、日志、会话……
@@ -210,8 +217,15 @@ AI 对话、题目解析与元旦游戏需要环境变量 `DASHSCOPE_API_KEY`（
 
 管理员：
 
-- `data/ips.json` 的 `admin_ips`（IP 或 CIDR）与 `ADMIN_IPS` 环境变量中的 IP 视为管理员；管理员可删除他人提交、清空公共聊天（`scope=all`）。
-- 直连（非反向代理）的本机 `127.0.0.1`/`::1` 默认视为管理员，以兼容原行为；一旦请求带有 `X-Forwarded-For`/`X-Real-IP`/`Forwarded` 或配置了 `TRUSTED_PROXIES`，不再自动授予本机管理员。**反向代理部署必须配置 `TRUSTED_PROXIES` 并按需配置 `admin_ips`。**
+- **管理员账号**：`ADMIN_ACCOUNTS` 环境变量或本地 `config.py` 中的 `ADMIN_ACCOUNTS`（默认 `90250404`、`90250400`）指定的学号登录后即拥有管理员权限；在管理员页面新增的管理员保存在 `data/admins.json`，立即生效；本地配置的账号不能在页面移除。
+- **管理员后台 `/902504/admin`**：仅管理员可访问（未登录跳转登录页，非管理员 403）。导航栏与功能中心会显示“管理后台”入口。后台可：
+  - 调整站点设置：站名、标语、维护开关与维护提示时间、登录要求、默认学生密码、默认密码提示开关、单文件上传上限、每月上传配额、AI 对话模型、OCR 模型；保存后立即生效并持久化到 `data/settings.json`；
+  - 添加/移除管理员账号（从学生目录选择）；
+  - 维护 IP 规则：`banned_ips`（封禁）、`禁止编辑公告`、`admin_ips`（管理员 IP）；
+  - 重置指定学生密码并注销其会话；清空公共聊天记录；
+  - 查看最近的操作日志与登录日志。
+- **管理员账号的丰富权限**：可访问管理后台、删除他人提交、清空公共聊天（`scope=all`）；免密查看/编辑 AI 公共提示词与预设问答（绕过 AI 设置密码门槛）；在公告编辑 IP 受限时仍可发布/编辑公告且不受公告写频率限制。
+- **兼容的 IP 管理员**：`data/ips.json` 的 `admin_ips`（IP 或 CIDR）与 `ADMIN_IPS` 环境变量中的 IP 仍视为管理员，可删除他人提交、清空公共聊天和访问管理后台；直连（非反向代理）的本机 `127.0.0.1`/`::1` 默认视为管理员以兼容原行为；一旦请求带有 `X-Forwarded-For`/`X-Real-IP`/`Forwarded` 或配置了 `TRUSTED_PROXIES`，不再自动授予本机管理员。**反向代理部署必须配置 `TRUSTED_PROXIES` 并按需配置 `admin_ips` / `ADMIN_ACCOUNTS`。**
 
 ## 安全设计摘要
 
@@ -244,6 +258,8 @@ AI 对话、题目解析与元旦游戏需要环境变量 `DASHSCOPE_API_KEY`（
 ## 数据兼容与迁移
 
 - 保留原 `data/` 文件名与结构：`students.json`、`submissions.json`、`labels.json`、`subjects.json`、`global_words.json`、`notices.json`、`ips.json`、`chat_history.json`、`public_chat_history.json`、`qa_prompt.json`、`system_prompt.txt`、`public_system_prompt.txt`、`logs/*.log` 等。
+- 新增 `data/admins.json`：管理员页面添加的管理员账号；与 `ADMIN_ACCOUNTS` 本地配置合并判定。
+- 新增 `data/settings.json`：管理员页面保存的站点设置；启动时在环境变量未显式指定的前提下覆盖默认值。
 - 新增 `data/private_prompts.json`：按“姓名_学号”保存每位同学的私人对话提示词；未设置时回退到旧全局 `system_prompt.txt`，因此原有自定义值继续生效。公共提示词与预设问答仍为全局、由查看/编辑密码保护。
 - `password.json`：格式仍为 `{学号: 值}`，值由明文迁移为 scrypt 哈希；旧密码继续可用。请勿手工把明文写回该文件（应用在启动/登录时会尝试升级）。
 - 日志保留原路径，并新增 `success` 等字段（登录失败也会记录但不含密码）；未捕获异常写入 `data/logs/error.log`（2MB 轮转、保留 3 份）。
@@ -266,7 +282,7 @@ python manage.py reset-password 90250404  # 将某学号重置为默认密码，
 python -m unittest discover -s tests -t . -v
 ```
 
-共 122 项，覆盖：
+共 137 项，覆盖：
 
 - 公共页面/维护页/错误页与统一布局、公共资源白名单；
 - 登录、默认/旧/哈希密码迁移、限流、会话 Cookie 无 PII、退出/改密/重置使旧会话失效、开放重定向防护；
@@ -275,7 +291,8 @@ python -m unittest discover -s tests -t . -v
 - AI 设置查看/编辑双密码与限流、提示词/问答不下发未授权内容、AI 聊天流式/非流式/错误/频率/清空权限；
 - 题目解析 SSE、元旦 AI 接口限流与 CSRF；
 - 公告/内容提交的 XSS 净化、IP 封禁与 `X-Forwarded-For` 防伪造；
-- 作业板维护 503 且数据不变，以及恢复后发布/编辑/删除/清空/标签/科目流程。
+- 作业板维护 503 且数据不变，以及恢复后发布/编辑/删除/清空/标签/科目流程；
+- 管理员账号配置与端口解析、管理员后台权限与各项操作（设置即时生效/持久化/校验、管理员增删、IP 规则、重置密码、清空公共聊天）、管理员权限旁路与普通用户隔离。
 
 测试使用临时 `DATA_DIR` 与临时 `STATIC_DIR`，不会改动真实 `data/` 或 `static/`。
 
@@ -347,7 +364,7 @@ python manage.py check
 
 然后通过代理用一台外部设备登录一次，查看 `data/logs/login.log` 的 `ip_address` 是否变成真实客户端 IP；如果仍是 `127.0.0.1` 或 Docker 内网 IP，说明地址填错或代理没有正确传递 `X-Forwarded-For`。`TRUSTED_PROXIES` 为空时，即使客户端伪造该请求头也不会生效。
 
-**管理员权限注意**：配置 `TRUSTED_PROXIES` 后，本机 `127.0.0.1` 不再自动拥有管理员权限（因为真实客户端 IP 已从转发头恢复）。请把自己的公网/局域网 IP 加入 `data/ips.json` 的 `admin_ips`，或设置 `ADMIN_IPS` 环境变量，例如：
+**管理员权限注意**：配置 `TRUSTED_PROXIES` 后，本机 `127.0.0.1` 不再自动拥有管理员权限（因为真实客户端 IP 已从转发头恢复）。请使用 `ADMIN_ACCOUNTS` 配置管理员学号（默认已含 `90250404`、`90250400`），或把自己的公网/局域网 IP 加入 `data/ips.json` 的 `admin_ips` / 设置 `ADMIN_IPS` 环境变量，例如：
 
 ```json
 {"banned_ips": [], "禁止编辑公告": [], "admin_ips": ["203.0.113.10"]}

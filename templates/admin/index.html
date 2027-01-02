@@ -1,0 +1,433 @@
+{% extends "base.html" %}
+{% block title %}管理后台 - {{ site_name }}{% endblock %}
+
+{% block head %}
+<style>
+    .admin-section-title {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 4px 0 12px;
+        color: var(--hb-primary);
+        font-size: 1.2em;
+    }
+
+    .admin-check-list {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .admin-rule-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 16px;
+    }
+
+    .admin-rule-card {
+        padding: 16px;
+        border: 1px solid #e6eef8;
+        border-radius: var(--hb-radius-sm);
+        background: #f9fbfe;
+    }
+
+    .admin-rule-card h3 {
+        margin: 0 0 10px;
+        color: #1f2a44;
+        font-size: 1.02em;
+    }
+
+    .admin-rule-list {
+        list-style: none;
+        margin: 0 0 12px;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+
+    .admin-rule-list li {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 6px 10px;
+        background: #fff;
+        border: 1px solid #e5eaf1;
+        border-radius: 6px;
+        font-size: 0.92em;
+        overflow-wrap: anywhere;
+    }
+
+    .admin-rule-list .inline-form { margin: 0; }
+
+    .admin-log-details summary {
+        padding: 4px 0;
+        color: var(--hb-primary);
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+    .admin-log-details summary:focus-visible {
+        border-radius: 4px;
+        outline: 2px solid var(--hb-accent);
+        outline-offset: 2px;
+    }
+
+    .admin-log-details .table-wrap { margin-top: 12px; }
+
+    .admin-log-details .table td { font-size: 0.9em; overflow-wrap: anywhere; }
+
+    .env-lock-note {
+        margin: 0 0 12px;
+        font-size: 0.88em;
+        color: var(--hb-warning);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="hero-card">
+    <span class="badge badge-primary">管理后台</span>
+    <h1>欢迎，{{ name }}（{{ student_id }}）</h1>
+    <p>
+        {% if is_admin_account %}
+        当前账号为管理员账号，可调整站点设置、管理管理员账号、访问控制与站点数据。
+        {% else %}
+        当前通过本机 IP / 管理员 IP 获得管理权限；如需长期稳定的管理员身份，请让管理员账号将你的学号加入管理员列表。
+        {% endif %}
+        <span class="badge badge-success">管理员{% if is_admin_account %}账号{% endif %}</span>
+    </p>
+    <div class="hero-actions">
+        <a class="btn btn-outline" href="{{ url_for('fun.index') }}">返回功能中心</a>
+        <a class="btn btn-outline" href="{{ url_for('main.homepage') }}">返回主页</a>
+    </div>
+</section>
+
+<!-- ==================== 站点设置 ==================== -->
+<section class="card" id="settings" aria-labelledby="settings-title">
+    <div class="card-header">
+        <div>
+            <h2 id="settings-title">站点设置</h2>
+            <p class="card-subtitle">保存后立即生效，并写入 data/settings.json；环境变量显式设置的项在重启后仍以环境变量为准。</p>
+        </div>
+    </div>
+    {% if env_locked %}
+    <p class="env-lock-note">以下配置项已由环境变量指定（重启后优先使用环境变量）：{{ env_locked | join('、') }}</p>
+    {% endif %}
+    <form method="post" action="{{ url_for('admin.index') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="update_settings">
+
+        <h3 class="admin-section-title">基本信息</h3>
+        <div class="form-row">
+            <div class="form-group">
+                <label for="SITE_NAME">站点名称</label>
+                <input type="text" id="SITE_NAME" name="SITE_NAME" class="form-control"
+                       maxlength="80" required value="{{ settings_values.SITE_NAME }}">
+            </div>
+            <div class="form-group">
+                <label for="SITE_TAGLINE">站点标语</label>
+                <input type="text" id="SITE_TAGLINE" name="SITE_TAGLINE" class="form-control"
+                       maxlength="200" value="{{ settings_values.SITE_TAGLINE }}">
+            </div>
+        </div>
+
+        <h3 class="admin-section-title">作业公告板</h3>
+        <div class="form-row">
+            <div class="form-group">
+                <label for="HOMEWORK_MAINTENANCE_UNTIL">维护预计恢复时间（纯文本，可留空）</label>
+                <input type="text" id="HOMEWORK_MAINTENANCE_UNTIL" name="HOMEWORK_MAINTENANCE_UNTIL"
+                       class="form-control" maxlength="100" value="{{ settings_values.HOMEWORK_MAINTENANCE_UNTIL }}">
+            </div>
+        </div>
+        <div class="form-group admin-check-list">
+            <label class="form-check">
+                <input type="checkbox" name="HOMEWORK_MAINTENANCE" value="on"
+                       {% if settings_values.HOMEWORK_MAINTENANCE %}checked{% endif %}>
+                <span>作业公告板暂停维护（关闭后恢复作业板全部功能）</span>
+            </label>
+            <label class="form-check">
+                <input type="checkbox" name="HOMEWORK_REQUIRE_LOGIN" value="on"
+                       {% if settings_values.HOMEWORK_REQUIRE_LOGIN %}checked{% endif %}>
+                <span>恢复后作业公告板仍要求登录才能访问</span>
+            </label>
+        </div>
+
+        <h3 class="admin-section-title">密码与提示</h3>
+        <div class="form-row">
+            <div class="form-group">
+                <label for="DEFAULT_STUDENT_PASSWORD">学生默认初始密码（4-16 位）</label>
+                <input type="text" id="DEFAULT_STUDENT_PASSWORD" name="DEFAULT_STUDENT_PASSWORD"
+                       class="form-control" maxlength="16" required
+                       value="{{ settings_values.DEFAULT_STUDENT_PASSWORD }}">
+                <span class="form-hint">未单独设置密码的账号使用此初始密码；修改后仅影响尚未设置密码的账号。</span>
+            </div>
+            <div class="form-group">
+                <label class="form-check" style="margin-top:34px;">
+                    <input type="checkbox" name="SHOW_DEFAULT_PASSWORD_HINT" value="on"
+                           {% if settings_values.SHOW_DEFAULT_PASSWORD_HINT %}checked{% endif %}>
+                    <span>登录页显示默认密码提示（仅当初始密码仍为 0000 时显示）</span>
+                </label>
+            </div>
+        </div>
+
+        <h3 class="admin-section-title">上传与 AI</h3>
+        <div class="form-row">
+            <div class="form-group">
+                <label for="MAX_UPLOAD_MB">单文件上传上限（MB）</label>
+                <input type="number" id="MAX_UPLOAD_MB" name="MAX_UPLOAD_MB" class="form-control"
+                       min="1" max="10240" required value="{{ settings_values.MAX_UPLOAD_MB }}">
+            </div>
+            <div class="form-group">
+                <label for="MONTHLY_QUOTA_MB">每月上传配额（MB）</label>
+                <input type="number" id="MONTHLY_QUOTA_MB" name="MONTHLY_QUOTA_MB" class="form-control"
+                       min="1" max="102400" required value="{{ settings_values.MONTHLY_QUOTA_MB }}">
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label for="AI_MODEL">AI 主模型</label>
+                <input type="text" id="AI_MODEL" name="AI_MODEL" class="form-control"
+                       maxlength="100" required value="{{ settings_values.AI_MODEL }}">
+            </div>
+            <div class="form-group">
+                <label for="AI_OCR_MODEL">OCR 模型</label>
+                <input type="text" id="AI_OCR_MODEL" name="AI_OCR_MODEL" class="form-control"
+                       maxlength="100" required value="{{ settings_values.AI_OCR_MODEL }}">
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn">保存设置</button>
+        </div>
+    </form>
+</section>
+
+<!-- ==================== 管理员账号 ==================== -->
+<section class="card" id="admins" aria-labelledby="admins-title">
+    <div class="card-header">
+        <div>
+            <h2 id="admins-title">管理员账号</h2>
+            <p class="card-subtitle">管理员账号拥有管理后台、删除他人内容、清空公共聊天，以及免密查看/编辑公共提示词与预设问答的权限。</p>
+        </div>
+    </div>
+    <div class="table-wrap mb-2">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>学号</th>
+                    <th>姓名</th>
+                    <th>来源</th>
+                    <th>添加人 / 时间</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for admin in admins %}
+                <tr>
+                    <td>{{ admin.student_id }}</td>
+                    <td>{{ admin.name }}</td>
+                    <td>
+                        {% if admin.source == 'config' %}
+                        <span class="badge badge-primary">本地配置</span>
+                        {% else %}
+                        <span class="badge badge-success">页面添加</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if admin.source == 'config' %}
+                        <span class="muted">config.py / ADMIN_ACCOUNTS</span>
+                        {% else %}
+                        {{ admin.added_by or '—' }}{% if admin.added_at %} · {{ admin.added_at }}{% endif %}
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if admin.source == 'page' %}
+                        <form method="post" action="{{ url_for('admin.index') }}" class="inline-form"
+                              onsubmit="return confirm('确定移除管理员账号 {{ admin.student_id }} 吗？');">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <input type="hidden" name="action" value="remove_admin">
+                            <input type="hidden" name="student_id" value="{{ admin.student_id }}">
+                            <button type="submit" class="btn btn-danger btn-sm">移除</button>
+                        </form>
+                        {% else %}
+                        <span class="muted">本地配置不可在此移除</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <form method="post" action="{{ url_for('admin.index') }}" class="form-row">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="add_admin">
+        <div class="form-group">
+            <label for="add-admin-student">添加新的管理员账号</label>
+            <select id="add-admin-student" name="student_id" class="form-control" required>
+                <option value="">请选择学生</option>
+                {% for student in students %}
+                <option value="{{ student.student_id }}">{{ student.name }}（{{ student.student_id }}）</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="form-actions" style="align-items:flex-end;">
+            <button type="submit" class="btn">设为管理员</button>
+        </div>
+    </form>
+    <p class="form-hint">本地配置的默认管理员账号在 config.py 的 <code>ADMIN_ACCOUNTS</code>（或环境变量）中修改；页面添加的账号保存在 data/admins.json。</p>
+</section>
+
+<!-- ==================== 访问控制 ==================== -->
+<section class="card" id="access" aria-labelledby="access-title">
+    <div class="card-header">
+        <div>
+            <h2 id="access-title">访问控制（IP 规则）</h2>
+            <p class="card-subtitle">支持单个 IP 或 CIDR 网段（如 203.0.113.10、192.168.1.0/24）。</p>
+        </div>
+    </div>
+    <div class="admin-rule-grid">
+        {% for key, label in ip_list_labels.items() %}
+        <div class="admin-rule-card">
+            <h3>{{ label }}</h3>
+            {% if ip_lists[key] %}
+            <ul class="admin-rule-list">
+                {% for entry in ip_lists[key] %}
+                <li>
+                    <span>{{ entry }}</span>
+                    <form method="post" action="{{ url_for('admin.index') }}" class="inline-form"
+                          onsubmit="return confirm('确定移除 {{ entry }} 吗？');">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="action" value="remove_ip_rule">
+                        <input type="hidden" name="list_key" value="{{ key }}">
+                        <input type="hidden" name="ip_entry" value="{{ entry }}">
+                        <button type="submit" class="btn btn-outline btn-sm">移除</button>
+                    </form>
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <p class="muted">暂无记录</p>
+            {% endif %}
+            <form method="post" action="{{ url_for('admin.index') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="action" value="add_ip_rule">
+                <input type="hidden" name="list_key" value="{{ key }}">
+                <div class="form-group" style="margin-bottom:10px;">
+                    <label for="ip-{{ key }}">添加 IP / CIDR</label>
+                    <input type="text" id="ip-{{ key }}" name="ip_entry" class="form-control"
+                           placeholder="例如 203.0.113.10" required>
+                </div>
+                <button type="submit" class="btn btn-sm">添加</button>
+            </form>
+        </div>
+        {% endfor %}
+    </div>
+</section>
+
+<!-- ==================== 数据管理 ==================== -->
+<section class="card" id="data" aria-labelledby="data-title">
+    <div class="card-header">
+        <div>
+            <h2 id="data-title">数据与维护</h2>
+            <p class="card-subtitle">重置学生密码、清空公共聊天等敏感操作会记录到操作日志。</p>
+        </div>
+    </div>
+    <div class="grid grid-2">
+        <div class="panel-soft">
+            <h3 class="admin-section-title">重置学生密码</h3>
+            <form method="post" action="{{ url_for('admin.index') }}"
+                  onsubmit="return confirm('确定将该学号密码重置为默认密码并注销其全部登录会话吗？');">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="action" value="reset_student_password">
+                <div class="form-group">
+                    <label for="reset-student">选择学生</label>
+                    <select id="reset-student" name="student_id" class="form-control" required>
+                        <option value="">请选择学生</option>
+                        {% for student in students %}
+                        <option value="{{ student.student_id }}">{{ student.name }}（{{ student.student_id }}）</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-warning btn-sm">重置为默认密码</button>
+            </form>
+        </div>
+        <div class="panel-soft">
+            <h3 class="admin-section-title">公共聊天</h3>
+            <form method="post" action="{{ url_for('admin.index') }}"
+                  onsubmit="return confirm('确定清空全部公共聊天消息吗？此操作不可撤销。');">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="action" value="clear_public_chat">
+                <p class="form-hint" style="margin-top:0;">删除所有用户在公共聊天中发送的消息与 AI 回复。</p>
+                <button type="submit" class="btn btn-danger btn-sm">清空全部公共聊天</button>
+            </form>
+        </div>
+    </div>
+</section>
+
+<!-- ==================== 最近日志 ==================== -->
+<section class="card" id="logs" aria-labelledby="logs-title">
+    <div class="card-header">
+        <div>
+            <h2 id="logs-title">最近日志</h2>
+            <p class="card-subtitle">仅展示最近若干条操作与登录记录，完整日志位于 data/logs/。</p>
+        </div>
+    </div>
+    <details class="admin-log-details" open>
+        <summary>最近操作记录（{{ logs.operation | length }} 条）</summary>
+        {% if logs.operation %}
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr><th>时间</th><th>操作</th><th>详情</th><th>IP</th></tr>
+                </thead>
+                <tbody>
+                    {% for entry in logs.operation %}
+                    <tr>
+                        <td class="nowrap">{{ entry.timestamp }}</td>
+                        <td>{{ entry.operation }}</td>
+                        <td>{{ entry.details }}</td>
+                        <td>{{ entry.ip_address }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="muted">暂无操作记录。</p>
+        {% endif %}
+    </details>
+    <details class="admin-log-details mt-2">
+        <summary>最近登录记录（{{ logs.login | length }} 条）</summary>
+        {% if logs.login %}
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr><th>时间</th><th>姓名</th><th>学号</th><th>结果</th><th>IP</th></tr>
+                </thead>
+                <tbody>
+                    {% for entry in logs.login %}
+                    <tr>
+                        <td class="nowrap">{{ entry.timestamp }}</td>
+                        <td>{{ entry.name }}</td>
+                        <td>{{ entry.student_id }}</td>
+                        <td>
+                            {% if entry.success %}
+                            <span class="badge badge-success">成功</span>
+                            {% else %}
+                            <span class="badge badge-danger">失败</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ entry.ip_address }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="muted">暂无登录记录。</p>
+        {% endif %}
+    </details>
+</section>
+{% endblock %}

@@ -106,6 +106,12 @@ def main(argv: list[str] | None = None) -> int:
             print(f"自定义密码（哈希/明文）条目数: {len(services.auth._passwords_data())}")
             print(f"禁言 IP 数: {len(services.access._entries('banned_ips'))}")
             print(f"管理员 IP 数: {len(services.access._entries('admin_ips'))}")
+            admin_accounts = services.admin.list_admins(services.auth.students())
+            print(
+                "管理员账号: "
+                + ("、".join(f"{item['student_id']}({item['source']})" for item in admin_accounts) or "(无)")
+            )
+            print(f"页面保存的站点设置项: {sorted(services.settings.overrides().keys()) or '(无)'}")
             return 0
 
     parser.print_help()

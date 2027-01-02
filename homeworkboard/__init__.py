@@ -72,6 +72,18 @@ def create_app(config_object=None, config_name: str | None = None) -> Flask:
     else:
         app.config.from_object(config_object)
 
+    # Admin settings saved from the admin page are applied first; explicit
+    # environment variables below still take precedence over them.
+    from .services.settings import SettingsService
+
+    persisted_data_dir = Path(str(app.config.get("DATA_DIR") or BASE_DIR / "data"))
+    for key, value in SettingsService.load_overrides(
+        persisted_data_dir / "settings.json", skip_keys=set(os.environ)
+    ).items():
+        app.config[key] = value
+    if "MAX_UPLOAD_BYTES" in app.config:
+        app.config["MAX_CONTENT_LENGTH"] = int(app.config["MAX_UPLOAD_BYTES"]) + 32 * 1024 * 1024
+
     # Environment variables always win over local config classes for secrets.
     for key in (
         "SECRET_KEY",
@@ -88,6 +100,10 @@ def create_app(config_object=None, config_name: str | None = None) -> Flask:
     for key in ("TRUSTED_PROXIES", "ADMIN_IPS"):
         if key in os.environ:
             app.config[key] = os.environ[key]
+    if "ADMIN_ACCOUNTS" in os.environ:
+        from .config import parse_list
+
+        app.config["ADMIN_ACCOUNTS"] = parse_list(os.environ["ADMIN_ACCOUNTS"])
     if os.environ.get("HOMEWORK_MAINTENANCE") is not None:
         app.config["HOMEWORK_MAINTENANCE"] = os.environ["HOMEWORK_MAINTENANCE"].strip().lower() in {
             "1", "true", "yes", "on"
