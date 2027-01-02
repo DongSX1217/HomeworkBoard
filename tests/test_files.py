@@ -308,3 +308,23 @@ class UploadTests(AppTestCase):
         self.assertEqual(response.headers["Location"], "/902504/upload")
         page = self.client.get("/902504/upload").get_data(as_text=True)
         self.assertIn("文件上传成功", page)
+
+    def test_normal_form_upload_accepts_multiple_files(self):
+        data = {
+            "csrf_token": self.token,
+            "upload_path": "batch/",
+            "file": [
+                (io.BytesIO(b"one"), "first.txt"),
+                (io.BytesIO(b"two"), "second.txt"),
+            ],
+        }
+        response = self.client.post("/902504/upload", data=data, content_type="multipart/form-data")
+        self.assertEqual(response.status_code, 302)
+        page = self.client.get("/902504/upload").get_data(as_text=True)
+        self.assertIn("共成功上传 2 个文件", page)
+        self.assertEqual((self.env.static / "uploads/batch/first.txt").read_bytes(), b"one")
+        self.assertEqual((self.env.static / "uploads/batch/second.txt").read_bytes(), b"two")
+
+    def test_upload_page_supports_multiple_files(self):
+        page = self.client.get("/902504/upload").get_data(as_text=True)
+        self.assertIn('id="file" name="file" multiple', page)

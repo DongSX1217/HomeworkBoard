@@ -20,34 +20,99 @@
         font-size: 0.92em;
     }
 
-    .file-info {
-        margin-top: 16px;
+    .file-queue {
+        margin-top: 18px;
         padding: 14px 16px;
         border: 1px solid #e6eef8;
         border-radius: var(--hb-radius-sm);
         background: #f8fbff;
     }
 
-    .file-info h3 {
-        margin: 0 0 8px;
+    .queue-header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 4px 12px;
+    }
+
+    .queue-header h3 {
+        margin: 0;
         color: var(--hb-primary);
         font-size: 1em;
     }
 
-    .file-meta-row {
+    .queue-summary {
+        color: var(--hb-muted);
+        font-size: 0.86em;
+    }
+
+    .file-list {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        margin-top: 12px;
+    }
+
+    .upload-item {
+        padding: 12px 14px;
+        border: 1px solid #e6eef8;
+        border-radius: var(--hb-radius-sm);
+        background: #fff;
+    }
+
+    .upload-item.is-uploading { border-color: #84caff; }
+
+    .upload-item.is-success {
+        border-color: #75e0a7;
+        background: #f6fef9;
+    }
+
+    .upload-item.is-error {
+        border-color: #fda29b;
+        background: #fffbfa;
+    }
+
+    .upload-item.is-skipped { background: #fafafa; }
+
+    .upload-item-head {
         display: flex;
         flex-wrap: wrap;
-        gap: 4px 20px;
-        color: #475467;
-        font-size: 0.9em;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 4px 12px;
+    }
+
+    .upload-item-name {
+        font-weight: 600;
+        color: #101828;
         overflow-wrap: anywhere;
     }
 
-    .progress-container { margin-top: 18px; }
+    .upload-item-meta {
+        color: var(--hb-muted);
+        font-size: 0.84em;
+    }
+
+    .upload-item-statusrow {
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+        margin: 8px 0 6px;
+        color: #344054;
+        font-size: 0.9em;
+    }
+
+    .upload-item-status { overflow-wrap: anywhere; }
+
+    .upload-item.is-success .upload-item-status { color: #067647; }
+    .upload-item.is-error .upload-item-status { color: #b42318; }
+    .upload-item.is-uploading .upload-item-status { color: var(--hb-primary); }
+    .upload-item.is-skipped .upload-item-status { color: var(--hb-muted); }
 
     .progress-bar {
         width: 100%;
-        height: 14px;
+        height: 10px;
         overflow: hidden;
         border-radius: 999px;
         background: #e8eef6;
@@ -61,13 +126,8 @@
         transition: width 0.2s ease;
     }
 
-    .progress-info {
-        display: flex;
-        justify-content: space-between;
-        gap: 10px;
-        margin-top: 8px;
-        color: #344054;
-        font-size: 0.9em;
+    .upload-item.is-success .progress-fill {
+        background: linear-gradient(90deg, #12b76a, #32d583);
     }
 
     .progress-stats {
@@ -75,10 +135,19 @@
         flex-wrap: wrap;
         justify-content: space-between;
         gap: 4px 10px;
-        margin-top: 4px;
+        margin-top: 6px;
         color: var(--hb-muted);
         font-size: 0.84em;
     }
+
+    .upload-item-extra {
+        margin-top: 4px;
+        color: var(--hb-muted);
+        font-size: 0.84em;
+        overflow-wrap: anywhere;
+    }
+
+    .upload-item-extra:empty { display: none; }
 
     .upload-actions { margin-top: 18px; }
 
@@ -116,32 +185,17 @@
             </div>
 
             <div class="form-group">
-                <label for="file">选择文件</label>
-                <input class="form-control" type="file" id="file" name="file" required>
-                <small class="form-hint">单个文件最大 {{ max_upload_mb or 1536 }} MB；上传过程会显示进度与速度。</small>
+                <label for="file">选择文件（可多选）</label>
+                <input class="form-control" type="file" id="file" name="file" multiple required>
+                <small class="form-hint">可一次性选择多个文件，将按顺序逐个上传并分别显示进度；单个文件最大 {{ max_upload_mb or 1536 }} MB。</small>
             </div>
 
-            <div id="fileInfo" class="file-info" hidden>
-                <h3>文件信息</h3>
-                <div class="file-meta-row">
-                    <span><strong>文件名：</strong><span id="fileName"></span></span>
-                    <span><strong>大小：</strong><span id="fileSize"></span></span>
-                    <span><strong>类型：</strong><span id="fileType"></span></span>
+            <div id="fileQueue" class="file-queue" hidden>
+                <div class="queue-header">
+                    <h3>上传列表</h3>
+                    <span class="queue-summary" id="queueSummary"></span>
                 </div>
-            </div>
-
-            <div id="progressContainer" class="progress-container" hidden>
-                <div class="progress-bar" role="progressbar" aria-label="上传进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-                    <div class="progress-fill" id="progressFill"></div>
-                </div>
-                <div class="progress-info">
-                    <span id="progressStatus">准备上传…</span>
-                    <span id="progressPercent">0%</span>
-                </div>
-                <div class="progress-stats">
-                    <span id="uploadedSize">已上传：0 KB</span>
-                    <span id="uploadSpeed">速度：0 KB/s</span>
-                </div>
+                <div id="fileList" class="file-list"></div>
             </div>
 
             <div class="upload-actions">
@@ -176,17 +230,11 @@
         var form = document.getElementById('uploadForm');
         var fileInput = document.getElementById('file');
         var uploadBtn = document.getElementById('uploadBtn');
-        var progressContainer = document.getElementById('progressContainer');
-        var progressBar = progressContainer ? progressContainer.querySelector('.progress-bar') : null;
-        var progressFill = document.getElementById('progressFill');
-        var progressPercent = document.getElementById('progressPercent');
-        var progressStatus = document.getElementById('progressStatus');
-        var uploadedSizeEl = document.getElementById('uploadedSize');
-        var uploadSpeedEl = document.getElementById('uploadSpeed');
-        var fileInfo = document.getElementById('fileInfo');
-        var fileNameEl = document.getElementById('fileName');
-        var fileSizeEl = document.getElementById('fileSize');
-        var fileTypeEl = document.getElementById('fileType');
+        var uploadPathInput = document.getElementById('upload_path');
+        var csrfInput = form ? form.querySelector('input[name="csrf_token"]') : null;
+        var fileQueue = document.getElementById('fileQueue');
+        var fileList = document.getElementById('fileList');
+        var queueSummary = document.getElementById('queueSummary');
         var messageEl = document.getElementById('uploadMessage');
         var loginHint = document.getElementById('uploadLoginHint');
         var resultActions = document.getElementById('uploadResultActions');
@@ -197,7 +245,7 @@
         var MAX_UPLOAD_MB = {{ (max_upload_mb or 1536)|int }};
         var MAX_SIZE = MAX_UPLOAD_MB * 1024 * 1024;
         var uploading = false;
-        var selectedFile = null;
+        var queueItems = [];
 
         function formatFileSize(bytes) {
             if (bytes === 0) { return '0 Bytes'; }
@@ -231,189 +279,340 @@
             if (resultLink) { resultLink.hidden = true; }
         }
 
-        function setProgress(percent) {
-            var clamped = Math.max(0, Math.min(100, percent));
-            if (progressFill) { progressFill.style.width = clamped + '%'; }
-            if (progressPercent) { progressPercent.textContent = Math.round(clamped) + '%'; }
-            if (progressBar) { progressBar.setAttribute('aria-valuenow', String(Math.round(clamped))); }
-        }
-
-        function resetProgress() {
-            setProgress(0);
-            if (progressStatus) { progressStatus.textContent = '准备上传…'; }
-            if (uploadedSizeEl) { uploadedSizeEl.textContent = '已上传：0 KB'; }
-            if (uploadSpeedEl) { uploadSpeedEl.textContent = '速度：0 KB/s'; }
-        }
-
-        function setButtonBusy(busy) {
-            uploading = busy;
-            uploadBtn.disabled = busy || isOversize(selectedFile);
-            uploadBtn.textContent = busy ? '上传中…' : '上传文件';
-        }
-
         function getCsrfToken() {
             if (window.HB && typeof window.HB.csrfToken === 'function') {
                 return window.HB.csrfToken();
             }
+            if (csrfInput && csrfInput.value) { return csrfInput.value; }
             var meta = document.querySelector('meta[name="csrf-token"]');
             return meta ? meta.content : '';
         }
 
-        function handleSuccess(data) {
-            setProgress(100);
-            if (progressStatus) { progressStatus.textContent = '上传完成'; }
+        function createQueueItem(file) {
+            var item = document.createElement('div');
+            item.className = 'upload-item is-pending';
 
-            var message = (data && data.message) ? String(data.message) : '文件上传成功。';
-            if (data && data.filename) { message += ' 文件名：' + data.filename; }
-            var savedPath = data ? (data.path || data.rel_path || '') : '';
-            if (savedPath) { message += '；保存位置：' + savedPath; }
-            showMessage(message, 'success');
+            var head = document.createElement('div');
+            head.className = 'upload-item-head';
+            var nameEl = document.createElement('div');
+            nameEl.className = 'upload-item-name';
+            nameEl.textContent = file.name;
+            nameEl.title = file.name;
+            var metaEl = document.createElement('div');
+            metaEl.className = 'upload-item-meta';
+            metaEl.textContent = formatFileSize(file.size) + ' · ' + (file.type || '未知类型');
+            head.appendChild(nameEl);
+            head.appendChild(metaEl);
 
-            if (resultActions) {
-                resultActions.hidden = false;
-                if (resultLink) {
-                    var url = data && typeof data.url === 'string' ? data.url : '';
+            var statusRow = document.createElement('div');
+            statusRow.className = 'upload-item-statusrow';
+            var statusEl = document.createElement('span');
+            statusEl.className = 'upload-item-status';
+            var percentEl = document.createElement('span');
+            percentEl.className = 'upload-item-percent';
+            statusRow.appendChild(statusEl);
+            statusRow.appendChild(percentEl);
+
+            var barWrap = document.createElement('div');
+            barWrap.className = 'progress-bar';
+            barWrap.setAttribute('role', 'progressbar');
+            barWrap.setAttribute('aria-label', file.name + ' 上传进度');
+            barWrap.setAttribute('aria-valuemin', '0');
+            barWrap.setAttribute('aria-valuemax', '100');
+            barWrap.setAttribute('aria-valuenow', '0');
+            var fill = document.createElement('div');
+            fill.className = 'progress-fill';
+            barWrap.appendChild(fill);
+
+            var statsRow = document.createElement('div');
+            statsRow.className = 'progress-stats';
+            var sizeEl = document.createElement('span');
+            sizeEl.textContent = '已上传：0 KB';
+            var speedEl = document.createElement('span');
+            speedEl.textContent = '速度：0 KB/s';
+            statsRow.appendChild(sizeEl);
+            statsRow.appendChild(speedEl);
+
+            var extraEl = document.createElement('div');
+            extraEl.className = 'upload-item-extra';
+
+            item.appendChild(head);
+            item.appendChild(statusRow);
+            item.appendChild(barWrap);
+            item.appendChild(statsRow);
+            item.appendChild(extraEl);
+
+            return {
+                file: file,
+                oversize: isOversize(file),
+                el: item,
+                statusEl: statusEl,
+                percentEl: percentEl,
+                fill: fill,
+                bar: barWrap,
+                sizeEl: sizeEl,
+                speedEl: speedEl,
+                extraEl: extraEl,
+                setProgress: function (percent) {
+                    var clamped = Math.max(0, Math.min(100, percent));
+                    fill.style.width = clamped + '%';
+                    percentEl.textContent = Math.round(clamped) + '%';
+                    barWrap.setAttribute('aria-valuenow', String(Math.round(clamped)));
+                },
+                setState: function (state, text) {
+                    item.className = 'upload-item is-' + state;
+                    if (typeof text === 'string') { statusEl.textContent = text; }
+                }
+            };
+        }
+
+        function selectedFiles() {
+            var files = [];
+            if (fileInput.files) {
+                for (var i = 0; i < fileInput.files.length; i++) {
+                    files.push(fileInput.files[i]);
+                }
+            }
+            return files;
+        }
+
+        function renderQueue(files) {
+            fileList.innerHTML = '';
+            queueItems = [];
+            if (!files.length) {
+                if (fileQueue) { fileQueue.hidden = true; }
+                if (queueSummary) { queueSummary.textContent = ''; }
+                return;
+            }
+
+            var validCount = 0;
+            var oversizeCount = 0;
+            var totalSize = 0;
+            files.forEach(function (file) {
+                var entry = createQueueItem(file);
+                if (entry.oversize) {
+                    oversizeCount += 1;
+                    entry.setState('error', '文件超过 ' + MAX_UPLOAD_MB + ' MB 限制，不会上传');
+                } else {
+                    validCount += 1;
+                    totalSize += file.size;
+                    entry.setState('pending', '等待上传');
+                }
+                entry.setProgress(0);
+                fileList.appendChild(entry.el);
+                queueItems.push(entry);
+            });
+
+            if (fileQueue) { fileQueue.hidden = false; }
+            if (queueSummary) {
+                var summary = '共选择 ' + files.length + ' 个文件，可上传 ' + validCount + ' 个（' + formatFileSize(totalSize) + '）';
+                if (oversizeCount) { summary += '，' + oversizeCount + ' 个超出大小限制'; }
+                queueSummary.textContent = summary;
+            }
+        }
+
+        function buildErrorMessage(status, data) {
+            if (status === 401) { return '登录状态已失效，请重新登录后再上传。'; }
+            if (data !== null && data !== undefined) {
+                var message = data.error || data.message || '';
+                if (message) { return String(message); }
+            }
+            if (status === 413) { return '文件过大，超过服务器允许的上传限制。'; }
+            if (status === 429) { return '操作过于频繁，请稍后再试。'; }
+            if (status === 403) { return '请求被拒绝（可能是安全校验失效或无权访问），请刷新页面后重试。'; }
+            if (status === 400) { return '上传请求有误，请检查上传路径与所选文件。'; }
+            return '上传失败（HTTP ' + status + '），请稍后重试。';
+        }
+
+        function uploadSingle(entry, uploadPath, csrfToken) {
+            return new Promise(function (resolve) {
+                entry.setState('uploading', '上传中…');
+                var xhr = new XMLHttpRequest();
+                var startTime = Date.now();
+
+                xhr.open('POST', form.action, true);
+                xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
+                xhr.setRequestHeader('Accept', 'application/json');
+                if (csrfToken) { xhr.setRequestHeader('X-CSRF-Token', csrfToken); }
+
+                xhr.upload.addEventListener('progress', function (event) {
+                    if (!event.lengthComputable) { return; }
+                    var percent = (event.loaded / event.total) * 100;
+                    entry.setProgress(percent);
+                    entry.sizeEl.textContent = '已上传：' + formatFileSize(event.loaded) + ' / ' + formatFileSize(event.total);
+                    var elapsed = (Date.now() - startTime) / 1000;
+                    if (elapsed > 0) {
+                        entry.speedEl.textContent = '速度：' + formatFileSize(event.loaded / elapsed) + '/s';
+                    }
+                    entry.statusEl.textContent = percent < 100 ? '上传中…' : '处理中…';
+                });
+
+                xhr.addEventListener('load', function () {
+                    var data = null;
+                    try { data = JSON.parse(xhr.responseText); } catch (error) { data = null; }
+                    var ok = xhr.status >= 200 && xhr.status < 300;
+
+                    if (ok && data && data.success) {
+                        entry.setProgress(100);
+                        entry.setState('success', '上传完成');
+                        entry.speedEl.textContent = '速度：完成';
+                        var savedPath = data.path || data.rel_path || '';
+                        if (savedPath) { entry.extraEl.textContent = '保存位置：' + savedPath; }
+                        resolve({ ok: true, data: data });
+                        return;
+                    }
+
+                    if (ok && data === null) {
+                        // 收到非 JSON 的 2xx 响应（例如服务端直接重定向/渲染页面）：
+                        // 以刷新页面的方式查看服务端 flash 结果，避免误报成功。
+                        entry.setState('uploading', '处理中…');
+                        resolve({ ok: true, reload: true });
+                        return;
+                    }
+
+                    var message = buildErrorMessage(xhr.status, data);
+                    var authExpired = xhr.status === 401;
+                    entry.setState('error', message);
+                    if (authExpired && loginHint) { loginHint.hidden = false; }
+                    resolve({ ok: false, error: message, authExpired: authExpired });
+                });
+
+                xhr.addEventListener('error', function () {
+                    entry.setState('error', '网络异常，上传失败，请检查网络连接后重试。');
+                    resolve({ ok: false, error: 'network' });
+                });
+
+                xhr.addEventListener('abort', function () {
+                    entry.setState('error', '上传已取消。');
+                    resolve({ ok: false, error: 'abort' });
+                });
+
+                var formData = new FormData();
+                formData.append('csrf_token', csrfToken || '');
+                formData.append('upload_path', uploadPath || '');
+                formData.append('file', entry.file, entry.file.name);
+                xhr.send(formData);
+            });
+        }
+
+        function startQueueUpload() {
+            var validTotal = queueItems.filter(function (entry) { return !entry.oversize; }).length;
+            if (!validTotal) {
+                showMessage('所选文件均超出 ' + MAX_UPLOAD_MB + ' MB 限制，请重新选择。', 'error');
+                return;
+            }
+
+            hideMessage();
+            uploading = true;
+            uploadBtn.disabled = true;
+            uploadBtn.textContent = '上传中…';
+
+            var uploadPath = uploadPathInput ? uploadPathInput.value : '';
+            var csrfToken = getCsrfToken();
+
+            queueItems.forEach(function (entry) {
+                if (entry.oversize) { return; }
+                entry.setProgress(0);
+                entry.sizeEl.textContent = '已上传：0 KB';
+                entry.speedEl.textContent = '速度：0 KB/s';
+                entry.extraEl.textContent = '';
+                entry.setState('pending', '等待上传');
+            });
+
+            var successResults = [];
+            var failureCount = 0;
+            var index = 0;
+            var processed = 0;
+
+            function finish() {
+                uploading = false;
+                uploadBtn.disabled = false;
+                uploadBtn.textContent = '上传文件';
+                fileInput.value = '';
+                queueItems = [];
+
+                var okCount = successResults.length;
+                if (queueSummary) {
+                    queueSummary.textContent = '上传完成：成功 ' + okCount + ' 个，失败 ' + (processed - okCount) + ' 个';
+                }
+
+                if (okCount > 0 && failureCount === 0) {
+                    showMessage('全部 ' + okCount + ' 个文件上传成功。', 'success');
+                } else if (okCount > 0) {
+                    showMessage('已上传 ' + okCount + ' 个文件，' + failureCount + ' 个失败，请查看上传列表中的错误信息。', 'warning');
+                } else {
+                    showMessage('上传失败，共 ' + failureCount + ' 个文件未能上传，请查看上传列表中的错误信息。', 'error');
+                }
+
+                if (okCount > 0 && resultActions) {
+                    resultActions.hidden = false;
+                    var last = successResults[successResults.length - 1];
+                    var url = last && typeof last.url === 'string' ? last.url : '';
                     // 只接受站内相对路径，避免异常协议。
-                    if (/^\/(?!\/)/.test(url)) {
+                    if (resultLink && /^\/(?!\/)/.test(url)) {
                         resultLink.href = url;
                         resultLink.hidden = false;
-                    } else {
+                    } else if (resultLink) {
                         resultLink.hidden = true;
                     }
                 }
             }
 
-            form.reset();
-            selectedFile = null;
-            if (fileInfo) { fileInfo.hidden = true; }
-            setButtonBusy(false);
-        }
-
-        function handleErrorStatus(xhr, data) {
-            if (progressStatus) { progressStatus.textContent = '上传失败'; }
-
-            if (xhr.status === 401) {
-                showMessage('登录状态已失效，请重新登录后再上传。', 'error');
-                if (loginHint) { loginHint.hidden = false; }
-                setButtonBusy(false);
-                return;
-            }
-
-            if (data !== null) {
-                var message = data.error || data.message || '';
-                if (!message) {
-                    if (xhr.status === 413) { message = '文件过大，超过服务器允许的上传限制。'; }
-                    else if (xhr.status === 429) { message = '操作过于频繁，请稍后再试。'; }
-                    else if (xhr.status === 403) { message = '请求被拒绝（可能是安全校验失效或无权访问），请刷新页面后重试。'; }
-                    else if (xhr.status === 400) { message = '上传请求有误，请检查上传路径与所选文件。'; }
-                    else { message = '上传失败（HTTP ' + xhr.status + '），请稍后重试。'; }
+            function step() {
+                var entry = null;
+                while (index < queueItems.length) {
+                    var candidate = queueItems[index];
+                    index += 1;
+                    if (!candidate.oversize) {
+                        entry = candidate;
+                        break;
+                    }
                 }
-                showMessage(String(message), 'error');
-                setButtonBusy(false);
-                return;
-            }
-
-            var fallback = '上传失败（HTTP ' + xhr.status + '），请稍后重试。';
-            if (xhr.status === 413) { fallback = '文件过大，超过服务器允许的上传限制。'; }
-            else if (xhr.status === 429) { fallback = '操作过于频繁，请稍后再试。'; }
-            else if (xhr.status === 403) { fallback = '请求被拒绝（可能是安全校验失效或登录状态问题），请刷新页面后重试。'; }
-            else if (xhr.status === 400) { fallback = '上传请求有误，请检查上传路径与所选文件。'; }
-            showMessage(fallback, 'error');
-            setButtonBusy(false);
-        }
-
-        function startUpload(file) {
-            hideMessage();
-            resetProgress();
-            if (progressContainer) { progressContainer.hidden = false; }
-            setButtonBusy(true);
-            if (progressStatus) { progressStatus.textContent = '准备上传…'; }
-
-            var xhr = new XMLHttpRequest();
-            var startTime = Date.now();
-
-            xhr.open('POST', form.action, true);
-            xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
-            xhr.setRequestHeader('Accept', 'application/json');
-            var token = getCsrfToken();
-            if (token) { xhr.setRequestHeader('X-CSRF-Token', token); }
-
-            xhr.upload.addEventListener('progress', function (event) {
-                if (!event.lengthComputable) { return; }
-                var percent = (event.loaded / event.total) * 100;
-                setProgress(percent);
-                if (uploadedSizeEl) {
-                    uploadedSizeEl.textContent = '已上传：' + formatFileSize(event.loaded) + ' / ' + formatFileSize(event.total);
-                }
-                var elapsed = (Date.now() - startTime) / 1000;
-                if (elapsed > 0 && uploadSpeedEl) {
-                    uploadSpeedEl.textContent = '速度：' + formatFileSize(event.loaded / elapsed) + '/s';
-                }
-                if (progressStatus) {
-                    progressStatus.textContent = percent < 100 ? '上传中…' : '处理中…';
-                }
-            });
-
-            xhr.addEventListener('load', function () {
-                var data = null;
-                try { data = JSON.parse(xhr.responseText); } catch (error) { data = null; }
-                var ok = xhr.status >= 200 && xhr.status < 300;
-
-                if (ok && data && data.success) {
-                    handleSuccess(data);
+                if (!entry) {
+                    finish();
                     return;
                 }
 
-                if (ok && data === null) {
-                    // 收到非 JSON 的 2xx 响应（例如服务端直接重定向/渲染页面）：
-                    // 以刷新页面的方式查看服务端 flash 结果，避免误报成功。
-                    if (progressStatus) { progressStatus.textContent = '处理中…'; }
-                    showMessage('服务器已响应，正在刷新页面以显示上传结果…', 'warning');
-                    window.setTimeout(function () { window.location.reload(); }, 900);
-                    return;
-                }
+                uploadBtn.textContent = '上传中（' + (processed + 1) + '/' + validTotal + '）…';
+                uploadSingle(entry, uploadPath, csrfToken).then(function (outcome) {
+                    processed += 1;
 
-                handleErrorStatus(xhr, data);
-            });
+                    if (outcome.reload) {
+                        showMessage('服务器已响应，正在刷新页面以显示上传结果…', 'warning');
+                        window.setTimeout(function () { window.location.reload(); }, 900);
+                        return;
+                    }
 
-            xhr.addEventListener('error', function () {
-                if (progressStatus) { progressStatus.textContent = '上传失败'; }
-                showMessage('网络异常，上传失败，请检查网络连接后重试。', 'error');
-                setButtonBusy(false);
-            });
+                    if (outcome.ok) {
+                        successResults.push(outcome.data);
+                    } else {
+                        failureCount += 1;
+                        if (outcome.authExpired) {
+                            for (var i = index; i < queueItems.length; i++) {
+                                if (!queueItems[i].oversize) {
+                                    queueItems[i].setState('skipped', '未上传（登录已失效）');
+                                }
+                            }
+                            while (index < queueItems.length) {
+                                if (!queueItems[index].oversize) { processed += 1; }
+                                index += 1;
+                            }
+                            finish();
+                            return;
+                        }
+                    }
 
-            xhr.addEventListener('abort', function () {
-                if (progressStatus) { progressStatus.textContent = '已取消'; }
-                showMessage('上传已取消。', 'warning');
-                setButtonBusy(false);
-            });
+                    step();
+                });
+            }
 
-            xhr.send(new FormData(form));
+            step();
         }
 
         fileInput.addEventListener('change', function () {
-            selectedFile = (fileInput.files && fileInput.files[0]) ? fileInput.files[0] : null;
+            if (uploading) { return; }
             hideMessage();
-            if (!uploading && progressContainer) { progressContainer.hidden = true; }
-
-            if (!selectedFile) {
-                if (fileInfo) { fileInfo.hidden = true; }
-                uploadBtn.disabled = uploading;
-                return;
-            }
-
-            if (fileInfo) { fileInfo.hidden = false; }
-            if (fileNameEl) { fileNameEl.textContent = selectedFile.name; }
-            if (fileSizeEl) { fileSizeEl.textContent = formatFileSize(selectedFile.size); }
-            if (fileTypeEl) { fileTypeEl.textContent = selectedFile.type || '未知'; }
-
-            if (isOversize(selectedFile)) {
-                showMessage('文件大小超过 ' + MAX_UPLOAD_MB + ' MB 限制，请选择较小的文件。', 'error');
-                uploadBtn.disabled = true;
-                return;
-            }
-
-            uploadBtn.disabled = uploading;
+            renderQueue(selectedFiles());
         });
 
         form.addEventListener('submit', function (event) {
@@ -422,17 +621,11 @@
                 return;
             }
 
-            var file = (fileInput.files && fileInput.files[0]) ? fileInput.files[0] : null;
-            if (!file) {
+            var files = selectedFiles();
+            if (!files.length && !queueItems.length) {
                 event.preventDefault();
                 showMessage('请选择要上传的文件。', 'warning');
                 fileInput.focus();
-                return;
-            }
-
-            if (isOversize(file)) {
-                event.preventDefault();
-                showMessage('文件大小超过 ' + MAX_UPLOAD_MB + ' MB 限制，请选择较小的文件。', 'error');
                 return;
             }
 
@@ -440,8 +633,10 @@
             if (typeof XMLHttpRequest === 'undefined') { return; }
 
             event.preventDefault();
-            selectedFile = file;
-            startUpload(file);
+            if (!queueItems.length) {
+                renderQueue(files);
+            }
+            startQueueUpload();
         });
     })();
 </script>

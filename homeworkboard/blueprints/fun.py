@@ -83,13 +83,14 @@ def upload():
     upload_base = f"static/{config.get('UPLOAD_SUBDIR', 'uploads')}"
 
     if request.method == "POST":
-        result = services.uploads.save(
-            request.files.get("file"),
-            request.form.get("upload_path", ""),
-            {"name": user["name"], "student_id": user["student_id"]},
-            get_client_ip(),
-        )
+        user_info = {"name": user["name"], "student_id": user["student_id"]}
+        upload_path = request.form.get("upload_path", "")
+        ip = get_client_ip()
+
         if wants_json_response():
+            result = services.uploads.save(
+                request.files.get("file"), upload_path, user_info, ip
+            )
             payload: dict[str, object] = {"success": result.success, "message": result.message}
             if result.success:
                 payload.update(
@@ -103,7 +104,26 @@ def upload():
             else:
                 payload["error"] = result.message
             return jsonify(payload), result.status
-        flash(result.message, "success" if result.success else "error")
+
+        files = [f for f in request.files.getlist("file") if f is not None and f.filename]
+        if not files:
+            flash("没有选择文件", "error")
+        elif len(files) == 1:
+            result = services.uploads.save(files[0], upload_path, user_info, ip)
+            flash(result.message, "success" if result.success else "error")
+        else:
+            succeeded = 0
+            errors: list[str] = []
+            for file_storage in files:
+                result = services.uploads.save(file_storage, upload_path, user_info, ip)
+                if result.success:
+                    succeeded += 1
+                else:
+                    errors.append(f"{file_storage.filename}：{result.message}")
+            if succeeded:
+                flash(f"文件上传成功，共成功上传 {succeeded} 个文件。", "success")
+            for error in errors:
+                flash(error, "error")
         return redirect(url_for("fun.upload"))
 
     return render_template(
